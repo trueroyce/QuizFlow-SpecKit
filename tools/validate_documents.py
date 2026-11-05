@@ -206,6 +206,7 @@ if a.initial:
 broken=[];count=0
 for path in root.rglob('*.md'):
  if 'import-history' in path.parts:continue
+ if {'node_modules','.venv','venv'}&set(path.relative_to(root).parts):continue
  for target in re.findall(r'\[[^\]]*\]\(([^)]+)\)',path.read_text(encoding='utf-8')):
   if re.match(r'^(?:https?://|mailto:|#)',target):continue
   target=target.split('#')[0]

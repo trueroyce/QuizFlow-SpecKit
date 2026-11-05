@@ -249,7 +249,7 @@ git push -u origin work/claude-p0
 | 2026-11-06 | P0 xlsx 匯入未在 sequence.puml 呈現，T072 前需與組長決定是否補圖 | H | 使用者決定先不補；未改 `.puml` | 待組長決定 |
 | 2026-11-06 | `common/SHARED-LIMITS.md` 核定代表：SpecKit 組由使用者擔任；OpenSpec 組代表待組長協調指派。G1／G2 由使用者與組長在 T010 共同審查 | B／QF-S10 | 核定紀錄表待兩組代表到位後才填，`common/` 未改。G1／G2 由使用者以 SpecKit 組代表身分先行核准，組長於 PR review 複核 | 待組長協調與複核 |
 | 2026-11-06 | 使用者說明 claude.ai 已把「自行決策規則」整段寫入 `CLAUDE.md`，但本機檔案只有原本兩行（166 bytes，僅多一個換行）；專案、使用者層設定與 git 歷史都搜尋不到「自行決策」 | 全程 | 2026-11-06 01:23 重讀時檔案已含完整規則（2277 bytes），已依規則運作並 commit | 已處理 |
-| 2026-11-06 | `tools/validate_documents.py` 的 Markdown 連結檢查會掃到 git 忽略的 `frontend/node_modules`，安裝前端套件後必定 FAIL | C 起 | 工具未改；本代理對不含忽略檔的乾淨副本執行驗證。建議修改工具排除 `node_modules`、`.venv` | 待使用者決定 |
+| 2026-11-06 | `tools/validate_documents.py` 的 Markdown 連結檢查會掃到 git 忽略的 `frontend/node_modules`，安裝前端套件後必定 FAIL | C 起 | 使用者同意最小修改：連結檢查跳過 `node_modules`、`.venv`、`venv` | 已處理（2026-11-06） |
 | 2026-11-06 | 學生畫面顯示題目文字：003 第 2 題 P0 只顯示題號，但官方兩範本的題目文字都在 C 欄合併格，解析比原先預期簡單 | P1 候選 | 不列入本輪；若採用，影響使用者可見行為，須先與 OpenSpec 組協調 | P1 候選改進，待協調 |
 
 ## 7. 操作日誌（依時間追加，不刪除舊紀錄）
@@ -350,6 +350,7 @@ git push -u origin work/claude-p0
 | 2026-11-06 01:36 | C／T005 | 先寫 backend/tests/integration/test_constraints.py（collection error，exit 2），再建 app/models.py、Alembic migration 0001；測試跑在暫時啟動的真實 PostgreSQL 18.6 上 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：27 個約束測試通過，全部後端測試 41 passed；第一次 FAIL 2 項：自動產生的 migration 漏建循環外鍵 fk_activities_frozen_mapping，已手動修正 migration 並重跑 | 見 git log | 系統 PostgreSQL 需要密碼，所以測試用暫時叢集（temp 資料夾、僅 127.0.0.1、無帳密），不碰系統服務。活動碼格式未放進資料庫約束，因數值待核定，放服務層 |
 | 2026-11-06 01:38 | C／T007 | 先寫 backend/tests/unit/test_harness.py（collection error，exit 2），再建 tests/harness.py 與 conftest 的 settings、app、clients：race barrier、Gate、wait_until、lost-response 注入、fixture hash 核對 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：測試含真實 PostgreSQL 列鎖序列化、cookie 隔離、回覆遺失時伺服器副作用仍保留；另有檢查確認測試不用 sleep | 見 git log | lost-response 用測試專用 transport 包裝，使用 httpx 私有屬性 _transport，只存在於測試 |
 | 2026-11-06 01:39 | C／T009 | 先寫 backend/tests/integration/test_storage.py（collection error，exit 2），再建 app/storage/workbooks.py 與 docs/backup-restore-runbook.md：SHA-256 命名、唯讀、atomic 寫入、路徑檢查、遺失與不符回報、磁碟滿無半成品、還原核對 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：全部後端測試 73 passed；前端測試 4 passed；前端 build 成功；C 階段完成（T077 BLOCKED） | 見 git log | 完整的資料庫加工作簿還原演練尚未執行（NOT_RUN），只有儲存層自動驗證；服務層尚未呼叫 ensure_ready，由使用它的功能任務接上。產品 ledger 全部仍為 NOT_RUN |
+| 2026-11-06 01:57 | C | 依使用者同意修改 tools/validate_documents.py：連結檢查跳過 node_modules、.venv、venv；G1／G2 checklist 留待 PR 共同簽核；還原演練留到 T069 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：工作目錄直接跑驗證工具 56/56（exit 0）；回歸測試（PYTHONUTF8=1）見下一步輸出 | 見 git log | 已列入第 8 節 PR 清單 |
 
 ## 8. 開 PR 前檢查清單
 
@@ -361,7 +362,8 @@ git push -u origin work/claude-p0
 - [ ] PR 說明 `--initial` 案例：回歸案例 `current initial snapshot` 在本分支必定 FAIL，因 `.specify` 已初始化；未修改測試。
 - [ ] PR 說明 `PYTHONUTF8`：Windows 執行回歸測試前須設 `$env:PYTHONUTF8=1`，否則 cp950 下為 38/46 且結果不可靠；設定後 45/46。
 - [ ] PR 告知組長 `component.png` 的 `teacher session` 標籤壓到 package 標題；屬排版問題，未改上游 `.puml`。
-- [ ] PR 說明：在已安裝前端套件的工作目錄直接跑 `tools/validate_documents.py` 會因 `node_modules` 內的連結 FAIL（第 6 節）。
+- [ ] PR 說明 `tools/validate_documents.py` 第二處修改：Markdown 連結檢查跳過 `node_modules`、`.venv`、`venv`，只排除 git 忽略的套件目錄，未放寬其他檢查。
+- [ ] G1／G2 checklist（`specs/_shared/checklists/requirements.md`）由使用者與組長在 PR 時共同簽核勾選。
 - [ ] 請組長決定 T071～T075 依賴 T077 的問題（`specs/feature-map.json` 未改；H 階段前）。
 - [ ] 依第 9 節例外 EX-001：合併 main 前完成兩組同步與核定，PR 列出與 OpenSpec 的差異（第 5 節）。
 - [ ] 請組長複核 G1／G2：使用者已以 SpecKit 組代表身分先行核准，並複核 `specs/_shared/checklists/requirements.md`。
