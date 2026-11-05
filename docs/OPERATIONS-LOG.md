@@ -59,9 +59,9 @@
 | A0 | 開分支、安裝前置工具 | — | PASS（quizflow DB 使用者待建立） |
 | A1 | Spec Kit 正式初始化（claude + codex），保護既有文件 | T003 | PASS（specify 1.3.0；claude＋codex；既有文件未變更；未 commit） |
 | A2 | 安裝 Java＋Graphviz＋PlantUML，三圖產 PNG 並人工看圖 | T002 | PASS（依上游基線 827f7bd 的圖源重新產圖並人工看圖） |
-| A3 | 核對共同基線、共同限制、文件檢查、Sheets 文件與唯讀盤點 | T001, T008, T076 | IN_PROGRESS |
-| B | constitution 審查 → clarify → plan 由 provisional 轉正 → analyze | T010 | NOT_RUN |
-| C | 基礎建設：後端／前端骨架、DB models＋migration、fixtures、測試環境、檔案儲存、真實 Sheets fixture spike | T004～T007, T009, T077（組長手冊順序 T010→T004→T005→T009→T077） | NOT_RUN |
+| A3 | 核對共同基線、共同限制、文件檢查、Sheets 文件與唯讀盤點 | T001, T008, T076（已做本機部分，其餘延後，見 2026-11-06 決定） | IN_PROGRESS（文件檢查 PASS 56/56；T001 待兩組核准、T008 未做） |
+| B | constitution 審查 → clarify → plan 由 provisional 轉正 → analyze | T010 | IN_PROGRESS |
+| C | 基礎建設：後端／前端骨架、DB models＋migration、fixtures、測試環境、檔案儲存、真實 Sheets fixture spike | T004～T007, T009；T077 延後至助教回覆 EXT-01／02（見 2026-11-06 決定；組長手冊原順序 T010→T004→T005→T009→T077） | NOT_RUN |
 | D | Feature 001 活動、建組與安全加入（P0） | T011～T019 | NOT_RUN |
 | E | Feature 002 Guided Notes 動態匯入、校正、回填（P0，不含 URL） | T020～T030 | NOT_RUN |
 | F | Feature 003 即時搶答、同步、教師監控、學生作答（P0） | T031～T055 中 P0 | NOT_RUN |
@@ -191,7 +191,7 @@ common/CURRENT-FRD.md、common/ACCEPTANCE.md、specs/feature-map.json。
 
 | 階段 | Feature | 本輪做 | 本輪不做（P1） |
 |---|---|---|---|
-| C | 基礎 T004～T007, T009, T077 | 全部 | — |
+| C | 基礎 T004～T007, T009 | 全部 | T077（延後，見 2026-11-06 決定） |
 | D | 001-activity-access | T011～T019 | — |
 | E | 002-guided-notes | T020～T030 | T065（Sheets URL） |
 | F | 003-live-quiz | tasks.md 中標 P0 的任務 | 題組、動畫等 P1 |
@@ -221,6 +221,8 @@ git push -u origin work/claude-p0
 |---|---|---|---|---|---|
 | — | （目前無） | — | — | — | — |
 
+**備註（2026-11-06，開發順序決定，不是需求變更）：** 本線 P0 基礎版先採 xlsx 路線：老師從 Google Sheets 下載 .xlsx 匯入，系統輸出填好答案的 .xlsx 副本。原生 Google Sheets 路線（T076／T077）延後，等助教回覆 EXT-01／02，不刪除任何相關任務、FR 或 P1。實作規則：xlsx 讀寫只能出現在匯入／匯出 adapter 內；對應、搶答、結果等其他模組只能使用與格式無關的資料（工作表識別、錨點格、答案文字），不得直接使用 openpyxl 物件，以便日後加接 SheetsAdapter。使用者判定不改 `common/` 需求、不需同步 OpenSpec；需提醒組長本線的開發順序（待告知）。
+
 ## 6. 問題與阻擋紀錄
 
 | 日期 | 問題 | 影響階段 | 處理方式 | 狀態 |
@@ -233,6 +235,11 @@ git push -u origin work/claude-p0
 | 2026-11-05 | `sequence.png` 高度超過 `PLANTUML_LIMIT_SIZE` 預設 4096，exit 0 但圖在第 38 則訊息被截斷，缺第 39～81 則（提交、結束、輪詢、匯出）與圖例 | A2 | 未改 `.puml`；scratchpad 測試 `-DPLANTUML_LIMIT_SIZE=16384` 可完整輸出（1652×8360）；使用者決定採此方案，14:19 重新產圖，第 1～81 則與圖例完整 | 已處理（人工看圖待確認） |
 | 2026-11-05 | 上游 6bb7042 修改三份 .puml，舊 PNG 與人工看圖作廢，需重做 | A2 | 使用者決定 rebase 到 origin/main（827f7bd）後重新產圖、代理逐段檢視，再由使用者人工看圖 | 已處理：rebase 後重新產圖（9c80230 為 rebase 後的產圖 commit），人工看圖完成 |
 | 2026-11-05 | `component.png` 的 `teacher session` 標籤壓到 package 標題，不易閱讀 | A2／I | 屬排版問題，使用者決定不改上游 `.puml`，於 PR 說明中告知組長 | 待開 PR 時告知 |
+| 2026-11-06 | adapter 隔離規則尚未寫入 plan：xlsx 讀寫只限匯入／匯出 adapter，其他模組只用與格式無關的資料（工作表識別、錨點格、合併範圍、儲存格預覽文字、答案文字），不得直接使用 openpyxl 物件 | B／C～G | 使用者決定不寫入 constitution；實作方式為 MappingService／ExportService 內部模組，不新增元件、不改圖 | 待 /speckit-plan 寫入 specs/_shared/plan.md |
+| 2026-11-06 | T071～T075 依賴 T077：`specs/feature-map.json` 的相依鏈 T077→T065→T066→T071、T072、T073、T074、T075 含 T077，T077 延後時這些交付任務依現有定義不能算完成 | H／I | 不改 `specs/feature-map.json` | 待組長決定 |
+| 2026-11-06 | 本線開發順序與 `common/CURRENT-FRD.md` §5、`specs/_shared/plan.md` 的 T077 先驗順序不同：本線 P0 先做 xlsx 路線，T077 延後至助教回覆 EXT-01／02 | B～I | 不改 `common/` 與 plan 的順序文字，待告知組長 | 待組長決定 |
+| 2026-11-06 | 回歸測試在 Windows 預設編碼（cp950）下結果不可靠：`tools/test_validate_documents.py` 第 15 行啟動子程序時不帶 UTF-8，子程序讀檔當機。exit 1 也會讓「預期拒絕」的案例通過，所以該次 38 個 PASS 不足採信 | A3 | 未改測試檔；Windows 上應設 `PYTHONUTF8=1` 執行，結果 45/46 | 待使用者決定是否修改 |
+| 2026-11-06 | 回歸案例 `current initial snapshot` 在本分支必定 FAIL：`--initial` 要求 `.specify/scripts`、`.specify/templates` 尚未初始化，而本分支已初始化（A1）。依文件 `--initial` 不適用開發開始後的分支 | A3 | 未改測試檔，也未為通過測試而倒改狀態 | 待使用者決定是否修改或告知組長 |
 
 ## 7. 操作日誌（依時間追加，不刪除舊紀錄）
 
@@ -283,3 +290,13 @@ git push -u origin work/claude-p0
 | 2026-11-06 00:06 | A3 | 更新過時事實：`AGENTS.md` 第 2、16 條；`README.md`（第 7、41、43、62 行）；`docs/STATUS.md`（第 6～7、26、30 行）；`specs/_shared/quickstart.md`（初始化、Diagram First、p22 現況、`--initial` 說明） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；每處寫明依據 commit 62494e1、9c80230、80fb068 與日誌時間。重跑驗證工具仍 54/56、exit 1，FAIL 同上兩項，沒有新增 FAIL；記憶體修正版 56/56 | 本列隨 commit 提交 | 未改規則語意；quickstart 的 PlantUML 命令補上實際用過的 `-DPLANTUML_LIMIT_SIZE=16384`。未改 `common/`、`tools/`、`SHA256SUMS.txt`、`BASELINE-MANIFEST.json`。依據的 commit 尚未 push，再次 rebase 時 hash 會改變 |
 | 2026-11-06 00:06 | A3 | 查 SHA256SUMS／BASELINE-MANIFEST 的重算規定（只提方案，未修改） | Claude Opus 5.5（claude-opus-5-5）＋Python 3.11.5 | repo 無專用重算腳本；僅 `docs/FEATURE-COMPARISON-GUIDE.md` 第 34 行規定「更新既有 SHA256SUMS」「hash 清單不可列入自己」。實測還原格式：追蹤檔案扣除自身、依路徑排序、`hash＋兩個空白＋路徑`、LF 結尾，可逐位元組重現 827f7bd 的版本。manifest 只記 common/，八檔未變，不需更新 | — | 更正：先前回報「A3 跑文件檢查時要處理 SHA256SUMS」不準確，`validate_documents.py` 不讀取 `SHA256SUMS.txt`，不會因此 FAIL |
 | 2026-11-06 00:06 | A3 | `git commit`：docs: update status after spec kit init and diagram render (T001/T076)，含上述文件、`docs/sheets-t076-inventory.md`、`docs/evidence/document-checks-windows.txt`、本檔 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 本列隨 commit 提交，hash 見 `git log` | 本 commit | 未 push；A3 維持 IN_PROGRESS（T001 待兩組核准、T076 部分 BLOCKED、T008 未做、驗證工具 FAIL 待決定） |
+| 2026-11-06 00:20 | 決定 | 記錄使用者決定：P0 基礎版先採 xlsx 路線；T076／T077 延後至助教回覆 EXT-01／02，不刪除任務、FR 或 P1；xlsx 讀寫隔離於匯入／匯出 adapter。全文見第 5 節備註；第 3、4 節 T076／T077 同步加註 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新，未 commit） | — | 第 3、4 節加註是為避免與決定矛盾，使用者未逐字指示。待告知組長開發順序 |
+| 2026-11-06 00:20 | 決定 | 核對延後 T077 的影響：`specs/feature-map.json` 相依展開，以及共同文件的工程順序 | Claude Opus 5.5（claude-opus-5-5）＋Python 3.11.5 | 待使用者確認：T010 與 P0 gate 不依賴 T076／T077；但 T065→T066→T071、T072、T073、T074、T075 依賴鏈含 T077。`common/CURRENT-FRD.md` §5、`specs/_shared/plan.md` 第 16、59 行仍寫 T077 先驗原生路徑 | — | 未改 `specs/feature-map.json`、`common/`、plan；回報使用者 |
+| 2026-11-06 00:21 | B | 開始 `/speckit-constitution`（僅審查）：第 3 節 B 狀態改 IN_PROGRESS；讀 skill、`.specify/templates/constitution-template.md`、現行 constitution | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 進行中 | — | 依使用者指示不執行 skill 的「覆寫 constitution」步驟，只提建議 diff |
+| 2026-11-06 00:21 | B | constitution 結構審查：`resolve-template.ps1 constitution-template -Json` 解析範本（與核心範本相同；無 `.specify/extensions.yml`，無 hook）；逐段比對現行 constitution | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 審查完成，待使用者確認：原則 I～VII、G0～G5 俱在，無殘留占位符；缺第二個自訂段落（額外限制）與 Last Amended 欄位；G1 狀態文字過時。adapter 規則建議寫入 plan，不寫入原則 VI | — | constitution 未修改（SHA256 仍為 d9c5a6d7…bb84352d）；版本與核准日期維持現狀；未產生 Sync Impact Report；未 commit，等使用者確認 |
+| 2026-11-06 00:26 | A3 | 套用 `tools/validate_documents.py` 第 28、84 行的 `as_posix()` 修改（使用者核准） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（2 行修改） | 見 `git log`：fix: use posix paths in document validator for windows (A3) | 上游工具，PR 需告知組長 |
+| 2026-11-06 00:27 | A3 | `python -X utf8 tools/test_validate_documents.py` | Claude Opus 5.5（claude-opus-5-5）＋Python 3.11.5 | **FAIL（exit 1）：38/46**。8 個 FAIL 的 Traceback 皆為 `UnicodeDecodeError: 'cp950'`：`-X utf8` 不會傳給測試啟動的子程序。完整輸出：`docs/evidence/validator-regression-windows.txt` | 同上 | 子程序當機也是 exit 1，所以該次「預期拒絕」的 38 個 PASS 不足採信，失敗紀錄保留 |
+| 2026-11-06 00:27 | A3 | `python -X utf8 tools/validate_documents.py` | Claude Opus 5.5（claude-opus-5-5）＋Python 3.11.5 | **PASS（exit 0）：56/56**。完整輸出：`docs/evidence/document-checks-windows-after-fix.txt` | 同上 | 文件檢查 PASS ≠ 產品 PASS；先前 54/56 的輸出保留於 `document-checks-windows.txt` |
+| 2026-11-06 00:28 | A3 | 診斷回歸測試（使用者未指定此命令）：`PYTHONUTF8=1 python -X utf8 tools/test_validate_documents.py` | Claude Opus 5.5（claude-opus-5-5）＋Python 3.11.5 | **FAIL（exit 1）：45/46**，已無 cp950 錯誤。唯一 FAIL：`current initial snapshot`（其中 `p22 scripts templates honestly remain uninitialized`），因本分支已初始化 `.specify`。完整輸出：`docs/evidence/validator-regression-windows-utf8.txt` | 同上 | 未改測試檔；兩個問題已記入第 6 節 |
+| 2026-11-06 00:29 | B | 套用 constitution 建議 diff：優先順序搬到新段落「額外限制」、更新 G1 狀態、移除例外段落過時字句；版本行後加註；檔案最上方加 Sync Impact Report（HTML 註解） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）：原則 I～VII、G0～G5 保留，語意未變；版本維持 0.1.0-draft，核准日期維持尚未核准 | 見 `git log`：docs: constitution structure and status update within draft (B) | 依使用者決定不升版；skill 說明 Sync Impact Report 預期在 commit 前移除，依使用者指示保留，待 PR 時確認。治理條款的兩組共同審查尚未進行，待 PR 由組長審查 |
+| 2026-11-06 00:29 | A3／B | 記錄決定：adapter 規則待 /speckit-plan 寫入 plan；T071～T075 相依與開發順序差異待組長決定；未改 `specs/feature-map.json`；A3 依驗證結果維持 IN_PROGRESS | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 同上 | 文件檢查已 PASS，但 T001 待兩組核准、T076 其餘延後、T008 未做，A3 不能標 PASS。未開始 /speckit-clarify；未 push |
