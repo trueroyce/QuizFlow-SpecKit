@@ -1,0 +1,24 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+# Real classroom data and temporary uploads
+private-data/
+uploads/
+local-fixtures/
+# Generated build/cache output
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+coverage/
+dist/
+build/
+.DS_Store
+# PlantUML PNG evidence is intentionally tracked when genuinely generated.
