@@ -222,6 +222,7 @@ git push -u origin work/claude-p0
 | 2026-11-06 | 001 本線立場：組數 2～20；組別密碼 12 碼大寫英數、排除 `0 O 1 I L`、輸入自動轉大寫並去前後空白；活動碼 6 碼同字集；工作階段閒置 8 小時、最長 24 小時；加入失敗 60 秒 10 次 | FR-M01-01、02、05；QF-S10 | clarify 001 第 1～4 題 | 未指派 | 待兩組代表核定 SHARED-LIMITS |
 | 2026-11-06 | 002 本線立場：檔案 ≤10 MiB、解壓 ≤50 MiB、≤50 題、≤100 格；不支援物件先警告、匯出核對失敗不產出；佔位符可覆寫、其他有文字格須確認；校正可改格、增刪題目 | FR-M02-05、06、09；QF-S07、QF-S10 | clarify 002 第 1～4 題 | 未指派 | 待兩組核定並告知 OpenSpec 組 |
 | 2026-11-06 | 003 本線立場：答案 1～2000 code points、同步 p95 ≤2 秒；P0 只顯示題號；送出不多加確認、Enter 只換行；組員先送出時轉唯讀並保留可複製草稿；WAITING 不顯示題號 | FR-M02-02、M04-02、M06-02、M06-03；QF-S10 | clarify 003 第 1～5 題 | 未指派 | 待兩組核定並告知 OpenSpec 組 |
+| 2026-11-06 | 004 本線立場：長答案不改版面；已知遺失物件時標示清單後可下載，必要內容核對失敗不提供；全無提交時可匯出並提示；ENDED 時自動切結果頁並保留可複製草稿 | FR-M02-08、M04-05、M06-05、M07-03、M07-04 | clarify 004 第 1～4 題 | 未指派 | 待兩組核定並告知 OpenSpec 組 |
 
 **備註（2026-11-06，開發順序決定，不是需求變更）：** 本線 P0 基礎版先採 xlsx 路線：老師從 Google Sheets 下載 .xlsx 匯入，系統輸出填好答案的 .xlsx 副本。原生 Google Sheets 路線（T076／T077）延後，等助教回覆 EXT-01／02，不刪除任何相關任務、FR 或 P1。實作規則：xlsx 讀寫只能出現在匯入／匯出 adapter 內；對應、搶答、結果等其他模組只能使用與格式無關的資料（工作表識別、錨點格、答案文字），不得直接使用 openpyxl 物件，以便日後加接 SheetsAdapter。使用者判定不改 `common/` 需求、不需同步 OpenSpec；需提醒組長本線的開發順序（待告知）。
 
@@ -315,6 +316,9 @@ git push -u origin work/claude-p0
 | 2026-11-06 00:51 | B | commit 002 clarify：commit 前驗證工具 `python -X utf8 tools/validate_documents.py` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：56/56 | 8b5fb8b | 未 push；`tests/fixtures/workbooks/` 尚不存在，T006 維持 BLOCKED |
 | 2026-11-06 00:52 | B | `/speckit-clarify` 003 前置與覆蓋掃描：`check-prerequisites.ps1 -Json -PathsOnly`（`SPECIFY_FEATURE_DIRECTORY=specs/003-live-quiz`）；讀 spec、tasks、CURRENT-FRD §6～§9、§15.5、共享 plan 的提交與 Snapshot 章節、API 契約、ACCEPTANCE、SHARED-LIMITS | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 前置 PASS（exit 0）；待使用者回答 5 題。Clear：提交與結束的鎖、首次有效提交、順位、requestId 去重、賽中保密的 snapshot 範圍、重連先查本組狀態、ENDED 後拒絕、每秒輪詢。Partial（已提問）：答案長度與同步目標、學生端題目顯示、送出前確認、組員草稿遇他人先送出、WAITING 是否顯示題號 | — | 依使用者要求一次列清單，回答前未寫入 spec；未改 `common/`。未提問的預設：FR-M05-02 的「同步狀態」指活動階段、連線狀態、最後更新時間。Deferred（plan 細節）：重送時 requestId 的重用規則、提交端點限流。Demo 注意：教師監控畫面含全部答案，投影時學生會看到，屬操作注意事項。第 5 題若採建議，API 契約的 MemberSnapshot 於 WAITING 含 questions 的寫法要在 /speckit-plan 調整。003 的 spec、plan 狀態列待整合回答時更新 |
 | 2026-11-06 01:00 | B | `/speckit-clarify` 003 整合：使用者回答全部照建議，FR-M05-02 預設也接受；寫入 `specs/003-live-quiz/spec.md` 的 Clarifications，更新 spec、plan 狀態列；第 5、6 節補待同步與 API 契約項目 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 見 `git log`：docs: record clarifications for 003-live-quiz (B) | 第 1～5 題記為本線立場，待兩組核定並告知 OpenSpec 組；第 5 題的 API 契約修改留到 /speckit-plan；`common/` 未改 |
+| 2026-11-06 01:01 | B | commit 003 clarify：commit 前驗證工具 `python -X utf8 tools/validate_documents.py` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：56/56 | 8cd85aa | 未 push |
+| 2026-11-06 01:02 | B | `/speckit-clarify` 004 前置與覆蓋掃描：`check-prerequisites.ps1 -Json -PathsOnly`（`SPECIFY_FEATURE_DIRECTORY=specs/004-results-export`）；讀 spec、tasks、CURRENT-FRD（M05-04、M06-05、M07、匯出相關段落）、共享 plan 回填章節、資料模型、API 契約、ACCEPTANCE、manual-acceptance | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 前置 PASS（exit 0）；待使用者回答 4 題。Clear：勝出與順位來源、未答無假答案、學生 ENDED 才看他組結果（含各組有效答案）、僅擁有者可匯出下載、原件不變、先寫暫存檔並核對後才可下載、重複匯出比語意不比位元組、本輪結果頁無動畫（揭曉動畫屬 P1）。Partial（已提問）：長答案與版面、含已知遺失物件的完成版、全無提交時匯出、活動結束時學生畫面與未送出草稿 | — | 依使用者要求一次列清單，回答前未寫入 spec；未改 `common/`。未提問的預設：下載檔名為「原檔名_完成版.xlsx」；結束確認框顯示已有提交的題數與總題數，並提示不可復原；結果頁用「最快有效提交」，不用「正確」。Deferred：CSV、摘要、揭曉動畫（P1）；原生 Sheets 匯出；匯出同步或非同步（plan 細節）。004 的 spec、plan 狀態列待整合回答時更新 |
+| 2026-11-06 01:10 | B | `/speckit-clarify` 004 整合：使用者回答全部照建議，三個預設也接受；寫入 `specs/004-results-export/spec.md` 的 Clarifications，更新 spec、plan 狀態列；第 5 節補待同步項 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；四個 feature 的 clarify 皆已整合 | 見 `git log`：docs: record clarifications for 004-results-export (B) | 第 1～4 題記為本線立場，待兩組核定並告知 OpenSpec 組；`common/` 未改 |
 
 ## 8. 開 PR 前檢查清單
 
@@ -329,5 +333,5 @@ git push -u origin work/claude-p0
 - [ ] 請組長決定 T071～T075 依賴 T077 的問題（`specs/feature-map.json` 未改）。
 - [ ] 請組長決定開發順序差異：本線 P0 先做 xlsx，與 `common/CURRENT-FRD.md` §5、`specs/_shared/plan.md` 的 T077 先驗順序不同。
 - [ ] 請兩組代表核定 `common/SHARED-LIMITS.md`：本線 clarify 立場見各 feature spec 的 Clarifications（組數、密碼字集、活動碼格式、工作階段與加入限流），核定前 QF-S10 不得標通過。
-- [ ] 告知 OpenSpec 組 002 第 1～4 題、003 第 1～5 題的本線立場（第 5 節）。
+- [ ] 告知 OpenSpec 組 002 第 1～4 題、003 第 1～5 題、004 第 1～4 題的本線立場（第 5 節）。
 - [ ] 官方 `.xlsx` 判定（1）（2）性質後，若與 `common/SHEETS-FEASIBILITY.md` §4 等文件不符，請組長與 OpenSpec 組同步更正 `common/`。
