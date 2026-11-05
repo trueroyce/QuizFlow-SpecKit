@@ -62,7 +62,7 @@ else:
   check(n+' PlantUML source delimiters',t.count('@startuml')==1 and t.count('@enduml')==1,'not syntax compilation or PNG inspection')
  status_docs=[text('docs/manual-acceptance.md'),text('docs/diagram-code-review.md')]+[text(f'specs/001-quizflow/subfeatures/SF{n:02}.md') for n in range(1,8)]
  check('acceptance docs use the four ledger statuses',all('NOT_IMPLEMENTED' not in d and 'NOT_RUN' in d and 'BLOCKED' in d for d in status_docs))
- check('plan aligns T003 inventory and T004 lockfiles','T003盤點並提案Python/JS/DB版本' in text('specs/001-quizflow/plan.md') and 'T004在G2核准後依實際安裝版本產生lockfiles' in text('specs/001-quizflow/plan.md') and bool(re.search(r'^- \[ \] T004 .*lockfiles',tasks,re.M)))
+ check('plan aligns T003 inventory and T004 lockfiles','T003盤點並提案Python/JS/DB版本' in text('specs/001-quizflow/plan.md') and 'T004在G2核准後依實際安裝版本產生lockfiles' in text('specs/001-quizflow/plan.md') and bool(re.search(r'^- \[[ xX]\] T004 .*lockfiles',tasks,re.M)))
  expected_rows=82
 ids=[x['test_id'] for x in rows]
 check('planned ledger IDs are unique and retain required coverage',len(ids)>=expected_rows and len(set(ids))==len(ids) and qf<=set(ids))
