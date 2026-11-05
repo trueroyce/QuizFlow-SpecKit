@@ -4,16 +4,18 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, File, Request, Response, UploadFile
 from pydantic import BaseModel, ConfigDict, StrictInt
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import now, require_teacher, set_session_cookie, source_of
 from app.db import get_db
+from app.errors import ApiError
+from app.limits import MAX_WORKBOOK_BYTES
 from app.models import Activity, TeacherSession
 from app.services import activity as activity_service
-from app.services import auth
+from app.services import auth, mapping
 
 router = APIRouter(prefix="/teacher")
 
@@ -26,6 +28,39 @@ class TeacherLogin(BaseModel):
 class ActivityCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     groupCount: StrictInt
+
+
+class MappingPart(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    label: str
+    anchor: str | None
+    overwriteConfirmed: bool = False
+
+
+class MappingQuestion(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    displayNumber: str
+    worksheetIdentity: str
+    parts: list[MappingPart]
+
+
+class MappingUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expectedRevision: int
+    selectedSheets: list[str] | None = None
+    questions: list[MappingQuestion] | None = None
+    confirmSheetQualifier: bool | None = None
+
+
+class MappingConfirm(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expectedRevision: int
+    acknowledgedWarnings: bool = False
+
+
+class ActivityStart(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mappingVersionId: uuid.UUID | None
 
 
 @router.post("/session")
@@ -80,3 +115,66 @@ def join_info(
 ) -> dict[str, Any]:
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
     return activity_service.join_info(db, activity, request.app.state.cipher)
+
+
+@router.post("/activities/{activity_id}/workbooks", status_code=201)
+def upload_workbook(
+    activity_id: uuid.UUID,
+    request: Request,
+    file: UploadFile = File(...),
+    teacher: TeacherSession = Depends(require_teacher),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    data = file.file.read(MAX_WORKBOOK_BYTES + 1)
+    if len(data) > MAX_WORKBOOK_BYTES:
+        raise ApiError(413, "FILE_TOO_LARGE", "檔案超過大小上限。")
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    return mapping.preview(mapping.import_workbook(db, request.app.state.workbook_store, activity, file.filename or "", data))
+
+
+@router.get("/activities/{activity_id}/mapping")
+def get_mapping(activity_id: uuid.UUID, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)) -> dict[str, Any]:
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
+    version = mapping.latest_version(db, activity.id)
+    if version is None:
+        raise ApiError(404, "RESOURCE_NOT_FOUND", "尚未匯入學習單。")
+    return mapping.preview(version)
+
+
+@router.patch("/activities/{activity_id}/mapping")
+def update_mapping(
+    activity_id: uuid.UUID,
+    body: MappingUpdate,
+    request: Request,
+    teacher: TeacherSession = Depends(require_teacher),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    questions = [q.model_dump() for q in body.questions] if body.questions is not None else None
+    version = mapping.update_mapping(
+        db, request.app.state.workbook_store, activity, body.expectedRevision, body.selectedSheets, questions, body.confirmSheetQualifier
+    )
+    return mapping.preview(version)
+
+
+@router.post("/activities/{activity_id}/mapping/confirm")
+def confirm_mapping(
+    activity_id: uuid.UUID,
+    body: MappingConfirm,
+    request: Request,
+    teacher: TeacherSession = Depends(require_teacher),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    version = mapping.confirm_mapping(db, activity, body.expectedRevision, body.acknowledgedWarnings, now(request))
+    return mapping.preview(version)
+
+
+@router.post("/activities/{activity_id}/start")
+def start_activity(
+    activity_id: uuid.UUID, body: ActivityStart, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+) -> dict[str, str]:
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    started = mapping.start_activity(db, activity, body.mappingVersionId)
+    return {"state": started.state}
+

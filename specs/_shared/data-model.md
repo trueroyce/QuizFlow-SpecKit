@@ -9,13 +9,15 @@
 | TeacherSession | id, teacher_id, token_hash, created_at,last_seen,expires_at,revoked_at | server-side；驗證owner；不受group password替代 |
 | MemberSession | id, activity_id,group_id,token_hash,created_at,last_seen,expires_at,revoked_at | composite FK(group_id,activity_id)；不可改組；新加入僅WAITING/ACTIVE |
 | Workbook | id,activity_id,source_kind,immutable_storage_key,original_filename,original_hash,bytes,original_id,snapshot_id,source_sheet_metadata,canonical_structure_fingerprint,fingerprint_version | xlsx原始bytes不可變；Google原生須完整workbook snapshot並凍結，original_id與snapshot_id分離；原件與snapshot皆禁止回填；original_hash/bytes只適用xlsx，不偽裝Google原生byte hash |
-| MappingVersion | id,activity_id,workbook_id,revision,status,confirmed_at,snapshot_id,canonical_structure_fingerprint,fingerprint_version | DRAFT/CONFIRMED/FROZEN；綁同一snapshot及canonical structure fingerprint；新匯入產新version；freeze後不可編輯 |
+| MappingVersion | id,activity_id,workbook_id,revision,status,confirmed_at,snapshot_id,canonical_structure_fingerprint,fingerprint_version,draft_document,created_at | DRAFT/CONFIRMED/FROZEN；綁同一snapshot及canonical structure fingerprint；新匯入產新version；freeze後不可編輯 |
 | Question | id,activity_id,mapping_version_id,display_number,source_sheet,display_order | 必須屬freeze map；同表同題顯示規則由教師確認 |
 | QuestionPart | id,question_id,label,part_order | P0恰一part；P1可多part；完整集合由server定 |
 | AnswerTarget | id,mapping_version_id,question_part_id,worksheet_identity,snapshot_sheet_id,sheet_name,canonical_merged_anchor,merged_range,canonical_structure_fingerprint,allowed_reason | unique(version,worksheet_identity,canonical_merged_anchor)；每part一target；canonical merge anchor必須由實際merge確認；教師確認覆寫有文字的格子時記於allowed_reason；不能公式/題目／小題標記區；不假定複製sheetId不變 |
 | Submission | id,activity_id,question_id,group_id,mapping_version_id,request_id,payload_hash,accepted_event_seq,accepted_at | unique(activity,question,group)；unique(activity,event_seq)；unique(activity,group,request_id) |
 | SubmissionAnswer | submission_id,question_part_id,answer_text | unique(submission,part)；required set恰完整；原文保存 |
 | ExportArtifact | id,activity_id,mapping_version_id,source_hash,snapshot_id,completed_id,operation_id,result_fingerprint,kind,status,path,error_code,worksheet_identity_map,expected_write_set,written_cells | ENDED才生成；native original/snapshot/completed三ID不同，completed只從frozen snapshot複製；先讀回驗證才COMPLETE；timeout為UNKNOWN待reconcile，不可盲重試 |
+
+MappingVersion.draft_document 只存確認前的候選與教師校正；確認後才建立 Question、QuestionPart、AnswerTarget。這與 class 圖「draft 候選不是 confirmed target」的註記一致。
 
 ExportArtifact為實作層暫存/稽核紀錄，非新的業務權威；class圖已標為technical artifact cache/audit，正式schema確認與實作後仍須對照檢查。
 

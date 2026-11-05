@@ -1,5 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { ApiRequestError, request } from "../api/client";
+import { MappingPreview } from "../components/MappingPreview";
 
 interface ActivitySummary {
   id: string;
@@ -127,6 +128,7 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
 function ActivityPanel({ activityId }: { activityId: string }) {
   const [info, setInfo] = useState<JoinInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [started, setStarted] = useState(false);
 
   useEffect(() => {
     request<JoinInfo>(`/api/teacher/activities/${activityId}/join-info`)
@@ -135,22 +137,25 @@ function ActivityPanel({ activityId }: { activityId: string }) {
   }, [activityId]);
 
   return (
-    <section className="card">
-      <h2>加入資訊</h2>
-      {error && <p role="alert" className="error">{error}</p>}
-      {info && (
-        <>
-          <p>活動碼：<strong className="code">{info.activityCode}</strong></p>
-          <table>
-            <thead><tr><th>組別</th><th>密碼</th></tr></thead>
-            <tbody>
-              {info.groups.map((group) => (
-                <tr key={group.id}><td>{group.name}</td><td className="code">{group.password}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
-    </section>
+    <>
+      <section className="card">
+        <h2>加入資訊</h2>
+        {error && <p role="alert" className="error">{error}</p>}
+        {info && (
+          <>
+            <p>活動碼：<strong className="code">{info.activityCode}</strong></p>
+            <table>
+              <thead><tr><th>組別</th><th>密碼</th></tr></thead>
+              <tbody>
+                {info.groups.map((group) => (
+                  <tr key={group.id}><td>{group.name}</td><td className="code">{group.password}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
+      </section>
+      {!started && <MappingPreview activityId={activityId} onStarted={() => setStarted(true)} />}
+    </>
   );
 }

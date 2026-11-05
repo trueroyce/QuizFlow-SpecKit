@@ -21,6 +21,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -155,6 +156,9 @@ class MappingVersion(Base):
     snapshot_id: Mapped[Optional[str]] = mapped_column(Text)
     canonical_structure_fingerprint: Mapped[Optional[str]] = mapped_column(Text)
     fingerprint_version: Mapped[Optional[str]] = mapped_column(Text)
+    # Candidates and teacher edits before confirmation. Confirmed targets are real rows.
+    draft_document: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("clock_timestamp()"))
 
     __table_args__ = (
         UniqueConstraint("activity_id", "id"),

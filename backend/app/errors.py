@@ -46,6 +46,12 @@ def error_response(request: Request, error: ApiError) -> JSONResponse:
     return JSONResponse({"error": body}, status_code=error.status, headers=headers)
 
 
+def _too_large(request: Request) -> JSONResponse | None:
+    if request.scope.get("quizflow.body_too_large"):
+        return error_response(request, ApiError(413, "FILE_TOO_LARGE", "內容超過大小上限。"))
+    return None
+
+
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def handle_api_error(request: Request, error: ApiError) -> JSONResponse:
@@ -53,12 +59,16 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def handle_validation(request: Request, error: RequestValidationError) -> JSONResponse:
+        if (too_large := _too_large(request)) is not None:
+            return too_large
         if any(item["type"] == "extra_forbidden" for item in error.errors()):
             return error_response(request, ApiError(422, "INVALID_REQUEST", "請求包含不允許的欄位。"))
         return error_response(request, ApiError(400, "INVALID_REQUEST", "請求內容不正確。"))
 
     @app.exception_handler(StarletteHTTPException)
     async def handle_http(request: Request, error: StarletteHTTPException) -> JSONResponse:
+        if (too_large := _too_large(request)) is not None:
+            return too_large
         if error.status_code == 404:
             return error_response(request, ApiError(404, "RESOURCE_NOT_FOUND", "找不到資源。"))
         return error_response(request, ApiError(400, "INVALID_REQUEST", "請求內容不正確。"))
