@@ -1,0 +1,281 @@
+"""Database schema. Field names follow diagrams/class.puml and specs/_shared/data-model.md.
+
+Composite foreign keys keep every reference inside one activity, so a wrong join is
+rejected by the database even if application code has a bug.
+"""
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import Any, Optional
+
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Integer,
+    LargeBinary,
+    MetaData,
+    Text,
+    UniqueConstraint,
+    Uuid,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+NAMING = {
+    "ix": "ix_%(table_name)s_%(column_0_N_name)s",
+    "uq": "uq_%(table_name)s_%(column_0_N_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_N_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(naming_convention=NAMING)
+
+
+def _uuid_pk() -> Mapped[uuid.UUID]:
+    return mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+
+
+class Activity(Base):
+    __tablename__ = "activities"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    owner_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    activity_code: Mapped[str] = mapped_column(Text, unique=True)
+    state: Mapped[str] = mapped_column(Text, default="WAITING", server_default="WAITING")
+    event_seq: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    frozen_mapping_version_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid)
+    ended_event_seq: Mapped[Optional[int]] = mapped_column(BigInteger)
+
+    __table_args__ = (
+        CheckConstraint("state IN ('WAITING','ACTIVE','ENDED')", name="state_known"),
+        CheckConstraint("event_seq >= 0", name="event_seq_not_negative"),
+        CheckConstraint("(state = 'ENDED') = (ended_event_seq IS NOT NULL)", name="ended_has_sequence"),
+        CheckConstraint("state = 'WAITING' OR frozen_mapping_version_id IS NOT NULL", name="started_has_frozen_mapping"),
+        ForeignKeyConstraint(
+            ["id", "frozen_mapping_version_id"],
+            ["mapping_versions.activity_id", "mapping_versions.id"],
+            use_alter=True,
+            name="fk_activities_frozen_mapping",
+        ),
+    )
+
+
+class Group(Base):
+    __tablename__ = "groups"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    activity_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("activities.id"))
+    display_name: Mapped[str] = mapped_column(Text)
+    password_verifier: Mapped[str] = mapped_column(Text)
+    password_version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    password_display_ciphertext: Mapped[bytes] = mapped_column(LargeBinary)
+
+    __table_args__ = (
+        UniqueConstraint("activity_id", "id"),
+        UniqueConstraint("activity_id", "display_name"),
+        CheckConstraint("password_version >= 1", name="password_version_positive"),
+    )
+
+
+class TeacherSession(Base):
+    __tablename__ = "teacher_sessions"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    teacher_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    token_hash: Mapped[str] = mapped_column(Text, unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+
+class MemberSession(Base):
+    __tablename__ = "member_sessions"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    activity_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    group_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    token_hash: Mapped[str] = mapped_column(Text, unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        ForeignKeyConstraint(["activity_id", "group_id"], ["groups.activity_id", "groups.id"]),
+    )
+
+
+class Workbook(Base):
+    __tablename__ = "workbooks"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    activity_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("activities.id"))
+    source_kind: Mapped[str] = mapped_column(Text)
+    immutable_storage_key: Mapped[Optional[str]] = mapped_column(Text)
+    original_filename: Mapped[Optional[str]] = mapped_column(Text)
+    original_hash: Mapped[Optional[str]] = mapped_column(Text)
+    bytes: Mapped[Optional[int]] = mapped_column(BigInteger)
+    original_id: Mapped[Optional[str]] = mapped_column(Text)
+    snapshot_id: Mapped[Optional[str]] = mapped_column(Text)
+    source_sheet_metadata: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB)
+    canonical_structure_fingerprint: Mapped[Optional[str]] = mapped_column(Text)
+    fingerprint_version: Mapped[Optional[str]] = mapped_column(Text)
+
+    __table_args__ = (
+        UniqueConstraint("activity_id", "id"),
+        CheckConstraint("source_kind IN ('XLSX','NATIVE_SHEETS')", name="source_kind_known"),
+        CheckConstraint(
+            "source_kind <> 'XLSX' OR (immutable_storage_key IS NOT NULL AND original_hash IS NOT NULL AND bytes IS NOT NULL)",
+            name="xlsx_has_stored_bytes",
+        ),
+        CheckConstraint(
+            "source_kind <> 'NATIVE_SHEETS' OR (original_id IS NOT NULL AND snapshot_id IS NOT NULL AND original_id <> snapshot_id)",
+            name="native_ids_distinct",
+        ),
+    )
+
+
+class MappingVersion(Base):
+    __tablename__ = "mapping_versions"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    activity_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    workbook_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    revision: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(Text, default="DRAFT", server_default="DRAFT")
+    confirmed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    snapshot_id: Mapped[Optional[str]] = mapped_column(Text)
+    canonical_structure_fingerprint: Mapped[Optional[str]] = mapped_column(Text)
+    fingerprint_version: Mapped[Optional[str]] = mapped_column(Text)
+
+    __table_args__ = (
+        UniqueConstraint("activity_id", "id"),
+        UniqueConstraint("activity_id", "workbook_id", "revision"),
+        CheckConstraint("status IN ('DRAFT','CONFIRMED','FROZEN')", name="status_known"),
+        ForeignKeyConstraint(["activity_id", "workbook_id"], ["workbooks.activity_id", "workbooks.id"]),
+    )
+
+
+class Question(Base):
+    __tablename__ = "questions"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    activity_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    mapping_version_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    display_number: Mapped[str] = mapped_column(Text)
+    source_sheet: Mapped[str] = mapped_column(Text)
+    display_order: Mapped[int] = mapped_column(Integer)
+
+    __table_args__ = (
+        UniqueConstraint("activity_id", "id"),
+        UniqueConstraint("mapping_version_id", "id"),
+        UniqueConstraint("mapping_version_id", "source_sheet", "display_number"),
+        ForeignKeyConstraint(["activity_id", "mapping_version_id"], ["mapping_versions.activity_id", "mapping_versions.id"]),
+    )
+
+
+class QuestionPart(Base):
+    __tablename__ = "question_parts"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    question_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("questions.id"))
+    label: Mapped[str] = mapped_column(Text)
+    part_order: Mapped[int] = mapped_column(Integer)
+
+    __table_args__ = (
+        UniqueConstraint("id", "question_id"),
+        UniqueConstraint("question_id", "part_order"),
+    )
+
+
+class AnswerTarget(Base):
+    __tablename__ = "answer_targets"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    mapping_version_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mapping_versions.id"))
+    question_part_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("question_parts.id"), unique=True)
+    worksheet_identity: Mapped[str] = mapped_column(Text)
+    snapshot_sheet_id: Mapped[Optional[str]] = mapped_column(Text)
+    sheet_name: Mapped[str] = mapped_column(Text)
+    canonical_merged_anchor: Mapped[str] = mapped_column(Text)
+    merged_range: Mapped[Optional[str]] = mapped_column(Text)
+    canonical_structure_fingerprint: Mapped[Optional[str]] = mapped_column(Text)
+    allowed_reason: Mapped[Optional[str]] = mapped_column(Text)
+
+    __table_args__ = (
+        UniqueConstraint("mapping_version_id", "worksheet_identity", "canonical_merged_anchor"),
+    )
+
+
+class Submission(Base):
+    __tablename__ = "submissions"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    activity_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    question_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    group_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    mapping_version_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    request_id: Mapped[str] = mapped_column(Text)
+    payload_hash: Mapped[str] = mapped_column(Text)
+    accepted_event_seq: Mapped[int] = mapped_column(BigInteger)
+    accepted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        UniqueConstraint("activity_id", "question_id", "group_id"),
+        UniqueConstraint("activity_id", "accepted_event_seq"),
+        UniqueConstraint("activity_id", "group_id", "request_id"),
+        UniqueConstraint("id", "question_id"),
+        ForeignKeyConstraint(["activity_id", "question_id"], ["questions.activity_id", "questions.id"]),
+        ForeignKeyConstraint(["activity_id", "group_id"], ["groups.activity_id", "groups.id"]),
+        ForeignKeyConstraint(["activity_id", "mapping_version_id"], ["mapping_versions.activity_id", "mapping_versions.id"]),
+        ForeignKeyConstraint(["mapping_version_id", "question_id"], ["questions.mapping_version_id", "questions.id"]),
+    )
+
+
+class SubmissionAnswer(Base):
+    __tablename__ = "submission_answers"
+
+    submission_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    question_part_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    question_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    answer_text: Mapped[str] = mapped_column(Text)
+
+    __table_args__ = (
+        ForeignKeyConstraint(["submission_id", "question_id"], ["submissions.id", "submissions.question_id"]),
+        ForeignKeyConstraint(["question_part_id", "question_id"], ["question_parts.id", "question_parts.question_id"]),
+    )
+
+
+class ExportArtifact(Base):
+    __tablename__ = "export_artifacts"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    activity_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    mapping_version_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    source_hash: Mapped[Optional[str]] = mapped_column(Text)
+    snapshot_id: Mapped[Optional[str]] = mapped_column(Text)
+    completed_id: Mapped[Optional[str]] = mapped_column(Text)
+    operation_id: Mapped[str] = mapped_column(Text)
+    result_fingerprint: Mapped[Optional[str]] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, default="REQUESTED", server_default="REQUESTED")
+    path: Mapped[Optional[str]] = mapped_column(Text)
+    error_code: Mapped[Optional[str]] = mapped_column(Text)
+    worksheet_identity_map: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB)
+    expected_write_set: Mapped[Optional[list[Any]]] = mapped_column(JSONB)
+    written_cells: Mapped[Optional[list[Any]]] = mapped_column(JSONB)
+
+    __table_args__ = (
+        UniqueConstraint("activity_id", "operation_id"),
+        CheckConstraint("kind IN ('XLSX','NATIVE_SHEETS','CSV')", name="kind_known"),
+        CheckConstraint("status IN ('REQUESTED','RUNNING','COMPLETE','FAILED','UNKNOWN')", name="status_known"),
+        ForeignKeyConstraint(["activity_id", "mapping_version_id"], ["mapping_versions.activity_id", "mapping_versions.id"]),
+    )
