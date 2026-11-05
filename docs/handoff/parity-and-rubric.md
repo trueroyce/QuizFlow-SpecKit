@@ -13,12 +13,14 @@
 | SpecKit子功能拆分加分 | 四個 feature（見 specs/feature-map.json）各自範圍、前置、任務、獨立驗收 | 已有草案文件；未實作 |
 | 上台報告5%～20% | 自願小組申請且名額規則；逾期不能報名 | 未報名，不擅自承諾 |
 
-## 每個版本的雙組對照
+## 雙組核對面向與更新入口
+
+逐條功能、固定來源版本與實測證據改由[共同功能對照](../FEATURE-COMPARISON.md)產生，[更新指南](../FEATURE-COMPARISON-GUIDE.md)說明如何隨變更版控。以下保留2026-11-05交接快照及核對面向，不維護第二份即時產品狀態。
 
 | 項目 | OpenSpec | Spec Kit | 判定 |
 |---|---|---|---|
-| CURRENT-FRD v1.3 hash/tag | 待填 | 本包hash見manifest；tag未建 | PENDING |
-| DEC-001～010 | 以共同基線 | 保留原決策 | PENDING共同簽核 |
+| CURRENT-FRD v1.3 hash/tag | 共同文件hash已核對；tag未建 | 共同文件hash已核對；tag未建 | 文件同版；固定SHA與hash見共同功能對照 |
+| DEC-001～010 | 以共同基線 | 保留原決策 | 共同文件一致；不重開既定DEC |
 | 47FR逐條 | 以相同QF資料驗證 | docs/traceability.md | NOT_RUN |
 | 題組/CSV/摘要/動畫/URL | 保留同目標 | 保留同目標 | 未實作 |
 | 群組/答案/檔案/session限制 | shared-limits proposal | 同一proposal | 待實際兩組核定 |

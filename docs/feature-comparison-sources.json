@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "sources": {
+    "openspec": {
+      "commit": "d748da9d2de3d60b4015ab1428146d243dea4213",
+      "repository": "trueroyce/QuizFlow-OpenSpec"
+    },
+    "speckit": {
+      "commit": "6bb7042d0d90579683878d4994549300b61b04a9",
+      "repository": "trueroyce/QuizFlow-SpecKit"
+    }
+  }
+}

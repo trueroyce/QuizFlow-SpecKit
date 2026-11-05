@@ -1,5 +1,7 @@
 # QuizFlow｜Spec Kit
 
+兩組共同查看：[功能對照與證據](docs/FEATURE-COMPARISON.md)、[變更時如何一併更新](docs/FEATURE-COMPARISON-GUIDE.md)。對照表由既有追溯／ledger 產生並版控，不手改第二份狀態。
+
 教師匯入 Guided Notes，學生分組搶答，結束後將最快有效答案回填完成版。
 
 **目前是規格與交接稿，不是可啟動產品。** 47 條 FR、77 項任務（原75項＋T076/T077）及 10 個 DEC 都保留；產品測試全為 NOT_RUN。三張 PlantUML 原始圖已有，PNG／人工看圖未完成，各 plan 仍為 provisional。
