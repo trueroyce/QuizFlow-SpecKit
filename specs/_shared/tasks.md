@@ -6,7 +6,7 @@
 
 - [ ] T001 [FOUNDATION] 核對common/*.md、47 FR、DEC及來源hash；由兩組記錄同一候選版，正式核准未取得不得標完成。 依賴：none。
 
-- [ ] T002 [FOUNDATION] 完成diagrams/*.puml的真正PlantUML CLI PNG與視覺檢查，保存diagram-render-log.md；目前BLOCKED。 依賴：T001。
+- [x] T002 [FOUNDATION] 完成diagrams/*.puml的真正PlantUML CLI PNG與視覺檢查，保存diagram-render-log.md；已依827f7bd圖源完成（commit 9c80230、80fb068）。 依賴：T001。
 
 - [ ] T003 [FOUNDATION] 依正式環境初始化Spec Kit並記specify version/integration；盤點並提案Python/JS/DB版本，尚不產出應用程式；不得覆寫本包未備份文件。 依賴：T001。
 
@@ -60,4 +60,17 @@
 
 - [ ] T077 建立與執行真實Sheets fixture spike，先有明確實作及目標副本操作授權，且Diagram First的三圖CLI PNG／人工看圖及G2完整通過；驗GS-F01～07：整份native workbook原件→frozen snapshot→completed copy、動態mapping與merge核對、讀回所有tabs非目標值／公式／必要格式、RAW或stringValue文字安全、權限／撤銷／429／逾時reconcile及凍結重試；固定winner僅隔離adapter，不取代T066/T071的GS-F08真產品E2E，未跑維持NOT_RUN；缺授權即停在相依動作，不能偷換成PREPARATION繞gate。 依賴：T010,T009,T076。
 
-T076可在PNG前整理文件；T077不可。T065仍屬002並保留F002_P0前置再加T077，URL教師UI仍P1；.xlsx保留，EXT-01/02仍OPEN。三份圖源改動後需重新CLI渲染與人工檢視，本修訂不聲稱已完成。
+T076可在PNG前整理文件；T077不可。T065仍屬002並保留F002_P0前置再加T077，URL教師UI仍P1；.xlsx保留，EXT-01/02仍OPEN。三份圖源改動後需重新CLI渲染與人工檢視；本分支已完成（commit 9c80230、80fb068）。
+
+## 本輪補充（依 plan，2026-11-06）
+
+T 編號、標籤與依賴都未變；未核定的數值以 [SHARED-LIMITS](../../common/SHARED-LIMITS.md) 與 QF-S10 為準。
+
+- 本輪不做：T077 與 T076 的 Google 部分（延後至助教回覆 EXT-01／02）；P1 的 T034、T062～T066。任務都保留，狀態維持未完成並寫明原因。
+- T001：本機 hash 核對已完成，尚缺兩組記錄同一候選版。SpecKit 代表為使用者，OpenSpec 代表待組長協調。
+- T003：Spec Kit 已初始化（commit 62494e1），尚缺 Python／JS／DB 版本提案，所以未勾選。
+- T006：官方兩範本與 hash 已記錄（commit fdac9e6），尚缺移位、合併、多表、公式、惡意文字變體。
+- T008：本線立場見各 feature spec；未核定者維持 QF-S10 pending。
+- T010：G1／G2 由使用者與組長共同審查。
+- T071～T075：依賴鏈含 T066、T077，本輪如何算完成待組長決定，見 `docs/OPERATIONS-LOG.md` 第 6 節。
+- T072：P0 xlsx 匯入未在 `sequence.puml` 呈現，核對前需與組長決定是否補圖。

@@ -25,3 +25,13 @@
 - [ ] T063 [P1] 實現 v1.3/FR-M07-06（需求原文見 common/CURRENT-FRD.md，驗收見 common/ACCEPTANCE.md）。位置：`backend/app/services/export.py; backend/app/services/projection.py; frontend/src/components/Results.tsx`。依賴：T057,F001_P0,F002_P0,F003_CORE。完成證據：QF-M07-06及必要回歸，結果記`docs/evidence/results.csv`。
 
 - [ ] T064 [P1] 實現 v1.3/FR-M07-07（需求原文見 common/CURRENT-FRD.md，驗收見 common/ACCEPTANCE.md）。位置：`backend/app/services/export.py; backend/app/services/projection.py; frontend/src/components/Results.tsx`。依賴：T057,F001_P0,F002_P0,F003_CORE。完成證據：QF-M07-07及必要回歸，結果記`docs/evidence/results.csv`。
+
+## 本輪補充（依 plan，2026-11-06）
+
+T 編號、標籤與依賴都未變；未核定的數值以 [SHARED-LIMITS](../../common/SHARED-LIMITS.md) 與 QF-S10 為準。
+
+- 本輪不做：T062～T064（P1）。
+- T049：結束確認框顯示已提交題數與總題數，並提示不可復原。
+- T056：偵測到 ENDED 自動切結果頁並提示「活動已結束」；未送出草稿可複製，標明未送出、不計入（待核定）。結果頁用「最快有效提交」，不用「正確」。
+- T060：全無有效提交可匯出，提示「本次沒有勝出答案，內容與原學習單相同」（待核定）。
+- T061：透過 `backend/app/services/xlsx_adapter.py` 寫入；不調整列高、欄寬或換行；已知遺失物件時標示清單後可下載，必要內容核對失敗不提供檔案（待核定）；下載檔名「原檔名_完成版.xlsx」。

@@ -59,9 +59,9 @@
 | A0 | 開分支、安裝前置工具 | — | PASS（quizflow DB 使用者待建立） |
 | A1 | Spec Kit 正式初始化（claude + codex），保護既有文件 | T003 | PASS（specify 1.3.0；claude＋codex；既有文件未變更；未 commit） |
 | A2 | 安裝 Java＋Graphviz＋PlantUML，三圖產 PNG 並人工看圖 | T002 | PASS（依上游基線 827f7bd 的圖源重新產圖並人工看圖） |
-| A3 | 核對共同基線、共同限制、文件檢查、Sheets 文件與唯讀盤點 | T001, T008, T076（已做本機部分，其餘延後，見 2026-11-06 決定） | IN_PROGRESS（文件檢查 PASS 56/56；T001 待兩組核准、T008 未做） |
+| A3 | 核對共同基線、共同限制、文件檢查、Sheets 文件與唯讀盤點 | T001, T008, T076（已做本機部分，Google 部分 BLOCKED，見 2026-11-06 決定） | IN_PROGRESS（文件檢查 PASS 56/56；T001 待兩組核准、T008 未做） |
 | B | constitution 審查 → clarify → plan 由 provisional 轉正 → analyze | T010 | IN_PROGRESS |
-| C | 基礎建設：後端／前端骨架、DB models＋migration、fixtures、測試環境、檔案儲存、真實 Sheets fixture spike | T004～T007, T009；T077 延後至助教回覆 EXT-01／02（見 2026-11-06 決定；組長手冊原順序 T010→T004→T005→T009→T077） | IN_PROGRESS（僅 T006：官方兩範本已到位，變體未建立） |
+| C | 基礎建設：後端／前端骨架、DB models＋migration、fixtures、測試環境、檔案儲存、真實 Sheets fixture spike | T004～T007, T009；T077 BLOCKED，跳過（見 2026-11-06 決定；使用者指定順序 T010→T004→T005→T006→T007→T009） | IN_PROGRESS（僅 T006：官方兩範本已到位，變體未建立） |
 | D | Feature 001 活動、建組與安全加入（P0） | T011～T019 | NOT_RUN |
 | E | Feature 002 Guided Notes 動態匯入、校正、回填（P0，不含 URL） | T020～T030 | NOT_RUN |
 | F | Feature 003 即時搶答、同步、教師監控、學生作答（P0） | T031～T055 中 P0 | NOT_RUN |
@@ -239,7 +239,7 @@ git push -u origin work/claude-p0
 | 2026-11-05 | 上游 6bb7042 修改三份 .puml，舊 PNG 與人工看圖作廢，需重做 | A2 | 使用者決定 rebase 到 origin/main（827f7bd）後重新產圖、代理逐段檢視，再由使用者人工看圖 | 已處理：rebase 後重新產圖（9c80230 為 rebase 後的產圖 commit），人工看圖完成 |
 | 2026-11-05 | `component.png` 的 `teacher session` 標籤壓到 package 標題，不易閱讀 | A2／I | 屬排版問題，使用者決定不改上游 `.puml`，於 PR 說明中告知組長 | 待開 PR 時告知 |
 | 2026-11-06 | adapter 隔離規則尚未寫入 plan：xlsx 讀寫只限匯入／匯出 adapter，其他模組只用與格式無關的資料（工作表識別、錨點格、合併範圍、儲存格預覽文字、答案文字），不得直接使用 openpyxl 物件 | B／C～G | 使用者決定不寫入 constitution；實作方式為 MappingService／ExportService 內部模組，不新增元件、不改圖 | 已處理（2026-11-06）：寫入 `specs/_shared/plan.md`「工作簿格式隔離」，未 commit |
-| 2026-11-06 | T071～T075 依賴 T077：`specs/feature-map.json` 的相依鏈 T077→T065→T066→T071、T072、T073、T074、T075 含 T077，T077 延後時這些交付任務依現有定義不能算完成 | H／I | 不改 `specs/feature-map.json` | 待組長決定 |
+| 2026-11-06 | T071～T075 依賴 T077：`specs/feature-map.json` 的相依鏈 T077→T065→T066→T071、T072、T073、T074、T075 含 T077，T077 延後時這些交付任務依現有定義不能算完成 | H／I | 不改 `specs/feature-map.json`；使用者決定 H 階段前再與組長決定 | 待組長決定（H 階段前） |
 | 2026-11-06 | 本線開發順序與 `common/CURRENT-FRD.md` §5、`specs/_shared/plan.md` 的 T077 先驗順序不同：本線 P0 先做 xlsx 路線，T077 延後至助教回覆 EXT-01／02 | B～I | 不改 `common/` 與 plan 的順序文字，待告知組長 | 待組長決定 |
 | 2026-11-06 | 回歸測試在 Windows 預設編碼（cp950）下結果不可靠：`tools/test_validate_documents.py` 第 15 行啟動子程序時不帶 UTF-8，子程序讀檔當機。exit 1 也會讓「預期拒絕」的案例通過，所以該次 38 個 PASS 不足採信 | A3 | 未改測試檔；Windows 上應設 `PYTHONUTF8=1` 執行，結果 45/46 | 待使用者決定是否修改 |
 | 2026-11-06 | 回歸案例 `current initial snapshot` 在本分支必定 FAIL：`--initial` 要求 `.specify/scripts`、`.specify/templates` 尚未初始化，而本分支已初始化（A1）。依文件 `--initial` 不適用開發開始後的分支 | A3 | 未改測試檔，也未為通過測試而倒改狀態 | 待使用者決定是否修改或告知組長 |
@@ -247,8 +247,8 @@ git push -u origin work/claude-p0
 | 2026-11-06 | （1）（2）的性質不一致：使用者提供的題組範本 CSV 顯示它們位於「作答」欄（第 G 欄），可能是答案格佔位符；`common/SHEETS-FEASIBILITY.md` §4、`common/SOURCE-INDEX.md`、`docs/manual-acceptance.md` 寫 G5/G6/G8/G9 是小題標記、不得覆寫 | E／共同文件 | 不把 G5/G6 寫死為禁止目標；官方 `.xlsx` 放入後依真實檔案（含合併範圍）判定。若 `common/` 有誤，須兩組同步更正 | 已判定（2026-11-06）：是小題標記，與 `common/` 相符，不需更正；CSV 看不出 G4:H4 合併與 G、H 分欄 |
 | 2026-11-06 | API 契約的 MemberSnapshot 於 WAITING 含 questions／required parts，與 clarify 003 第 5 題（WAITING 不回傳題目）不符 | B | 修改 `specs/_shared/contracts/api-contract.md` | 已處理（2026-11-06），未 commit |
 | 2026-11-06 | P0 xlsx 匯入未在 sequence.puml 呈現，T072 前需與組長決定是否補圖 | H | 使用者決定先不補；未改 `.puml` | 待組長決定 |
-| 2026-11-06 | `common/SHARED-LIMITS.md` 核定代表：SpecKit 組由使用者擔任；OpenSpec 組代表待組長協調指派。G1／G2 由使用者與組長在 T010 共同審查 | B／QF-S10 | 核定紀錄表待兩組代表到位後才填，`common/` 未改 | 待組長協調 |
-| 2026-11-06 | 使用者說明 claude.ai 已把「自行決策規則」整段寫入 `CLAUDE.md`，但本機檔案只有原本兩行（166 bytes，僅多一個換行）；專案、使用者層設定與 git 歷史都搜尋不到「自行決策」 | 全程 | 未猜測規則內容，暫按既有規則與使用者訊息運作；`CLAUDE.md` 未 commit、未還原 | 待使用者提供內容 |
+| 2026-11-06 | `common/SHARED-LIMITS.md` 核定代表：SpecKit 組由使用者擔任；OpenSpec 組代表待組長協調指派。G1／G2 由使用者與組長在 T010 共同審查 | B／QF-S10 | 核定紀錄表待兩組代表到位後才填，`common/` 未改。G1／G2 由使用者以 SpecKit 組代表身分先行核准，組長於 PR review 複核 | 待組長協調與複核 |
+| 2026-11-06 | 使用者說明 claude.ai 已把「自行決策規則」整段寫入 `CLAUDE.md`，但本機檔案只有原本兩行（166 bytes，僅多一個換行）；專案、使用者層設定與 git 歷史都搜尋不到「自行決策」 | 全程 | 2026-11-06 01:23 重讀時檔案已含完整規則（2277 bytes），已依規則運作並 commit | 已處理 |
 | 2026-11-06 | 學生畫面顯示題目文字：003 第 2 題 P0 只顯示題號，但官方兩範本的題目文字都在 C 欄合併格，解析比原先預期簡單 | P1 候選 | 不列入本輪；若採用，影響使用者可見行為，須先與 OpenSpec 組協調 | P1 候選改進，待協調 |
 
 ## 7. 操作日誌（依時間追加，不刪除舊紀錄）
@@ -334,6 +334,12 @@ git push -u origin work/claude-p0
 | 2026-11-06 01:27 | B | 圖表一致性檢查：clarify 決定與隔離規則是否需要改圖 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 結論：不需改圖，未改 `.puml`。xlsx adapter 依使用者決定是內部模組；不支援物件清單由不可變來源重新判定，不加 ExportArtifact 欄位；教師確認由映射確認動作代表；`original_filename` 只加在資料模型（資料模型欄位本來就多於 class 圖） | — | 待使用者知悉：`sequence.puml` 只畫原生匯入流程，沒有畫 xlsx 匯入；xlsx 匯入只出現在 `component.puml` 的 upload／preview／correct／confirm。這不算矛盾，但 P0 改走 xlsx 後，T072 圖碼核對時序列圖不會涵蓋 P0 匯入 |
 | 2026-11-06 01:28 | B | 發現 `CLAUDE.md` 工作目錄有未提交修改（一行拆成兩行，內容相同），修改時間 01:06:43，非本代理的編輯指令造成 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 未還原、未 commit，原因待查 | — | 視為使用者或工具的變更，不納入本線 commit |
 | 2026-11-06 01:30 | B | 記錄使用者決定：序列圖先不補 xlsx 匯入；G1／G2 由使用者與組長在 T010 共同審查；SHARED-LIMITS 的 SpecKit 代表為使用者，OpenSpec 代表待組長協調 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 見 `git log`：docs: update plans from diagrams and clarifications (B) | 使用者要求 `CLAUDE.md` 一併 commit，但檔案內沒有其所述規則，所以這次不納入，見第 6 節 |
+| 2026-11-06 01:31 | B | commit plan：commit 前驗證工具 `python -X utf8 tools/validate_documents.py` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：56/56 | 3ded92f | 未 push；`CLAUDE.md` 未納入 |
+| 2026-11-06 01:35 | B | `/speckit-tasks`：`setup-tasks.ps1 -Json`（四個 feature）；未依範本重寫，只在五份 tasks.md 加「本輪補充」，對應 clarify 與 plan 決定；T020 加入架構測試；T002 勾選並更新文字 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新，未 commit）：T001～T077 編號、標籤、依賴都未變；驗證工具 56/56（exit 0） | — | 依操作手冊「保留編號、不重編、不覆寫其他 feature」，不用 skill 的 US 分階段格式重寫。T003 缺版本提案，未勾選；未新增任務 |
+| 2026-11-06 01:37 | B | `/speckit-analyze`：`check-prerequisites.ps1 -Json -RequireSpec -RequireTasks -IncludeTasks`（四個 feature，皆 PASS）；報告存 `docs/evidence/speckit-analyze-2026-11-06.md` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 完成：47 FR、77 任務、覆蓋率 100%；CRITICAL 2、HIGH 2、MEDIUM 4、LOW 2。D1：T071～T075 依賴 T066、T077，本輪無法完成，影響原則 VII。D2：clarify 的使用者可見決定尚未同步共同基線（原則 I）。I1：開發順序與 CURRENT-FRD §5 不同。U1：T003、T006、T008 未完成，T010 無法審查 | — | 依 skill 唯讀，未修改 spec、plan、tasks；修正 F1、F2、U2、U3 須另行核准。未通過前不進入 /speckit-implement。B 狀態維持 IN_PROGRESS |
+| 2026-11-06 01:40 | B | 記錄使用者決定：先在 work/claude-p0 實作一版，之後再與 OpenSpec 組討論；T076／T077 停在 BLOCKED（依使用者引述的組長手冊 v2.2 第 5 節，本代理未親見該手冊）；T071～T075 依賴不改，H 階段前再與組長決定；新增例外 EX-001（第 9 節）；G1／G2 由使用者先行核准，組長於 PR review 複核 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 見 `git log`：docs: record exception EX-001 and apply analyze fixes (B) | 使用者列的順序 T006 出現兩次；`specs/feature-map.json` 規定 T010 依賴 T006，所以 T006 在 T010 前完成，不重做 |
+| 2026-11-06 01:41 | B | 依 CLAUDE.md「自行決策」第 4、5、7 點修正 analyze 發現：F1 資料模型欄位名稱改成與 `class.puml` 一致；F2 更新 `prompts/speckit-workflow.md`、`docs/diagram-code-review.md`；U2 教師登入與 `join-options` 限流值；U3 WAITING 一律回 NOT_STARTED | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；未改 `.puml`、`common/`、`specs/feature-map.json` | 同上 | U2 為本線技術設定，不改使用者可見流程 |
+| 2026-11-06 01:42 | B | 重跑 `/speckit-analyze`，報告存 `docs/evidence/speckit-analyze-2026-11-06-r2.md` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 完成：沒有新的 CRITICAL；D1 改為延後、D2 改為已記錄例外 | 同上 | 例外與延後不等於已解決：同步與 T072 仍須在 PR、交付前完成 |
 
 ## 8. 開 PR 前檢查清單
 
@@ -345,9 +351,24 @@ git push -u origin work/claude-p0
 - [ ] PR 說明 `--initial` 案例：回歸案例 `current initial snapshot` 在本分支必定 FAIL，因 `.specify` 已初始化；未修改測試。
 - [ ] PR 說明 `PYTHONUTF8`：Windows 執行回歸測試前須設 `$env:PYTHONUTF8=1`，否則 cp950 下為 38/46 且結果不可靠；設定後 45/46。
 - [ ] PR 告知組長 `component.png` 的 `teacher session` 標籤壓到 package 標題；屬排版問題，未改上游 `.puml`。
-- [ ] 請組長決定 T071～T075 依賴 T077 的問題（`specs/feature-map.json` 未改）。
+- [ ] 請組長決定 T071～T075 依賴 T077 的問題（`specs/feature-map.json` 未改；H 階段前）。
+- [ ] 依第 9 節例外 EX-001：合併 main 前完成兩組同步與核定，PR 列出與 OpenSpec 的差異（第 5 節）。
+- [ ] 請組長複核 G1／G2：使用者已以 SpecKit 組代表身分先行核准，並複核 `specs/_shared/checklists/requirements.md`。
 - [ ] 請組長決定開發順序差異：本線 P0 先做 xlsx，與 `common/CURRENT-FRD.md` §5、`specs/_shared/plan.md` 的 T077 先驗順序不同。
 - [ ] 請兩組代表核定 `common/SHARED-LIMITS.md`：本線 clarify 立場見各 feature spec 的 Clarifications（組數、密碼字集、活動碼格式、工作階段與加入限流），核定前 QF-S10 不得標通過。
 - [ ] 告知 OpenSpec 組 002 第 1～4 題、003 第 1～5 題、004 第 1～4 題的本線立場（第 5 節）。
 - [ ] P0 xlsx 匯入未在 `sequence.puml` 呈現，T072 前需與組長決定是否補圖。
 - [x] 官方 `.xlsx` 判定（1）（2）性質：是小題標記，與 `common/SHEETS-FEASIBILITY.md` §4 相符，不需更正 `common/`（2026-11-06）。
+
+## 9. 例外紀錄（constitution「品質門檻與例外」）
+
+### EX-001：先在本分支實作，再同步共同基線（2026-11-06，使用者決定）
+
+- **對象：** 原則 I「每個改動先更新共同基線與變更紀錄，再同步兩組」、本檔必守規則 2。組長手冊未規定此點（依使用者說明）。
+- **原因：** OpenSpec 組代表未指派、時程有限。
+- **風險：** 本線 clarify 決定若與 OpenSpec 不同，需返工。
+- **擁有者：** 使用者。
+- **補救：** 所有使用者可見決定已列在第 5 節；合併 main 前必須完成兩組同步與核定，PR 中列出差異。
+- **期限：** 開 PR 前。
+- **範圍：** 只適用於本分支開發，不豁免課堂規定與 DEC-001～010。
+

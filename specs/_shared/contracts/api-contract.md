@@ -30,6 +30,8 @@
 
 共同限流提案：每(輸入活動碼,目標組別,來源)的rolling60秒內10次failed join；第10次失敗本身回JOIN_INVALID，之後拒絕後續join60秒並附retry-after，拒絕請求不重設期限；成功驗證不累積失敗。值仍待實際兩組核定。
 
+本線技術設定（不改使用者可見流程，2026-11-06）：教師登入以來源為鍵，rolling 60 秒 10 次失敗後同樣回 429 與 retry-after；`GET /api/join-options` 以來源為鍵，60 秒 60 次；提交端點 P0 不另限流，由工作階段與唯一約束保護。
+
 加入前可查活動的組別顯示名稱清單供選組，但不得暴露密碼、成員數、已提交題數、答案或順位；本線採 `GET /api/join-options?activityCode=...`，僅回活動基本狀態與組別label/id，統一限流；不採加入連結。活動碼不是私密授權，組別密碼才是加入驗證一部分。
 
 ## 加入交易與end競態
@@ -57,7 +59,7 @@ Response在read-only REPEATABLE READ交易的一致snapshot讀session、state及
 {"status":"accepted","receiptId":"submission-uuid","requestId":"client-generated-uuid","questionId":"question-uuid","answers":[{"partId":"part-uuid","text":"  學生原答案\n第二行  "}]}
 ```
 
-requestId去重scope為(activity,經驗證group,requestId)，不包含question；canonical payload含questionId、mappingVersionId、按partId排序且保留exact raw text的answers。跨question或mapping重用requestId為conflict。原requestId同payload重播200同receipt不新增資料；同requestId不同payload409；另一requestId同組同題409 ALREADY_SUBMITTED並可附安全本組receipt。此不區分或暴露其他組是否已答。當活動已ENDED且查到原requestId，只確認先前已接受，不「重新接受」。body裡額外groupId/unknown fields明確拒絕422而非當作授權。
+requestId去重scope為(activity,經驗證group,requestId)，不包含question；canonical payload含questionId、mappingVersionId、按partId排序且保留exact raw text的answers。跨question或mapping重用requestId為conflict。原requestId同payload重播200同receipt不新增資料；同requestId不同payload409；另一requestId同組同題409 ALREADY_SUBMITTED並可附安全本組receipt。WAITING時對任何qid送出一律回409 NOT_STARTED，不揭露題目是否存在。此不區分或暴露其他組是否已答。當活動已ENDED且查到原requestId，只確認先前已接受，不「重新接受」。body裡額外groupId/unknown fields明確拒絕422而非當作授權。
 
 ## Error Contract
 

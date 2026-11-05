@@ -51,3 +51,16 @@
 - [ ] T054 [P0（含FR內明示P1條件時另測）] 實現 v1.3/FR-M06-03（需求原文見 common/CURRENT-FRD.md，驗收見 common/ACCEPTANCE.md）。位置：`frontend/src/pages/StudentPage.tsx; frontend/src/components/AnswerForm.tsx; backend/app/services/projection.py`。依賴：T051,F001_P0,F002_P0,F003_CORE。完成證據：QF-M06-03及必要回歸，結果記`docs/evidence/results.csv`。
 
 - [ ] T055 [P0（含FR內明示P1條件時另測）] 實現 v1.3/FR-M06-04（需求原文見 common/CURRENT-FRD.md，驗收見 common/ACCEPTANCE.md）。位置：`frontend/src/pages/StudentPage.tsx; frontend/src/components/AnswerForm.tsx; backend/app/services/projection.py`。依賴：T051,F001_P0,F002_P0,F003_CORE。完成證據：QF-M06-04及必要回歸，結果記`docs/evidence/results.csv`。
+
+## 本輪補充（依 plan，2026-11-06）
+
+T 編號、標籤與依賴都未變；未核定的數值以 [SHARED-LIMITS](../../common/SHARED-LIMITS.md) 與 QF-S10 為準。
+
+- 本輪不做：T034（P1 題組）。
+- T033：答案 1～2000 code points（待核定）。
+- T040、T053：WAITING 只回階段與本組，不回傳題目；ACTIVE 才回題號，同號跨工作表時加工作表名稱（待核定）。
+- T041：組員先送出時該題轉唯讀，提示「組員已送出」，未送出草稿可複製但不能送出（待核定）。
+- T047：FR-M05-02 的同步狀態為活動階段、連線狀態、最後更新時間。
+- T054：按一次就送出，送出中停用按鈕並顯示傳送狀態，Enter 只換行（待核定）。
+- T055：直接呼叫 API 驗證 WAITING 無題目。
+- T070（共用）記錄本機 p95 目標 ≤2 秒的實測值（待核定）。

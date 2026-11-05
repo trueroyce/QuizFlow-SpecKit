@@ -140,7 +140,7 @@ URL只接受HTTPS的docs.google.com/spreadsheets合法ID格式；server從驗證
 
 ## 本線本輪範圍
 
-使用者決定（2026-11-06）：P0基礎版先做xlsx，原生Sheets（T076其餘部分、T077）延後至助教回覆EXT-01／02，不刪任何任務、FR或P1。上方Phase 0與Phase 2的T077順序、`common/CURRENT-FRD.md` §5及`specs/feature-map.json`都未修改；T071～T075依賴鏈含T077，差異與相依都記在`docs/OPERATIONS-LOG.md`第6節待組長決定。xlsx可用不代表EXT-01／02已獲課程認可。
+使用者決定（2026-11-06）：P0基礎版先做xlsx，原生Sheets（T076其餘部分、T077）延後至助教回覆EXT-01／02，不刪任何任務、FR或P1；依使用者引述的組長手冊v2.2第5節「缺Google權限時，只停該步，其他工作可繼續」，T076／T077停在BLOCKED，不阻擋其他實作。上方Phase 0與Phase 2的T077順序、`common/CURRENT-FRD.md` §5及`specs/feature-map.json`都未修改；T071～T075依賴鏈含T077，差異與相依都記在`docs/OPERATIONS-LOG.md`第6節待組長決定。xlsx可用不代表EXT-01／02已獲課程認可。
 
 ## Clarify決定落實
 

@@ -1,6 +1,6 @@
 # Diagram ↔ Code Review Record
 
-**現在：DRAFT ONLY；NO CODE；PNG BLOCKED；未完成實作一致性驗證。** .puml已於plan之前建立，原始產生/環境檢查見根目錄diagram-render-log.md。這份表等待實作後填寫，不能現在勾通過。
+**現在：DRAFT ONLY；PNG 與人工看圖已完成（commit 9c80230、80fb068）；未完成實作一致性驗證。** .puml已於plan之前建立，原始產生/環境檢查見根目錄diagram-render-log.md。這份表等待實作後填寫，不能現在勾通過。
 
 | 圖/元素 | 對應程式/證據 | 核對規則 | 驗收狀態 |
 |---|---|---|---|
