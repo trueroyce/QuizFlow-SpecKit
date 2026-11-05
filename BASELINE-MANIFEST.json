@@ -20,7 +20,10 @@
   "counts": {
     "functional_requirements": 47,
     "decisions": 10,
-    "common_acceptance_cases": 62
+    "common_acceptance_cases": 62,
+    "product_features": 4,
+    "retained_tasks": 75,
+    "spec_kit_acceptance_ledger_rows": 82
   },
   "unverified": [
     "product behavior",
@@ -29,5 +32,6 @@
     "TA external acceptance",
     "deadline timezone and submission entry",
     "shared limits joint approval"
-  ]
+  ],
+  "structure_revision": "QF-FEATURES-v2"
 }

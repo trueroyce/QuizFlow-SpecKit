@@ -1,0 +1,31 @@
+PASS: current default snapshot | expected=0, actual=0
+PASS: current initial snapshot | expected=0, actual=0
+PASS: duplicate FR owner rejected | expected=1, actual=1
+PASS: wrong FR to QF mapping rejected | expected=1, actual=1
+PASS: duplicate task declaration rejected | expected=1, actual=1
+PASS: unknown dependency rejected | expected=1, actual=1
+PASS: task gate cycle rejected | expected=1, actual=1
+PASS: feature cycle rejected | expected=1, actual=1
+PASS: reverse cross-feature dependency rejected | expected=1, actual=1
+PASS: Markdown and map drift rejected | expected=1, actual=1
+PASS: supplementary QF coverage loss rejected | expected=1, actual=1
+PASS: PASS without evidence rejected | expected=1, actual=1
+PASS: real task progress allowed by default | expected=0, actual=0
+PASS: real task progress rejected by initial only | expected=1, actual=1
+PASS: new unique mapped T076 allowed by default | expected=0, actual=0
+PASS: new unique mapped T076 rejected by initial only | expected=1, actual=1
+PASS: map plus Markdown T004 bypass rejected | expected=1, actual=1
+PASS: map plus Markdown T010 drops PNG rejected | expected=1, actual=1
+PASS: map plus Markdown feature implementation bypass rejected | expected=1, actual=1
+PASS: pure feature-local model pointer accepted | expected=0, actual=0
+PASS: pure feature-local API pointer accepted | expected=0, actual=0
+PASS: model pointer with normative body rejected | expected=1, actual=1
+PASS: API pointer with normative body rejected | expected=1, actual=1
+PASS: pointer to another feature rejected | expected=1, actual=1
+PASS: new pre-gate DOCUMENTATION task accepted | expected=0, actual=0
+PASS: new pre-gate PREPARATION task accepted | expected=0, actual=0
+PASS: new pre-gate task needs matching map metadata | expected=1, actual=1
+PASS: new pre-gate task needs matching Markdown tag | expected=1, actual=1
+PASS: new preparation task must retain baseline prerequisite | expected=1, actual=1
+PASS: original implementation cannot relabel to bypass gates | expected=1, actual=1
+SUMMARY: 30/30 validator regression cases passed.

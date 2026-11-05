@@ -1,0 +1,54 @@
+PASS: 47 unique v1.3 FR declarations
+PASS: 62 shared acceptance IDs: 47 FR plus 15 supplementary
+PASS: 10 confirmed decisions
+PASS: seven baseline file hashes match manifest
+PASS: baseline version appears in starter prompt
+PASS: other repo common snapshot is byte-identical
+PASS: four baseline feature folders retained with unique IDs
+PASS: each feature owns spec plan and tasks
+PASS: 001-activity-access task ownership matches declarations
+PASS: 002-guided-notes task ownership matches declarations
+PASS: 003-live-quiz task ownership matches declarations
+PASS: 004-results-export task ownership matches declarations
+PASS: _shared task ownership matches declarations
+PASS: 47 FR have exactly one feature owner
+PASS: feature spec FR scope matches machine mapping
+PASS: canonical FR body stays only in common, no copied feature body
+PASS: 47 unique trace rows match baseline
+PASS: trace FR feature implementation task and paths agree
+PASS: trace tasks test tasks and QF IDs exist
+PASS: trace sources include stories
+PASS: original 75 task IDs retained and all task IDs unique
+PASS: task bodies have one authoritative location
+PASS: every task dependency is declared and matches Markdown
+PASS: all dependency and gate references exist
+PASS: expanded task and milestone dependency graph is acyclic
+PASS: feature production integration graph is valid and acyclic
+PASS: T010 preserves baseline PNG tool fixture and limit prerequisites
+PASS: new preparation tasks are explicit while original execution IDs cannot be relabeled
+PASS: implementation and downstream tasks retain Diagram First and G2 ancestry | {}
+PASS: cross-feature task dependencies respect feature order
+PASS: cross-feature test task ownership is explicit and valid
+PASS: FR implementation tasks retain their exact FR and QF references
+PASS: initial snapshot exactly 75 tasks and four features
+PASS: p22 scripts templates honestly remain uninitialized
+PASS: Diagram First appendix names QuizFlow and stages
+PASS: component PlantUML source delimiters | not syntax compilation or PNG inspection
+PASS: class PlantUML source delimiters | not syntax compilation or PNG inspection
+PASS: sequence PlantUML source delimiters | not syntax compilation or PNG inspection
+PASS: acceptance docs use the four ledger statuses
+PASS: plan aligns T003 inventory and T004 lockfiles
+PASS: obsolete monolithic feature tree removed
+PASS: single canonical model and API body, optional feature files are pure pointers
+PASS: all 82 ledger cases map to existing tasks
+PASS: planned ledger IDs are unique and retain required coverage
+PASS: ledger uses valid status values
+PASS: executed or blocked cases have required evidence fields
+PASS: initial snapshot: all product cases NOT_RUN
+PASS: initial snapshot: implementation tasks unchecked
+PASS: live local Markdown links resolve | 169 links checked
+PASS: shared limits use a supported status
+PASS: approved limits include joint review metadata and evidence link | document fields only; human review must verify evidence authenticity
+PASS: initial snapshot: shared limits remain proposed
+NOTE: No application, workbook, database, official framework CLI, PlantUML compilation, PNG visual, browser, remote Git or submission test is performed by this script.
+SUMMARY: 52/52 document checks passed.

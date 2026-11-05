@@ -1,1 +1,1 @@
-SUPERSEDED: current report is VALIDATION.md; previous output retained under docs/import-history.
+最新文件檢查輸出見 docs/evidence/document-checks.txt；歷史輸出在 docs/import-history/。

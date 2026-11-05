@@ -1,8 +1,8 @@
 # Implementation Plan: QuizFlow
 
-**Feature：001-quizflow｜日期：2026-11-04｜狀態：PROVISIONAL DESIGN DRAFT**
+**適用：全部四個 feature｜日期：2026-11-04｜狀態：PROVISIONAL DESIGN DRAFT**
 
-輸入：`spec.md`、共同CURRENT-FRD v1.3、`../../diagrams/component.puml`、`class.puml`、`sequence.puml`。三份圖源先生成並閱讀，再寫本plan；PNG尚因工具缺件未產生，故Diagram First完整gate未通過，不能宣稱已正式完成speckit.plan。未實作、未執行功能測試、遠端發布另由 Git 紀錄查核。
+輸入：四個 feature 的 `spec.md` 及 `overview.md`、共同CURRENT-FRD v1.3、`../../diagrams/component.puml`、`class.puml`、`sequence.puml`。三份圖源先生成並閱讀，再寫本plan；PNG尚因工具缺件未產生，故Diagram First完整gate未通過，不能宣稱已正式完成speckit.plan。未實作、未執行功能測試、遠端發布另由 Git 紀錄查核。
 
 ## Summary / Technical Context
 
@@ -123,7 +123,7 @@ URL只接受HTTPS的docs.google.com/spreadsheets合法ID格式；server從驗證
 
 ## Phase 2：實作與驗證順序
 
-依`tasks.md`：foundation → SF01/SF02 → SF03 → SF04/SF05 → SF06 → SF07/P1整合 → 全系統人工/圖碼一致/兩組parity。同一檔案不可兩人同時改；可平行的只有明確標[P]且依賴完成的任務。三圖先review再改code；改圖須重render且記理由。
+依 specs/feature-map.json 與各 tasks.md：共享基礎 → 001 活動加入 → 002 學習單 → 003 核心提交與同步/UI → 004 結算報表 → 共用 P1／安全／人工／圖碼一致／兩組 parity。002 的回填使用固定勝出 fixture，004 才接入真實結果；URL adapter 留在 002。同一檔案不可兩人同時改；可平行的只有明確標[P]且依賴完成的任務。三圖先review再改code；改圖須重render且記理由。
 
 ## Project Structure（規劃路徑；非現有程式）
 
@@ -136,8 +136,12 @@ frontend/tests/
 tests/e2e/
 tests/fixtures/workbooks/
 diagrams/{component,class,sequence}.{puml,png}
-specs/001-quizflow/{spec,plan,tasks,research,data-model,quickstart}.md
-specs/001-quizflow/{contracts/,checklists/,subfeatures/}
+specs/001-activity-access/{spec,plan,tasks}.md
+specs/002-guided-notes/{spec,plan,tasks}.md
+specs/003-live-quiz/{spec,plan,tasks}.md
+specs/004-results-export/{spec,plan,tasks}.md
+specs/_shared/{overview,plan,tasks,research,data-model,quickstart}.md
+specs/_shared/{contracts/,checklists/}
 docs/{baseline/,evidence/,handoff/}
 ```
 

@@ -1,4 +1,4 @@
-# 首次交付狀態｜2026-11-05 UTC
+# 結構重整後狀態｜2026-11-05 UTC
 
 - 已準備：共同基線七檔、第一版 Prompt、完整框架規格／設計／任務、FR 追溯與驗收計畫。
 - 應用程式：NOT_IMPLEMENTED。本 Repo 目前不是可啟動系統。
@@ -20,3 +20,7 @@
 ## 共同限制核定後的更新契約
 
 日常文件檢查接受上方「共同限制」為 PROPOSED 或 APPROVED。正式核定後同時更新兩 Repo 的共同檔案與manifest，將common/SHARED-LIMITS.md明示APPROVED；其核定紀錄五欄須含版本、兩組代表、含時區ISO 8601時間、證據Markdown連結（HTTPS或相對於common/的既存檔案）。未有真正核定不得改APPROVED。文件腳本僅確認狀態與證據欄位，人工仍須核實來源與核准真實性。初始草案字串要求只在`--initial`生效。
+
+## 四 feature 重整
+
+QF-FEATURES-v2：001 活動加入、002 學習單、003 即時搶答、004 結算報表；47 FR／75 T／10 DEC 未減少。共享設計與契約只維護一份。`.specify/scripts/`、`.specify/templates/` 尚未初始化；不要把資料夾重整稱為官方 CLI 成功。PNG、產品測試與外部未決項狀態不因搬檔而改變。

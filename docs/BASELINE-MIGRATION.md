@@ -20,7 +20,7 @@ EXT-01／02（課程接受 .xlsx 中介與完成版副本）、EXT-03（截止�
 ## 獨立審查修正（2026-11-05）
 
 - OpenSpec 的「目前僅規劃」改為明確實作指示與必要審查完成前不實作，不再永久阻止之後 Apply。外部操作仍須對應授權，PASS仍須實測證據。
-- Spec Kit 人工驗收、SF01～SF07與圖碼審查一律以 NOT_RUN／PASS／FAIL／BLOCKED記驗收。尚未實作或未啟用屬進度／原因，不另創驗收status；排定但受阻可記BLOCKED與原因。
+- Spec Kit 人工驗收、當時 SF01～SF07（現已按 FEATURE-MIGRATION.md 重整為四個 feature）與圖碼審查一律以 NOT_RUN／PASS／FAIL／BLOCKED記驗收。尚未實作或未啟用屬進度／原因，不另創驗收status；排定但受阻可記BLOCKED與原因。
 - Spec Kit plan與tasks對齊：T003盤點版本，T004於G2核准後才產出lockfiles。
 - 47 FR、DEC、P0／P1與共同common/七檔未更動。
 

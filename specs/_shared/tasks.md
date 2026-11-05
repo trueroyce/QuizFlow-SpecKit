@@ -1,0 +1,55 @@
+# 全專案共用任務
+
+這裡只保留基礎、跨功能測試與交付任務，不是第五個產品 feature。T 編號不重排，所有任務仍未完成。業務任務各自只在四個 feature 的 tasks.md。
+
+## 基礎與 gates
+
+- [ ] T001 [FOUNDATION] 核對common/*.md、47 FR、DEC及來源hash；由兩組記錄同一候選版，正式核准未取得不得標完成。 依賴：none。
+
+- [ ] T002 [FOUNDATION] 完成diagrams/*.puml的真正PlantUML CLI PNG與視覺檢查，保存diagram-render-log.md；目前BLOCKED。 依賴：T001。
+
+- [ ] T003 [FOUNDATION] 依正式環境初始化Spec Kit並記specify version/integration；盤點並提案Python/JS/DB版本，尚不產出應用程式；不得覆寫本包未備份文件。 依賴：T001。
+
+- [ ] T004 [FOUNDATION] G2核准後建立backend/app/main.py、api/router.py、frontend/src/api/client.ts、backend/app/config.py、共用錯誤/CSRF/Origin規則，依 specs/_shared/contracts/api-contract.md；產依賴lockfiles/backend/pyproject.toml/frontend/package.json。 依賴：T010。
+
+- [ ] T005 [FOUNDATION] 建立backend/app/models.py及backend/migrations/，含跨活動複合FK與提交unique，先寫backend/tests/integration/test_constraints.py。 依賴：T004。
+
+- [ ] T006 [FOUNDATION] 建立tests/fixtures/workbooks/的官方兩範本及移位/合併/多表/公式/惡意文字資料，記來源hash，敏感資料不入repo。 依賴：T003。
+
+- [ ] T007 [FOUNDATION] 建立backend/tests/conftest.py隔離DB與多session fixtures，race barrier及lost-response injection；不以sleep猜同時。 依賴：T005。
+
+- [ ] T008 [FOUNDATION] 在docs/shared-limits-proposal.md記錄共同核定值與邊界fixture設計，不先寫程式；T004與各FR任務再落實config/前後端驗證。未核定維持QF-S10 pending。 依賴：T001。
+
+- [ ] T009 [FOUNDATION] 建立backend/app/storage/workbooks.py的immutable source/key/volume策略及backup/restore演練規格；先寫storage故障測試。 依賴：T005,T006。
+
+- [ ] T010 [FOUNDATION] 完成spec/plan/contracts/diagram文件人工checklist並讀only analyze；G1/G2未過不得開始實作功能。 依賴：T002,T003,T006,T008。
+
+## 整合、品質與交付
+
+- [ ] T066 [P1] 補tests/e2e/extensions.spec.ts：題組所有part同筆、四題六格、CSV安全匯出、win/participation摘要、可skip動畫、URLadapter；兩組對齊啟用清單。 依賴：F001_P0,F002_P0,F003_P0,F004_P0,T034,T062,T063,T064,T065。
+
+- [ ] T067 [SECURITY] 在backend/tests/integration/test_authorization_matrix.py逐endpoint測匿名/member/別活動teacher/owner；檢查snapshot/ETag無跨組洩漏、CSRF、cookie、logs無秘密。 依賴：F001_P0,F002_P0,F003_P0,F004_P0。
+
+- [ ] T068 [RACE] 在backend/tests/integration/test_races.py各100輪同組、跨組、submit-vs-end；核對權威DB、唯一、event_seq/rank/ended邊界；保存去敏原始結果。 依賴：F003_CORE。
+
+- [ ] T069 [RECOVERY] 按docs/failure-migration.md實作backend/tests/integration/test_recovery.py：三phase restart、lost response、DB失效、source遺失、磁碟滿、key遺失。 依賴：F001_P0,F002_P0,F003_P0,F004_P0。
+
+- [ ] T070 [LIMITS] 執行tests/e2e/limits-and-latency.spec.ts，QF-S10邊界與至少100事件sync p95，記硬體/實際人數/版本；未核定數值不得Pass。 依賴：T008,F003_P0。
+
+- [ ] T071 [MANUAL] 由非該模組作者依docs/manual-acceptance.md跑教師＋A1/A2＋B1完整流程，官方兩範本/移位變體/人工格式檢查，逐項留證據。 依賴：T066,T067,T068,T069,T070。
+
+- [ ] T072 [DIAGRAM] 實作後逐列完成docs/diagram-code-review.md，code↔3圖雙向查核、必要修改圖、CLI重新渲染PNG、版本hash與人工簽核。 依賴：F001_P0,F002_P0,F003_P0,F004_P0,T066。
+
+- [ ] T073 [PARITY] 完成docs/handoff/parity-and-rubric.md雙組47FR+P1比較與來源版本；差異先共同變更，不默默忽略。 依賴：T071,T072。
+
+- [ ] T074 [DELIVERY] 依docs/handoff/demo-and-submission.md錄≤5min YouTube影片並檢查權限，整理AI對話/模型用量/分工/心得；GitHub branch/PR須實際紀錄，未授權不推送。 依賴：T073。
+
+- [ ] T075 [RELEASE] 確認EXT-01/02/03、表單開放與正確deadline時區，正式提交前人工核對repo/video/records；未授權不代送表單。 依賴：T074。
+
+## 協作
+
+先完成基礎；001 → 002 → 003 核心提交 → 003 同步/UI 與 004 結果整合。穩定契約可用 fixture 先寫測試，但不能跳過依賴宣稱完成。同一 shared model、API、三圖同時只由一位 owner 修改。每個 PR 引用 FR/T/QF、圖影響與實際證據；不製造 branch、review 或 PASS 紀錄。
+
+## 新增前置文件任務
+
+原 T001～T075 的階段語意固定，不能靠改標籤略過產品 gate。新增的共用純文件／準備工作可用新全域 T 編號，在 Markdown 任務開頭加 `[DOCUMENTATION]` 或 `[PREPARATION]`，並在 specs/feature-map.json 的 task_stages 記同一 ID／值；至少依賴 T001，且不能被 FR trace 當作實作或產品測試任務。例：圖前術語釐清可依 T001，無須等 PNG／T010。未明確分類的新任務預設保留產品 gate。這是工作性質聲明，人工仍須確認任務確實不寫產品程式或跑產品測試。

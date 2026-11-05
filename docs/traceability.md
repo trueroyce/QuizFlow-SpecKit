@@ -1,53 +1,95 @@
-# v1.3 FR → Spec → Task → Code → Test
+# v1.3 FR → Feature → Task → QF
 
-所有路徑為規劃，所有功能測試NOT_RUN。每條FR的權威原文在spec，完整操作條件在共同ACCEPTANCE。下表不可用來宣稱已實作。
+由 docs/traceability.json 呈現的導覽；需求唯一正文在 common/CURRENT-FRD.md，所有產品驗收 NOT_RUN。所有 code/test 路徑與原故事證據保留在 JSON。
 
-| FR / Test | Story/source | Slice / Test task / Implement task | Planned code | Planned test | Expected observation | Status |
-|---|---|---|---|---|---|---|
-| FR-M01-01 / QF-M01-01 | DEC-008；US-009 | SF01 / T011 / T012 | backend/app/services/auth.py; backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx; frontend/src/pages/StudentPage.tsx | backend/tests/integration/test_identity.py | 教師設定 N=2 建立活動 → 恰好 2 組、各有獨立密碼與同一活動碼。 | NOT_RUN |
-| FR-M01-02 / QF-M01-02 | DEC-007；US-007 | SF01 / T011 / T013 | backend/app/services/auth.py; backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx; frontend/src/pages/StudentPage.tsx | backend/tests/integration/test_identity.py | 正確活動碼搭配正確／錯誤組別密碼各試一次 → 只有正確組合能取得該組權限。 | NOT_RUN |
-| FR-M01-03 / QF-M01-03 | DEC-006、身分隔離設計；US-004/006 | SF01 / T011 / T014 | backend/app/services/auth.py; backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx; frontend/src/pages/StudentPage.tsx | backend/tests/integration/test_identity.py | 同組兩工作階段加入，另竄改請求 groupId → 同組可用，跨組請求被拒。 | NOT_RUN |
-| FR-M01-04 / QF-M01-04 | PDF 角色、教師授權設計；US-015/017 | SF01 / T011 / T015 | backend/app/services/auth.py; backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx; frontend/src/pages/StudentPage.tsx | backend/tests/integration/test_identity.py | 學生直接呼叫開始、結束、全部提交與匯出功能 → 全被拒，資料和活動階段不變。 | NOT_RUN |
-| FR-M01-05 / QF-M01-05 | DEC-007、安全設計；US-007 | SF01 / T011 / T016 | backend/app/services/auth.py; backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx; frontend/src/pages/StudentPage.tsx | backend/tests/integration/test_identity.py | 檢查學生回應、瀏覽器畫面、repo 與日誌 → 不含他組密碼或教師憑證；失敗限制依共同設定測試。 | NOT_RUN |
-| FR-M01-06 / QF-M01-06 | 重連設計；US-008 | SF01 / T011 / T017 | backend/app/services/auth.py; backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx; frontend/src/pages/StudentPage.tsx | backend/tests/integration/test_identity.py | 成功送出後刷新／重連／重新驗證 → 回同一組，舊答案保留，不能再取得首次提交。 | NOT_RUN |
-| FR-M01-07 / QF-M01-07 | 晚加入設計；US-004/008 | SF01 / T011 / T018 | backend/app/services/auth.py; backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx; frontend/src/pages/StudentPage.tsx | backend/tests/integration/test_identity.py | ACTIVE 新成員憑正確密碼加入既有組 → 繼承已提交狀態；ENDED 新作答身分建立被拒。 | NOT_RUN |
-| FR-M01-08 / QF-M01-08 | 錯誤回饋設計；US-006/007 | SF01 / T011 / T019 | backend/app/services/auth.py; backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx; frontend/src/pages/StudentPage.tsx | backend/tests/integration/test_identity.py | 無效活動碼、錯誤密碼、暫時服務失敗 → 顯示可理解訊息，未誤建身分或洩漏秘密。 | NOT_RUN |
-| FR-M02-01 / QF-M02-01 | PDF Guided Notes；US-010 | SF02 / T020 / T021 | backend/app/services/mapping.py; backend/app/storage/workbooks.py; frontend/src/components/MappingPreview.tsx | backend/tests/integration/test_mapping.py | 官方單題範本 → 6 題／6 格；P1 題組啟用時另驗 4 題／6 格。題數來自解析而非常數。 | NOT_RUN |
-| FR-M02-02 / QF-M02-02 | PDF 題數一致；US-010 | SF02 / T020 / T022 | backend/app/services/mapping.py; backend/app/storage/workbooks.py; frontend/src/components/MappingPreview.tsx | backend/tests/integration/test_mapping.py | 匯入改排版但題號不變的檔案 → 題號與原件一致；只顯示題號也能正常作答。 | NOT_RUN |
-| FR-M02-03 / QF-M02-03 | PDF 非硬編碼、DEC-009；US-010/011 | SF02 / T020 / T023 | backend/app/services/mapping.py; backend/app/storage/workbooks.py; frontend/src/components/MappingPreview.tsx | backend/tests/integration/test_mapping.py | 移動答案欄與題目列、改工作表名稱 → 重新解析或要求校正，不能仍寫入舊座標。 | NOT_RUN |
-| FR-M02-04 / QF-M02-04 | 映射設計；US-010/012 | SF02 / T020 / T024 | backend/app/services/mapping.py; backend/app/storage/workbooks.py; frontend/src/components/MappingPreview.tsx | backend/tests/integration/test_mapping.py | 匯入含合併答案格的檔案 → 每題／小題可追到穩定 ID、來源表及合法主格。 | NOT_RUN |
-| FR-M02-05 / QF-M02-05 | DEC-009；US-010/011 | SF02 / T020 / T025 | backend/app/services/mapping.py; backend/app/storage/workbooks.py; frontend/src/components/MappingPreview.tsx | backend/tests/integration/test_mapping.py | 製造一處歧義，教師改候選格並確認 → 預覽警告消除且保存修正位置。 | NOT_RUN |
-| FR-M02-06 / QF-M02-06 | 安全映射設計；US-011 | SF02 / T020 / T026 | backend/app/services/mapping.py; backend/app/storage/workbooks.py; frontend/src/components/MappingPreview.tsx | backend/tests/integration/test_mapping.py | 分別製造缺漏、越界、不允許目標、重疊映射 → 不可確認／開賽，提示對應問題。 | NOT_RUN |
-| FR-M02-07 / QF-M02-07 | 映射版本設計；US-011/012 | SF02 / T020 / T027 | backend/app/services/mapping.py; backend/app/storage/workbooks.py; frontend/src/components/MappingPreview.tsx | backend/tests/integration/test_mapping.py | 確認映射後開賽，再嘗試改映射 → 被拒，已接受答案與回填版本不變。 | NOT_RUN |
-| FR-M02-08 / QF-M02-08 | PDF 回填、DEC-003/004；US-012 | SF02 / T020 / T028 | backend/app/services/mapping.py; backend/app/storage/workbooks.py; frontend/src/components/MappingPreview.tsx | backend/tests/integration/test_mapping.py | A/B 先後有效提交且另留一題未答 → 只回填 A 的勝出答案，未答格保持原樣。 | NOT_RUN |
-| FR-M02-09 / QF-M02-09 | DEC-010、PDF 原題空格；US-013 | SF02 / T020 / T029 | backend/app/services/mapping.py; backend/app/storage/workbooks.py; frontend/src/components/MappingPreview.tsx | backend/tests/integration/test_mapping.py | 匯出完成版並與來源比較 → 原件未改，題目與必要格式保留，非摘要表代替。外部認定另依 EXT-01/02。 | NOT_RUN |
-| FR-M02-10 / QF-M02-10 | 錯誤處理設計；US-010/012 | SF02 / T020 / T030 | backend/app/services/mapping.py; backend/app/storage/workbooks.py; frontend/src/components/MappingPreview.tsx | backend/tests/integration/test_mapping.py | 測毀損檔、無可辨題號及匯出失敗 → 顯示失敗，不顯示成功或提供錯位成果。 | NOT_RUN |
-| FR-M03-01 / QF-M03-01 | DEC-002；US-014 | SF03 / T031 / T032 | backend/app/services/submission.py; backend/app/models.py | backend/tests/integration/test_submission.py | 開始後 A 答第 1 題、B 答第 2 題 → 皆能接受，各題獨立從第一名起算。 | NOT_RUN |
-| FR-M03-02 / QF-M03-02 | DEC-003/005、PDF 活動狀態；US-001/003 | SF03 / T031 / T033 | backend/app/services/submission.py; backend/app/models.py | backend/tests/integration/test_submission.py | 分別測未開始、無權限、已交過、空白 → 均拒；ACTIVE 正確身分完整首答才接受。 | NOT_RUN |
-| FR-M03-03 / QF-M03-03 | DEC-005；P1；US-003 | SF03 / T031 / T034 | backend/app/services/submission.py; backend/app/models.py | backend/tests/integration/test_submission.py | 題組缺一小題送出，再補完整送出 → 前者不占順位，後者全小題同筆接受。 | NOT_RUN |
-| FR-M03-04 / QF-M03-04 | DEC-003/006；US-005 | SF03 / T031 / T035 | backend/app/services/submission.py; backend/app/models.py | backend/tests/integration/test_submission.py | 同組兩人同步送同題，重複多輪測試 → 每輪只有一筆有效提交，原答案不被覆蓋。 | NOT_RUN |
-| FR-M03-05 / QF-M03-05 | PDF 最快組、DEC-004；US-002/014 | SF03 / T031 / T036 | backend/app/services/submission.py; backend/app/models.py | backend/tests/integration/test_submission.py | 不同組競爭同題，第一名成立後另一組再答 → 唯一第一名，後續順位不重複。 | NOT_RUN |
-| FR-M03-06 / QF-M03-06 | DEC-003/005；US-001/003 | SF03 / T031 / T037 | backend/app/services/submission.py; backend/app/models.py | backend/tests/integration/test_submission.py | 先送空白再補答，成功後又改答案重送 → 空白不占位，首筆有效答案與順位維持。 | NOT_RUN |
-| FR-M03-07 / QF-M03-07 | PDF 結束、競態設計；US-017 | SF03 / T031 / T038 | backend/app/services/submission.py; backend/app/models.py | backend/tests/integration/test_submission.py | 提交與教師結束競爭 → 可依伺服器紀錄驗證唯一先後；結束之後接受數不增加。 | NOT_RUN |
-| FR-M04-01 / QF-M04-01 | PDF 狀態同步；US-016/017 | SF04 / T039 / T040 | backend/app/services/projection.py; frontend/src/state/sync.ts | backend/tests/integration/test_sync.py | 老師與 A/B 學生走完三階段 → 同一活動最終階段一致，無未授權轉換。 | NOT_RUN |
-| FR-M04-02 / QF-M04-02 | DEC-006、同組同步設計；US-005/016 | SF04 / T039 / T041 | backend/app/services/projection.py; frontend/src/state/sync.ts | backend/tests/integration/test_sync.py | A1 成員答題，A2 與 B1 同時觀察 → A2 更新本組狀態，B1 無他組資訊。 | NOT_RUN |
-| FR-M04-03 / QF-M04-03 | 斷線回饋設計；US-008/018 | SF04 / T039 / T042 | backend/app/services/projection.py; frontend/src/state/sync.ts | backend/tests/integration/test_sync.py | 送出前或送出途中斷線 → 顯示離線／未知，不以動畫或暫存宣告已成功。 | NOT_RUN |
-| FR-M04-04 / QF-M04-04 | 重連一致性設計；US-008/016 | SF04 / T039 / T043 | backend/app/services/projection.py; frontend/src/state/sync.ts | backend/tests/integration/test_sync.py | 伺服器接受後丟棄回覆，再重連 → 查得原提交，只有一筆有效紀錄。 | NOT_RUN |
-| FR-M04-05 / QF-M04-05 | PDF 結束、後端權威；US-017 | SF04 / T039 / T044 | backend/app/services/projection.py; frontend/src/state/sync.ts | backend/tests/integration/test_sync.py | ENDED 時用未更新的 ACTIVE 頁面送出 → 後端拒絕且順位不增加。 | NOT_RUN |
-| FR-M05-01 / QF-M05-01 | DEC-008/009；US-009/010/011 | SF04 / T045 / T046 | backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx | tests/e2e/teacher.spec.ts | 教師走建組、查看分發資訊、匯入、校正、確認流程 → 所有資訊可操作且反映正確活動。 | NOT_RUN |
-| FR-M05-02 / QF-M05-02 | PDF 開始、安全映射設計；US-017 | SF04 / T045 / T047 | backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx | tests/e2e/teacher.spec.ts | 無題目／映射未確認時開始 → 拒絕；有效題目及完整映射時 → 可進 ACTIVE。 | NOT_RUN |
-| FR-M05-03 / QF-M05-03 | PDF 教師監控；US-015/019 | SF04 / T045 / T048 | backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx | tests/e2e/teacher.spec.ts | A/B 依序作答 → 教師看到所有有效答案、各題提交數與實際順位。 | NOT_RUN |
-| FR-M05-04 / QF-M05-04 | 結束確認設計、DEC-010；US-017/021 | SF04 / T045 / T049 | backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx | tests/e2e/teacher.spec.ts | 按結束後取消 → 保持 ACTIVE；確認 → ENDED，可看結果並匯出。 | NOT_RUN |
-| FR-M05-05 / QF-M05-05 | PDF 角色、後端授權設計；US-015/017 | SF04 / T045 / T050 | backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx | tests/e2e/teacher.spec.ts | 繞過 UI 直接呼叫各教師動作 → 未授權請求皆無副作用，教師工作階段正常可用。 | NOT_RUN |
-| FR-M06-01 / QF-M06-01 | DEC-006/007；US-004/007 | SF05 / T051 / T052 | frontend/src/pages/StudentPage.tsx; frontend/src/components/AnswerForm.tsx; backend/app/services/projection.py | tests/e2e/student.spec.ts | 同組兩位學生各自驗證加入 → 都能等待與答題，但共用組別首答限制。 | NOT_RUN |
-| FR-M06-02 / QF-M06-02 | DEC-002/003；US-001/014 | SF05 / T051 / T053 | frontend/src/pages/StudentPage.tsx; frontend/src/components/AnswerForm.tsx; backend/app/services/projection.py | tests/e2e/student.spec.ts | 開始後選任一題，組員先答成功 → 該題顯示已提交／唯讀，其他題仍可選。 | NOT_RUN |
-| FR-M06-03 / QF-M06-03 | DEC-005、提交回饋設計；US-003/018 | SF05 / T051 / T054 | frontend/src/pages/StudentPage.tsx; frontend/src/components/AnswerForm.tsx; backend/app/services/projection.py | tests/e2e/student.spec.ts | 測成功、重送、未開始、已結束、斷線與服務錯誤 → 顯示相符狀態，不混用成功訊息。 | NOT_RUN |
-| FR-M06-04 / QF-M06-04 | PDF 賽中保密；US-015 | SF05 / T051 / T055 | frontend/src/pages/StudentPage.tsx; frontend/src/components/AnswerForm.tsx; backend/app/services/projection.py | tests/e2e/student.spec.ts | WAITING／ACTIVE 用學生 UI、API、即時通道查詢 → 無他組答案、進度或名次。 | NOT_RUN |
-| FR-M06-05 / QF-M06-05 | PDF 結束結果、手機設計；US-018/020 | SF05 / T051 / T056 | frontend/src/pages/StudentPage.tsx; frontend/src/components/AnswerForm.tsx; backend/app/services/projection.py | tests/e2e/student.spec.ts | ENDED 在手機尺寸檢視結果 → 勝出者及答案可讀；有動畫時能略過。 | NOT_RUN |
-| FR-M07-01 / QF-M07-01 | PDF 最快組、DEC-004；US-019/020 | SF06 / T057 / T058 | backend/app/services/export.py; backend/app/services/projection.py; frontend/src/components/Results.tsx | backend/tests/integration/test_results_export.py | A 第一、B 第二 → 結果只有 A 勝出，B 順位仍保留。 | NOT_RUN |
-| FR-M07-02 / QF-M07-02 | PDF 教師監控及學生保密；US-015/019/020 | SF06 / T057 / T059 | backend/app/services/export.py; backend/app/services/projection.py; frontend/src/components/Results.tsx | backend/tests/integration/test_results_export.py | 教師與學生分別於 ACTIVE／ENDED 查結果 → 教師可查，學生僅結束後讀他組資訊。 | NOT_RUN |
-| FR-M07-03 / QF-M07-03 | 無提交設計；US-020/021 | SF06 / T057 / T060 | backend/app/services/export.py; backend/app/services/projection.py; frontend/src/components/Results.tsx | backend/tests/integration/test_results_export.py | 某題沒有人有效提交 → 無勝出者，不產生假答案或假順位。 | NOT_RUN |
-| FR-M07-04 / QF-M07-04 | DEC-009/010；US-012/013/021 | SF06 / T057 / T061 | backend/app/services/export.py; backend/app/services/projection.py; frontend/src/components/Results.tsx | backend/tests/integration/test_results_export.py | 校正映射後完成活動並匯出兩次 → 只填確認位置、答案一致、原件未改且保留必要格式。 | NOT_RUN |
-| FR-M07-05 / QF-M07-05 | PDF 額外 CSV；P1；US-022 | SF06 / T057 / T062 | backend/app/services/export.py; backend/app/services/projection.py; frontend/src/components/Results.tsx | backend/tests/integration/test_results_export.py | 匯出 CSV 與結果頁核對 → 題號、小題、組別、答案、順序、順位及勝出標示一致。 | NOT_RUN |
-| FR-M07-06 / QF-M07-06 | 產品摘要；P1；US-023 | SF06 / T057 / T063 | backend/app/services/export.py; backend/app/services/projection.py; frontend/src/components/Results.tsx | backend/tests/integration/test_results_export.py | 用已知 A/B 勝出與參與數的資料產生摘要 → 數目正確，不標為答對率。 | NOT_RUN |
-| FR-M07-07 / QF-M07-07 | 產品遊戲化；P1；US-018/023 | SF06 / T057 / T064 | backend/app/services/export.py; backend/app/services/projection.py; frontend/src/components/Results.tsx | backend/tests/integration/test_results_export.py | 啟用揭曉效果後略過或直接匯出 → 不阻擋閱讀、操作、匯出或改變結果。 | NOT_RUN |
+| FR | Feature | Test task | Implementation task | QF |
+|---|---|---|---|---|
+| FR-M01-01 | [001-activity-access](../specs/001-activity-access/spec.md) | T011 | T012 | QF-M01-01 |
+| FR-M01-02 | [001-activity-access](../specs/001-activity-access/spec.md) | T011 | T013 | QF-M01-02 |
+| FR-M01-03 | [001-activity-access](../specs/001-activity-access/spec.md) | T011 | T014 | QF-M01-03 |
+| FR-M01-04 | [001-activity-access](../specs/001-activity-access/spec.md) | T011 | T015 | QF-M01-04 |
+| FR-M01-05 | [001-activity-access](../specs/001-activity-access/spec.md) | T011 | T016 | QF-M01-05 |
+| FR-M01-06 | [001-activity-access](../specs/001-activity-access/spec.md) | T011 | T017 | QF-M01-06 |
+| FR-M01-07 | [001-activity-access](../specs/001-activity-access/spec.md) | T011 | T018 | QF-M01-07 |
+| FR-M01-08 | [001-activity-access](../specs/001-activity-access/spec.md) | T011 | T019 | QF-M01-08 |
+| FR-M02-01 | [002-guided-notes](../specs/002-guided-notes/spec.md) | T020 | T021 | QF-M02-01 |
+| FR-M02-02 | [002-guided-notes](../specs/002-guided-notes/spec.md) | T020 | T022 | QF-M02-02 |
+| FR-M02-03 | [002-guided-notes](../specs/002-guided-notes/spec.md) | T020 | T023 | QF-M02-03 |
+| FR-M02-04 | [002-guided-notes](../specs/002-guided-notes/spec.md) | T020 | T024 | QF-M02-04 |
+| FR-M02-05 | [002-guided-notes](../specs/002-guided-notes/spec.md) | T020 | T025 | QF-M02-05 |
+| FR-M02-06 | [002-guided-notes](../specs/002-guided-notes/spec.md) | T020 | T026 | QF-M02-06 |
+| FR-M02-07 | [002-guided-notes](../specs/002-guided-notes/spec.md) | T020 | T027 | QF-M02-07 |
+| FR-M02-08 | [002-guided-notes](../specs/002-guided-notes/spec.md) | T020 | T028 | QF-M02-08 |
+| FR-M02-09 | [002-guided-notes](../specs/002-guided-notes/spec.md) | T020 | T029 | QF-M02-09 |
+| FR-M02-10 | [002-guided-notes](../specs/002-guided-notes/spec.md) | T020 | T030 | QF-M02-10 |
+| FR-M03-01 | [003-live-quiz](../specs/003-live-quiz/spec.md) | T031 | T032 | QF-M03-01 |
+| FR-M03-02 | [003-live-quiz](../specs/003-live-quiz/spec.md) | T031 | T033 | QF-M03-02 |
+| FR-M03-03 | [003-live-quiz](../specs/003-live-quiz/spec.md) | T031 | T034 | QF-M03-03 |
+| FR-M03-04 | [003-live-quiz](../specs/003-live-quiz/spec.md) | T031 | T035 | QF-M03-04 |
+| FR-M03-05 | [003-live-quiz](../specs/003-live-quiz/spec.md) | T031 | T036 | QF-M03-05 |
+| FR-M03-06 | [003-live-quiz](../specs/003-live-quiz/spec.md) | T031 | T037 | QF-M03-06 |
+| FR-M03-07 | [003-live-quiz](../specs/003-live-quiz/spec.md) | T031 | T038 | QF-M03-07 |
+| FR-M04-01 | [003-live-quiz](../specs/003-live-quiz/spec.md) | T039 | T040 | QF-M04-01 |
+| FR-M04-02 | [003-live-quiz](../specs/003-live-quiz/spec.md) | T039 | T041 | QF-M04-02 |
+| FR-M04-03 | [003-live-quiz](../specs/003-live-quiz/spec.md) | T039 | T042 | QF-M04-03 |
+| FR-M04-04 | [003-live-quiz](../specs/003-live-quiz/spec.md) | T039 | T043 | QF-M04-04 |
+| FR-M04-05 | [003-live-quiz](../specs/003-live-quiz/spec.md) | T039 | T044 | QF-M04-05 |
+| FR-M05-01 | [003-live-quiz](../specs/003-live-quiz/spec.md) | T045 | T046 | QF-M05-01 |
+| FR-M05-02 | [003-live-quiz](../specs/003-live-quiz/spec.md) | T045 | T047 | QF-M05-02 |
+| FR-M05-03 | [003-live-quiz](../specs/003-live-quiz/spec.md) | T045 | T048 | QF-M05-03 |
+| FR-M05-04 | [004-results-export](../specs/004-results-export/spec.md) | T045 | T049 | QF-M05-04 |
+| FR-M05-05 | [003-live-quiz](../specs/003-live-quiz/spec.md) | T045 | T050 | QF-M05-05 |
+| FR-M06-01 | [003-live-quiz](../specs/003-live-quiz/spec.md) | T051 | T052 | QF-M06-01 |
+| FR-M06-02 | [003-live-quiz](../specs/003-live-quiz/spec.md) | T051 | T053 | QF-M06-02 |
+| FR-M06-03 | [003-live-quiz](../specs/003-live-quiz/spec.md) | T051 | T054 | QF-M06-03 |
+| FR-M06-04 | [003-live-quiz](../specs/003-live-quiz/spec.md) | T051 | T055 | QF-M06-04 |
+| FR-M06-05 | [004-results-export](../specs/004-results-export/spec.md) | T051 | T056 | QF-M06-05 |
+| FR-M07-01 | [004-results-export](../specs/004-results-export/spec.md) | T057 | T058 | QF-M07-01 |
+| FR-M07-02 | [004-results-export](../specs/004-results-export/spec.md) | T057 | T059 | QF-M07-02 |
+| FR-M07-03 | [004-results-export](../specs/004-results-export/spec.md) | T057 | T060 | QF-M07-03 |
+| FR-M07-04 | [004-results-export](../specs/004-results-export/spec.md) | T057 | T061 | QF-M07-04 |
+| FR-M07-05 | [004-results-export](../specs/004-results-export/spec.md) | T057 | T062 | QF-M07-05 |
+| FR-M07-06 | [004-results-export](../specs/004-results-export/spec.md) | T057 | T063 | QF-M07-06 |
+| FR-M07-07 | [004-results-export](../specs/004-results-export/spec.md) | T057 | T064 | QF-M07-07 |
+
+## 補充與交付案例
+
+以下是執行責任映射，驗收正文仍只看 common/ACCEPTANCE.md 或 docs/manual-acceptance.md。QF-DEL02 是跨組交付查核，不要求在 Spec Kit repo 複製 OpenSpec 產物。
+
+| QF / SK | Task |
+|---|---|
+| QF-S01 | T031, T033, T037 |
+| QF-S02 | T017, T037, T043 |
+| QF-S03 | T034, T058, T061, T066 |
+| QF-S04 | T018, T059, T067 |
+| QF-S05 | T020, T024, T025 |
+| QF-S06 | T024, T026, T028 |
+| QF-S07 | T026, T029, T030 |
+| QF-S08 | T054, T061, T062, T067 |
+| QF-S09 | T067, T071 |
+| QF-S10 | T008, T070 |
+| QF-DEL01 | T073 |
+| QF-DEL02 | T073 |
+| QF-DEL03 | T002, T010, T072 |
+| QF-DEL04 | T074 |
+| QF-DEL05 | T075 |
+| SK-AUTH01 | T067 |
+| SK-PRIV01 | T067 |
+| SK-RACE01 | T068 |
+| SK-RACE02 | T068 |
+| SK-RACE03 | T068 |
+| SK-IDEM01 | T031, T037 |
+| SK-FMT01 | T029, T061, T071 |
+| SK-URL01 | T065 |
+| SK-URL02 | T065 |
+| SK-URL03 | T065 |
+| SK-REC01 | T069 |
+| SK-REC02 | T069 |
+| SK-REC03 | T069 |
+| SK-FAIL01 | T020, T030 |
+| SK-FAIL02 | T020, T027 |
+| SK-FAIL03 | T069 |
+| SK-FAIL04 | T068, T069 |
+| SK-FAIL05 | T030, T061, T069 |
+| SK-UX01 | T051, T056, T064, T071 |
+| SK-PERF01 | T070 |

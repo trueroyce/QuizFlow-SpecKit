@@ -17,7 +17,7 @@ EXT-01/02：xlsx與副本是否符合課程原Guided Notes要求。EXT-03：期�
 
 ## Spec Kit版本相容性查核
 
-官方模板保留constitution、spec、plan、tasks；本包採 `.specify/memory/constitution.md` 與 `specs/001-quizflow/`。任務依故事組織並使用可驗證路徑。命令流程在代理chat中執行，非terminal shell；實際拼法看integration：Copilot預設 `/speckit-specify`，dotted notation `/speckit.specify`，Codex skills `$speckit-specify`。本包未模擬安裝狀態，不偽造`.specify/feature.json`或CLI執行日誌。正式開發先用工具初始化並確認active feature，再帶入這些草案。[官方命令對照](https://github.github.io/spec-kit/integrations/cli.html)
+官方模板保留constitution、spec、plan、tasks；本包採 `.specify/memory/constitution.md` 與 `specs/<feature>/` 的四個 feature 資料夾，跨功能模型與契約只在 `specs/_shared/`。任務依故事組織並使用可驗證路徑。命令流程在代理chat中執行，非terminal shell；課堂採 dotted notation `/speckit.specify`，實際拼法與功能以選定版本／integration 的 help 為準，不能假設所有環境相同。本包未模擬安裝狀態，不偽造`.specify/feature.json`或CLI執行日誌。正式開發先用工具初始化並確認active feature，再帶入這些草案。[官方命令對照](https://github.github.io/spec-kit/integrations/cli.html)
 
 目前官方quickstart包含clarify、checklist、analyze與implement/converge循環；依團隊實際版本使用。課堂強制Diagram First仍優先加在specify與plan之間，不能因工具一般範本未寫而省略。[官方quickstart](https://github.github.io/spec-kit/quickstart.html)
 

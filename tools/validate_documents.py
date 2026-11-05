@@ -45,24 +45,128 @@ if osrepo:
  expected_rows=85
 else:
  trace=json.loads(text('docs/traceability.json'))['items']
- tasks=text('specs/001-quizflow/tasks.md');taskids=re.findall(r'^- \[[ xX]\] (T\d{3})\b',tasks,re.M)
+ fmap=json.loads(text('specs/feature-map.json')); features=fmap['features']; featureids=[f['id'] for f in features]
+ required_features={'001-activity-access','002-guided-notes','003-live-quiz','004-results-export'}
+ check('four baseline feature folders retained with unique IDs',required_features<=set(featureids) and len(featureids)==len(set(featureids)))
+ check('each feature owns spec plan and tasks',all(all((root/f"specs/{f['id']}/{name}.md").is_file() for name in ['spec','plan','tasks']) for f in features))
+ taskfiles=[f"specs/{f['id']}/tasks.md" for f in features]+['specs/_shared/tasks.md']
+ tasks='\n'.join(text(k) for k in taskfiles);taskids=re.findall(r'^- \[[ xX]\] (T\d{3})\b',tasks,re.M)
+ taskowner={};taskfile={};declareddeps={}
+ for f in features+[{'id':'_shared','task_ids':fmap['shared_tasks']}]:
+  rel=f"specs/{f['id']}/tasks.md"; body=text(rel)
+  actual=re.findall(r'^- \[[ xX]\] (T\d{3})\b',body,re.M)
+  check(f"{f['id']} task ownership matches declarations",actual==f['task_ids'])
+  for t in actual:taskowner[t]=f['id'];taskfile[t]=rel
+  for line in body.splitlines():
+   match=re.match(r'^- \[[ xX]\] (T\d{3})\b.*?依賴：([^。]+)。',line)
+   if match:declareddeps[match[1]]=[] if match[2]=='none' else match[2].split(',')
  rows=list(csv.DictReader((root/'docs/evidence/results.csv').open(encoding='utf-8')))
- check('47 exact FR declarations preserved in Spec Kit spec',re.findall(r'^- (FR-M\d{2}-\d{2}.*?)$',text('specs/001-quizflow/spec.md'),re.M)==frlines)
+ owned=[fr for f in features for fr in f['fr_ids']]
+ check('47 FR have exactly one feature owner',len(owned)==47 and len(set(owned))==47 and set(owned)==set(frids))
+ check('feature spec FR scope matches machine mapping',all(re.findall(r'^- (FR-M\d{2}-\d{2})$',text(f"specs/{f['id']}/spec.md"),re.M)==f['fr_ids'] for f in features))
+ check('canonical FR body stays only in common, no copied feature body',all(not re.search(r'^- FR-M\d{2}-\d{2}(?: \[P[01]\])?：',text(f"specs/{f['id']}/spec.md"),re.M) for f in features))
  check('47 unique trace rows match baseline',len(trace)==47 and {x['fr'] for x in trace}==set(frids))
- check('trace tasks, test tasks and acceptance cases exist',all(x['task'] in taskids and x['test_task'] in taskids and x['test'] in qf for x in trace))
+ owners={fr:f['id'] for f in features for fr in f['fr_ids']}
+ check('trace FR feature implementation task and paths agree',all(x.get('feature')==owners.get(x['fr'])==taskowner.get(x['task']) and x.get('spec_file')==f"specs/{x.get('feature')}/spec.md" and x.get('tasks_file')==taskfile.get(x['task']) for x in trace))
+ check('trace tasks test tasks and QF IDs exist',all(x['task'] in taskids and x['test_task'] in taskids and x['test']=='QF-'+x['fr'][3:] and x['test'] in qf for x in trace))
  check('trace sources include stories',all('US-' in x['source_story'] for x in trace))
  check('original 75 task IDs retained and all task IDs unique',{f'T{n:03}' for n in range(1,76)}<=set(taskids) and len(set(taskids))==len(taskids))
+ # No hidden second task body outside the declared task documents.
+ extra=[]
+ for file in (root/'specs').rglob('*.md'):
+  if str(file.relative_to(root)) not in taskfiles and re.search(r'^- \[[ xX]\] T\d{3}\b',file.read_text(),re.M):extra.append(str(file.relative_to(root)))
+ check('task bodies have one authoritative location',not extra,','.join(extra))
+ deps=fmap['task_dependencies']; gates=fmap['gates'];nodes=set(taskids)|set(gates)
+ check('every task dependency is declared and matches Markdown',set(deps)==set(taskids) and deps==declareddeps)
+ check('all dependency and gate references exist',not(set(taskids)&set(gates)) and all(len(v)==len(set(v)) and set(v)<=nodes for v in deps.values()) and all(v and len(v)==len(set(v)) and set(v)<=set(taskids) for v in gates.values()))
+ def acyclic(graph):
+  visiting=set();done=set()
+  def visit(n):
+   if n in visiting:return False
+   if n in done:return True
+   if n not in graph:return False
+   visiting.add(n)
+   if not all(visit(d) for d in graph[n]):return False
+   visiting.remove(n);done.add(n);return True
+  return all(visit(n) for n in graph)
+ graph={**deps,**gates}
+ check('expanded task and milestone dependency graph is acyclic',acyclic(graph))
+ fg={f['id']:f['depends_on'] for f in features}
+ check('feature production integration graph is valid and acyclic',all(set(v)<=set(featureids) for v in fg.values()) and acyclic(fg))
+ def prior(f):
+  found=set();todo=list(fg.get(f,[]))
+  while todo:
+   x=todo.pop()
+   if x in found:continue
+   found.add(x);todo.extend(fg.get(x,[]))
+  return found
+ def task_prereqs(t):
+  found=set();todo=list(graph.get(t,[]))
+  while todo:
+   x=todo.pop()
+   if x in found:continue
+   found.add(x);todo.extend(graph.get(x,[]))
+  return found
+ # The dependency map is editable data, not authority to remove the class gates.
+ # Keep these semantic requirements outside feature-map.json so coordinated edits
+ # to the map and Markdown cannot silently bypass Diagram First or plan review.
+ preparation_tasks={'T001','T002','T003','T006','T008','T010'}
+ planning_prerequisites={'T001','T002','T003','T006','T008'}
+ check('T010 preserves baseline PNG tool fixture and limit prerequisites',planning_prerequisites<=task_prereqs('T010'))
+ # Original task semantics are fixed: a new tag cannot exempt an existing
+ # implementation ID. New shared document/preparation tasks can explicitly opt
+ # out of product gates, but must agree in map and Markdown and depend on T001.
+ original_tasks={f'T{n:03}' for n in range(1,76)}
+ stage_metadata=fmap.get('task_stages',{})
+ stage_tags={m.group(1):m.group(2) for m in re.finditer(r'^- \[[ xX]\] (T\d{3}) \[(PREPARATION|DOCUMENTATION)\]',tasks,re.M)}
+ fr_execution_tasks={x[k] for x in trace for k in ['task','test_task']}
+ valid_preparation={t for t,stage in stage_metadata.items() if t in taskids and t not in original_tasks and stage in {'PREPARATION','DOCUMENTATION'} and stage_tags.get(t)==stage and taskowner.get(t)=='_shared' and t not in fr_execution_tasks and 'T001' in task_prereqs(t)}
+ check('new preparation tasks are explicit while original execution IDs cannot be relabeled',stage_metadata==stage_tags and set(stage_metadata)==valid_preparation)
+ phase_bypasses={t:sorted((planning_prerequisites|{'T010'})-task_prereqs(t)) for t in set(taskids)-preparation_tasks-valid_preparation if not (planning_prerequisites|{'T010'})<=task_prereqs(t)}
+ check('implementation and downstream tasks retain Diagram First and G2 ancestry',not phase_bypasses,json.dumps(phase_bypasses,sort_keys=True))
+ incompatible=[]
+ for t,owner in taskowner.items():
+  if owner=='_shared':continue
+  allowed=prior(owner)|{owner,'_shared'}
+  for d in task_prereqs(t):
+   if d in taskowner and taskowner[d] not in allowed:incompatible.append(f'{t}->{d}')
+ check('cross-feature task dependencies respect feature order',not incompatible,','.join(incompatible))
+ check('cross-feature test task ownership is explicit and valid',all(taskowner.get(x['test_task']) in prior(x['feature'])|{x['feature'],'_shared'} for x in trace))
+ check('FR implementation tasks retain their exact FR and QF references',all(any(re.match(r'^- \[[ xX]\] '+x['task']+r'\b',line) and x['fr'] in line and x['test'] in line for line in text(x['tasks_file']).splitlines()) for x in trace))
  if a.initial:
-  check('initial snapshot: exactly 75 tasks',len(taskids)==75)
+  check('initial snapshot exactly 75 tasks and four features',len(taskids)==75 and len(features)==4)
+  check('p22 scripts templates honestly remain uninitialized',not(root/'.specify/scripts').exists() and not(root/'.specify/templates').exists() and '尚未初始化' in text('README.md'))
  const=text('.specify/memory/constitution.md')
  check('Diagram First appendix names QuizFlow and stages','原則 VII：QuizFlow' in const and 'XX' not in const and all(x in const for x in ['Specification Phase','Artifact Generation','Planning Phase','Implementation Phase']))
- check('seven subfeature specs exist',all((root/f'specs/001-quizflow/subfeatures/SF{n:02}.md').is_file() for n in range(1,8)))
  for n in ['component','class','sequence']:
   path=root/f'diagrams/{n}.puml'; t=path.read_text() if path.exists() else ''
   check(n+' PlantUML source delimiters',t.count('@startuml')==1 and t.count('@enduml')==1,'not syntax compilation or PNG inspection')
- status_docs=[text('docs/manual-acceptance.md'),text('docs/diagram-code-review.md')]+[text(f'specs/001-quizflow/subfeatures/SF{n:02}.md') for n in range(1,8)]
+ status_docs=[text('docs/manual-acceptance.md'),text('docs/diagram-code-review.md')]+[text(f"specs/{f['id']}/spec.md") for f in features]
  check('acceptance docs use the four ledger statuses',all('NOT_IMPLEMENTED' not in d and 'NOT_RUN' in d and 'BLOCKED' in d for d in status_docs))
- check('plan aligns T003 inventory and T004 lockfiles','T003盤點並提案Python/JS/DB版本' in text('specs/001-quizflow/plan.md') and 'T004在G2核准後依實際安裝版本產生lockfiles' in text('specs/001-quizflow/plan.md') and bool(re.search(r'^- \[[ xX]\] T004 .*lockfiles',tasks,re.M)))
+ check('plan aligns T003 inventory and T004 lockfiles','T003盤點並提案Python/JS/DB版本' in text('specs/_shared/plan.md') and 'T004在G2核准後依實際安裝版本產生lockfiles' in text('specs/_shared/plan.md') and bool(re.search(r'^- \[[ xX]\] T004 .*lockfiles',tasks,re.M)))
+ check('obsolete monolithic feature tree removed',not(root/'specs/001-quizflow').exists())
+ def pure_shared_pointer(path,canonical):
+  # Only a title and one relative Markdown link are allowed. Any other body,
+  # including copied requirements after a valid link, is a second source.
+  lines=[line.strip() for line in path.read_text(encoding='utf-8').splitlines() if line.strip()]
+  if len(lines)!=2 or not re.fullmatch(r'# [^\r\n]+',lines[0]):return False
+  match=re.fullmatch(r'\[[^\]\r\n]+\]\(([^)\s]+)\)',lines[1])
+  if not match:return False
+  parsed=urlparse(match[1])
+  if parsed.scheme or parsed.netloc or parsed.query or parsed.fragment or Path(parsed.path).is_absolute():return False
+  return (path.parent/parsed.path).resolve()==canonical.resolve()
+ shared_docs_ok=True;bad_shared_docs=[]
+ for name,rel in [('data-model.md','specs/_shared/data-model.md'),('api-contract.md','specs/_shared/contracts/api-contract.md')]:
+  canonical=root/rel
+  if not canonical.is_file():shared_docs_ok=False;bad_shared_docs.append(rel+' missing');continue
+  allowed={root/f"specs/{f['id']}/"/('contracts/'+name if name=='api-contract.md' else name) for f in features}
+  for path in (root/'specs').rglob(name):
+   if path==canonical:continue
+   if path not in allowed or not pure_shared_pointer(path,canonical):
+    shared_docs_ok=False;bad_shared_docs.append(str(path.relative_to(root)))
+ check('single canonical model and API body, optional feature files are pure pointers',shared_docs_ok,','.join(bad_shared_docs))
+ supplementary=fmap['supplementary_acceptance_tasks']
+ check('all 82 ledger cases map to existing tasks',set(supplementary)|{x['test'] for x in trace}=={r['test_id'] for r in rows} and not(set(supplementary)&{x['test'] for x in trace}) and all(ts and set(ts)<=set(taskids) for ts in supplementary.values()))
  expected_rows=82
 ids=[x['test_id'] for x in rows]
 check('planned ledger IDs are unique and retain required coverage',len(ids)>=expected_rows and len(set(ids))==len(ids) and qf<=set(ids))

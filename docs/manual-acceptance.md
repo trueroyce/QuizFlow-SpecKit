@@ -1,6 +1,6 @@
 # 人工驗收計畫：同一套證據交給兩組
 
-**所有案例狀態：NOT_RUN。** 詳細47案例在 `baseline/ACCEPTANCE.md`，本文件補執行方式與證據，不用「看起來正常」替代。
+**所有案例狀態：NOT_RUN。** 詳細47案例在 `common/ACCEPTANCE.md`，本文件補執行方式與證據，不用「看起來正常」替代。
 
 ## 測試起點
 
@@ -31,7 +31,7 @@
 
 QF-M01-07/QF-S04追加join-vs-end雙方向屏障：hash先驗完成再暫停，分別讓join或end先持Activity鎖；join先commit產既有session，end先commit不得插session或發cookie，核對DB。
 
-QF-S01～S10及QF-DEL01～DEL05照`baseline/ACCEPTANCE.md`逐條執行。尤其QF-S10必須有兩組實際核定限制；QF-DEL03需要真正CLI PNG及implement後圖碼紀錄，本包目前無法Pass。QF-DEL05不能用未知時區宣布準時。
+QF-S01～S10及QF-DEL01～DEL05照`common/ACCEPTANCE.md`逐條執行。尤其QF-S10必須有兩組實際核定限制；QF-DEL03需要真正CLI PNG及implement後圖碼紀錄，本包目前無法Pass。QF-DEL05不能用未知時區宣布準時。
 
 ## 追加高風險案例（不改47FR編號）
 

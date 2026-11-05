@@ -12,7 +12,7 @@
 
 先選定與課程相容的官方版本及代理integration，安裝行為需當前環境許可；本包不替你安裝。官方提供版本固定的來源/套件路線，安裝後用`specify version`確認實際版本，並記在docs/evidence/toolchain.txt。[官方安裝說明](https://github.github.io/spec-kit/installation.html)
 
-在新且備份過的工作目錄初始化，避免直接`--force`覆蓋這份草案。以實際integration生成其命令/skills後，將本包文件帶入、讓constitution/specify/clarify按來源審核。命令拼法見prompts/speckit-workflow.md。若工具使用feature state，確認active feature實際指到001-quizflow，不靠git branch名稱猜測。
+在新且備份過的工作目錄初始化，避免直接`--force`覆蓋這份草案。以實際integration生成其命令/skills後，將本包文件帶入、讓constitution/specify/clarify按來源審核。命令拼法見 prompts/speckit-workflow.md。若工具使用feature state，確認active feature實際指到本次選定的 001-activity-access、002-guided-notes、003-live-quiz 或 004-results-export，不靠git branch名稱猜測。
 
 ## Diagram First命令（有已授權可用jar之後）
 
@@ -33,3 +33,11 @@ T003–T009應產出真實且在乾淨環境驗證的下列資料，不得把猜
 6. 失敗時如何找去敏logs/correlationId、保留證據、不誤刪資料或重開ENDED。
 
 把實際成功命令加入README並再次從乾淨狀態走過，才可宣稱可重現啟動。本包不虛構port、測試exitcode、綠燈或部署網址。
+
+## p22 工具產物現況
+
+本次只有 `.specify/memory/constitution.md`；`.specify/scripts/` 與 `.specify/templates/` 尚未由官方工具初始化。不要建空資料夾或自製模板冒充官方初始化。選定版本與整合後，在備份／乾淨副本初始化，再人工 diff 合併；保留四個 feature 資料夾與既有全域 T 編號。多 feature 的 active context／branch 切換方式以實際安裝版本為準，逐次讀回目標路徑，不能假設 slash command 自動選對。`specs/_shared/` 是本專案共享文件，不是官方生成 feature。
+
+## 工具要求 feature-local 模型／契約時
+
+可以建立純指標，不複製規範正文。格式僅允許一行 `# 標題`、空行及一個完整相對 Markdown 連結。例：feature 根的 data-model.md 使用 「連結文字：共用模型；相對目標：../_shared/data-model.md」；feature 的 contracts/api-contract.md 使用 「連結文字：共用契約；相對目標：../../_shared/contracts/api-contract.md」。這兩個是格式範例，連結相對於各自的新檔案，不是相對於本頁。除此之外不要加入欄位／payload／需求正文，也不能指向另一個 feature。validator 會解析實際目標，確保只回到本 repo 唯一共享正文。

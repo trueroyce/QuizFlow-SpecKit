@@ -1,71 +1,54 @@
 # QuizFlow｜Spec Kit
 
-**第一版 Repo 資料：QF-STARTER-2026-11-05-v1｜CURRENT-FRD v1.3｜2026-11-05 UTC**
+教師匯入 Guided Notes，學生分組搶答，結束後將最快有效答案回填完成版。
 
-教師匯入 Guided Notes，學生分組簡答搶答，結束後回填最快有效答案。此 Repo 目前提供規格與開發交接，尚未包含可執行產品，所有產品驗收維持 NOT_RUN。
+**目前是規格與交接稿，不是可啟動產品。** 47 條 FR、75 項任務及 10 個 DEC 都保留；產品測試全為 NOT_RUN。三張 PlantUML 原始圖已有，PNG／人工看圖未完成，各 plan 仍為 provisional。
 
-## 從這裡開始
+## 新手只走這三步
 
-完整操作手冊由 PM 提供；本 Repo 不另附手冊或課堂 PDF。
+1. 讀 [共同需求](common/CURRENT-FRD.md) 和 [已確認決策](common/DECISIONS.md)，了解做什麼。
+2. 選下方一個 feature，只讀它的 spec → 根目錄三圖相關部分 → plan → tasks。plan 會連到必要共享契約，不必一次讀整個 repo。
+3. 把 [起始提示詞](prompts/STARTER-PROMPT.md) 貼給 AI，填上選定 feature。先審查，等工具與圖表門檻完成及明確實作指示，再寫產品程式。
 
-1. [共同基線與來源](common/BASELINE.md) → [完整 FRD](common/CURRENT-FRD.md) → [現行驗收](common/ACCEPTANCE.md)。
-2. [已確認決策](common/DECISIONS.md)、[未解事項](common/OPEN-GAPS.md)、[共同限制提案](common/SHARED-LIMITS.md)。
-3. [完整第一版 Prompt](prompts/STARTER-PROMPT.md)：可直接交給開發代理，先審規格再等實作指示。
-4. [本組協作規則](AGENTS.md)、下方工具文件索引。
-5. [目前狀態](docs/STATUS.md)、[整合差異](docs/BASELINE-MIGRATION.md)、[本次驗證](VALIDATION.md)。
+## 四個 feature
 
-`common/` 是兩組相同的七檔共同快照；舊 baseline 路徑只是導向頁。兩組不另建第三個共同 Repo。`BASELINE-MANIFEST.json` 和 `SHA256SUMS.txt` 可查核檔案，版號不是 Git tag。
+| 順序 | 使用者可驗收的成果 | FR / 任務數 | 入口 |
+|---|---|---|---|
+| 001 | 活動、建組與安全加入 | 8 / 9 | [spec → plan → tasks](specs/001-activity-access/spec.md) |
+| 002 | Guided Notes 動態匯入、校正與回填 adapter，含 P1 URL | 10 / 12 | [spec → plan → tasks](specs/002-guided-notes/spec.md) |
+| 003 | 首次有效提交、同步、教師監控與學生作答 | 20 / 24 | [spec → plan → tasks](specs/003-live-quiz/spec.md) |
+| 004 | 結束確認、結果、完成版串接與報表 | 9 / 10 | [spec → plan → tasks](specs/004-results-export/spec.md) |
 
-## 文件檢查
+另外 20 項[共用任務](specs/_shared/tasks.md)處理基礎、跨功能測試與交付。所有 T 編號全專案唯一且未重編；[FR/T/QF 對照](docs/traceability.md)可查每條需求歸誰負責。002 用指定勝出 fixture 測回填，004 接真實結果，不形成循環依賴。
 
-以 Python 3 執行 `python3 tools/validate_documents.py`；首次快照另加 `--initial`。不需啟動資料庫，也不會連外或改檔。要比較另一組，使用 `--peer ../另一個repo目錄`。這只檢查文件、追溯、狀態及共同檔案，不能取代框架 CLI、PNG 看圖或產品測試。
+## 對照課堂 p22–28
 
-課堂截止原文為 **2026-11-30 00:00（當日開始）**；時區、提交入口與 .xlsx／原件副本的課程認定仍待確認。
+```text
+.specify/memory/constitution.md    全域憲章
+specs/
+  001-activity-access/             spec.md / plan.md / tasks.md
+  002-guided-notes/                spec.md / plan.md / tasks.md
+  003-live-quiz/                   spec.md / plan.md / tasks.md
+  004-results-export/              spec.md / plan.md / tasks.md
+  _shared/                        唯一共享設計、模型、契約與共用任務
+  feature-map.json                 可驗證的所有權與依賴
+common/                           兩組相同的需求、驗收與決策正文
+diagrams/                         component / class / sequence .puml
+```
 
----
+`.specify/scripts/`、`.specify/templates/` **尚未初始化**，目前沒有官方工具產生的腳本／範本，不能把手寫文件當工具已跑過。初始化與切換 feature 見 [quickstart](specs/_shared/quickstart.md)。不擅自安裝或用 force 蓋掉文件。
 
-## 本組規格與開發導覽
+圖表先行順序：constitution → specify 與根目錄三圖 → PlantUML CLI 產同目錄 PNG 並看圖 → plan → tasks／analyze → 獲准 implement → 圖碼一致性檢查。PNG 未完成的狀態見 [渲染紀錄](diagram-render-log.md)。
 
-**完整第一版規格草案｜2026-11-04｜尚未實作、未執行功能測試、遠端發布另由 Git 紀錄查核。**
+程式預定放 backend/ 與 frontend/，與 specs/ 平行；不是所有專案都必須叫 src/。目前不建立假程式目錄。
 
-本包把共同CURRENT-FRD v1.3（含§15–16）、已核准DEC-001～010與課堂PDF轉成可開發的Spec Kit文件。47條FR原文、7個子功能、具依賴的75項任務、人工驗收及可填證據已備。不是只給起始prompt，也不是已完成可用產品。
+## 要查細節時
 
-## 先看這三件事
+- [驗收](common/ACCEPTANCE.md)、[未決事項](common/OPEN-GAPS.md)、[共同限制](common/SHARED-LIMITS.md)
+- [共享架構](specs/_shared/plan.md)、[資料模型](specs/_shared/data-model.md)、[API 契約](specs/_shared/contracts/api-contract.md)
+- [目前狀態](docs/STATUS.md)、[結構遷移決策](docs/FEATURE-MIGRATION.md)、[文件檢查](VALIDATION.md)
+- [人工驗收](docs/manual-acceptance.md)、[圖碼審查](docs/diagram-code-review.md)、[交付清單](docs/handoff/demo-and-submission.md)
 
-1. **三張PlantUML來源已產生；PNG尚缺。** 原包記錄環境有Java/Graphviz，未找到PlantUML CLI，原包當時未安裝，沒有假PNG。plan為provisional，不宣稱通過Diagram First gate；詳[渲染紀錄](diagram-render-log.md)。
-2. **.xlsx與完成版是否符合課程，仍待助教。** EXT-01/02未有答覆，不能當成已驗收。deadline時區與正式表單入口亦未確認。
-3. **全部功能測試NOT_RUN。** 文件完整、靜態ID檢查通過，不等於程式、範本、併發、權限或版面保真已通過。
+執行 `python3 tools/validate_documents.py` 檢查文件；首次未開發快照加 `--initial`；比較另一組加 `--peer ../quizflow-openspec`。這不是官方 CLI、PNG 或產品驗收。
 
-## 課堂文件對照
-
-| 課堂產物 | 本包位置 | 狀態 |
-|---|---|---|
-| constitution | [.specify/memory/constitution.md](.specify/memory/constitution.md) | 完整草案，附錄原則VII具專案名 |
-| spec | [specs/001-quizflow/spec.md](specs/001-quizflow/spec.md) | 47FR＋故事＋結果/邊界 |
-| plan | [specs/001-quizflow/plan.md](specs/001-quizflow/plan.md) | 圖源先行的provisional設計 |
-| tasks | [specs/001-quizflow/tasks.md](specs/001-quizflow/tasks.md) | 75項，全部未勾完成 |
-| Component | [diagrams/component.puml](diagrams/component.puml) | 來源有；component.png缺 |
-| Class | [diagrams/class.puml](diagrams/class.puml) | 來源有；class.png缺 |
-| Sequence | [diagrams/sequence.puml](diagrams/sequence.puml) | 來源有；sequence.png缺 |
-| 子功能拆分 | [SF01](specs/001-quizflow/subfeatures/SF01.md)～[SF07](specs/001-quizflow/subfeatures/SF07.md) | 各有scope/前置/驗收/任務 |
-
-## 開發者與組員閱讀順序
-
-1. [現行需求](common/CURRENT-FRD.md)、[決策](common/DECISIONS.md)、[外部未解問題](common/OPEN-GAPS.md)。歷史同名FR不可混用。
-2. [constitution](.specify/memory/constitution.md) → [spec](specs/001-quizflow/spec.md) → 三張圖源 → [plan](specs/001-quizflow/plan.md)。
-3. [資料模型](specs/001-quizflow/data-model.md)、[API契約](specs/001-quizflow/contracts/api-contract.md)、[共同限制提案](docs/shared-limits-proposal.md)、[研究選型](specs/001-quizflow/research.md)。
-4. [tasks](specs/001-quizflow/tasks.md)、[47條追溯](docs/traceability.md)、[人工驗收](docs/manual-acceptance.md)、[故障/遷移](docs/failure-migration.md)。
-5. [圖碼一致審查](docs/diagram-code-review.md)、[雙組與評分證據](docs/handoff/parity-and-rubric.md)、[Demo與繳交](docs/handoff/demo-and-submission.md)。
-6. [團隊交接規則](AGENTS.md)、[實際啟動前檢查](specs/001-quizflow/quickstart.md)、[分階段代理prompt](prompts/speckit-workflow.md)。
-
-## 功能與工程方案
-
-P0是完整教師建組/匯入校正/開始/監控/結束/回填與學生加入/全題首答/重連/結果。P1題組、CSV、摘要、揭曉、Sheets URL仍為兩組共同目標，不可單組刪除。建議Spec Kit組React+TypeScript、FastAPI+PostgreSQL、openpyxl與scoped polling；這是技術提案，不是指定課程框架，也不代表已安裝。
-
-`BASELINE-MANIFEST.json` 與 `SHA256SUMS.txt` 記錄本版共同來源及檔案 hash；不是Git tag或使用者核准證明。正式兩組共用基線建立後填入真commit/tag。Git 遠端與推送狀態以實際 Repo 歷史為準。
-
-## 現況與下一個可完成結果
-
-先由團隊審查共同限制及圖源，取得可用且經授權的PlantUML，執行CLI產同目錄PNG並看圖，再核准plan與implement。工程開發時由AI寫程式，人做需求/審查/人工驗證；依真實版本初始化Spec Kit，保留每階段對話/圖/測試證據。不要直接把所有tasks勾完或從草案生成成功報告。
-
-詳細本次文件檢查見[document-validation.md](document-validation.md)。完整驗收所缺的工具、外部答覆、程式與影片都仍開啟。
+共同需求版本仍為 CURRENT-FRD v1.3，來源基線為 QF-STARTER-2026-11-05-v1；本次只改結構為 QF-FEATURES-v2，不代表 Git tag。課程截止為 2026-11-30 00:00（當日開始），時區／提交入口及 .xlsx／完成版認定仍未確認。

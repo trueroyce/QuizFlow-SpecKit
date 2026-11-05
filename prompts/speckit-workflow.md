@@ -1,39 +1,35 @@
-# 可直接交給開發代理的分階段Prompt
+# 分階段使用 Spec Kit
 
-此為後續工作指引，尚未執行這些Spec Kit命令。不要一個prompt跳過所有人工gate。
+先用 [起始提示詞](STARTER-PROMPT.md) 指定一個 feature。這份是流程指引，不是已執行的命令紀錄。
 
-## 命令拼法
+## 工具與 active feature
 
-在代理chat呼叫，不是貼進shell。Copilot skills模式為`/speckit-constitution`、`/speckit-specify`等；傳統reference notation為`/speckit.constitution`等；Codex skills為`$speckit-constitution`等。以下用語意名稱標步驟，請以實際integration提供的拼法呼叫。[官方對照](https://github.github.io/spec-kit/integrations/cli.html)
-
-## 0. Context / kickoff
-
-「這是QuizFlow Spec Kit組。先讀AGENTS.md、README、common/CURRENT-FRD.md §§1–16及DECISIONS/ACCEPTANCE。要保留全部47FR、DEC001–010和共同P1，與OpenSpec同產品結果。先盤點本機toolchain和現有檔案；不要覆寫既有文件、不要建立遠端Repo/推送/部署/發信。這次先審核草案，不做程式開發，除非後續明確授權。真實狀態：程式未實作、測試未跑、PNG未產、TA對xlsx與副本未答覆，不能說已完成。」
+尚未初始化 `.specify/scripts/`／`.specify/templates/`。先依 [quickstart](../specs/_shared/quickstart.md) 盤點與備份，依實際版本確認命令拼法、active feature／branch 切換和產物位置。課堂使用 `/speckit.constitution` 等寫法；實際整合可能採 slash command 或 skill，不能預設每套工具一致，更不能將 chat 命令當 shell 指令。不要自動用 force 覆蓋四個 feature。
 
 ## 1. constitution
 
-「審核並採納.specify/memory/constitution.md初稿，保留課堂附錄原則VII：QuizFlow圖表生成完整規則。不可省略specify產Component/Class/Sequence .puml、CLI PNG同./diagrams、plan用圖、implement後圖碼一致性驗證。輸出diff與待人工核准項，不虛構ratified date。」
+審查 `.specify/memory/constitution.md`，保留原則 VII 的 Specification Phase、Artifact Generation、Planning Phase、Implementation Phase。全域只一份，不為各 feature 複製。
 
-## 2. specify + Diagram First
+## 2. specify → diagrams → clarify
 
-「以CURRENT-FRD v1.3與specs/001-quizflow/spec.md為輸入，保留47FR ID與原文、7子功能拆分、所有邊界/可觀察驗收。審查三張diagrams/*.puml是否完整體現權限、提交/end線性化、frozen map及原件保護。有已授權可用PlantUML時，以CLI真正產生同目錄PNG，保存命令/版本/exitcode/hash並人工看圖；工具不可用則精確標BLOCKED，不畫假PNG、不擅自安裝。」
+只處理指定 feature 的 `spec.md`，需求正文仍引用 common/CURRENT-FRD.md。保留自己的 FR 所有權、故事、獨立 fixture 與跨 feature 契約。審查根 diagrams/ 三圖的相關責任及錯誤／競態路徑。
 
-## 3. clarify / checklist
+已授權可用 PlantUML CLI 時真正產三張同目錄 PNG，記命令／版本／退出碼／hash 並人工看圖。缺件即標 BLOCKED；不擅自安裝。只釐清 EXT-01～03、共同限制及技術選擇，不重開已確認 DEC。
 
-「只釐清真正未決：EXT-01/02的TA答案、EXT-03時區/表單、共同數值限制、實際技術/依賴版本。DEC001–010已核准，不重問。填spec clarification與文件quality checklist；資料來源不支持的地方保持未定，不自行替TA批准。」
+## 3. plan
 
-## 4. plan
+圖／PNG gate 通過後，使用圖作主要藍圖審查本 feature plan。共用模型、交易、DTO、mapping 和匯出安全細節只維護於 specs/_shared/，本 feature 以連結使用；未過 gate 的既有 plan 保持 provisional。
 
-「G1有真正PNG並review後，以component/class/sequence為主藍圖審核provisional plan、research、data-model、contracts、failure-migration。提案React+TS/FastAPI+PostgreSQL/openpyxl/scoped polling可調，但不改業務規則；使用原子transaction與same activity row lock，student不見rank/globalcounter；source immutable與字串安全。每個component有code path，每個高風險有test。輸出constitution check、已解/未解風險，禁止把未跑測試標成功。」
+## 4. tasks → analyze
 
-## 5. tasks / analyze
+審查當前 tasks.md 和依賴所需 shared tasks。用 `specs/feature-map.json` 展開 gate／task DAG；47 FR 各一個 owner，75 T 各一份正文，QF 和 test task 均存在。新增補救任務使用新全域 ID 並同步 map，不把其他 feature 的 tasks 覆寫掉。
 
-「審核tasks.md75項、FR traceability及SF01–SF07依賴。用實際工具只讀analyze，列Critical/High/Medium衝突；修規格源頭後再分析。每條FR有task/test、P1不遺失、無重複scope或相互循環。工具若重排T號，所有trace與subfeature引用同步更新。」
+先執行 `python3 tools/validate_documents.py`；已初始化的官方 analyze 另外記真實輸出。機器檢查不能代替人工 spec/圖 review。
 
-## 6. implement（只有收到開發授權且gate完成才執行）
+## 5. implement
 
-「依核准tasks分階段實作，先失敗測試再code，不能一次全勾完。保留使用者/教師API隔離、同組唯一、submit/end同鎖、所有part原子、raw答案安全、mapping freeze與source copy。每項完成提供真command/output/commit、QF evidence及圖變動。相同檔案不並行衝突，未授權不push/部署或上傳資料。遇權限/外部未知停依賴部分並報exact blocker。」
+只有明確開發授權且適用 gate 完成才開始。每次取依賴已滿足的小任務，先失敗測試再 code；同檔不並行修改。002 的 writer 以固定 winner fixture 獨立驗；004 才把 003 真實有效提交接入完成版。所有共用安全語意遵照唯一契約，不自行複製／猜測。
 
-## 7. verify / converge / manual
+## 6. verify → code/diagram review → delivery
 
-「執行真實自動測試與非作者人工驗收，官方單題/題組/移位變體、3種100輪競態、直呼API、lost-response/restart、工作簿保真與formula/HTML安全。converge若工具版本支援則反覆修復再跑，不以工具通過代替人工。逐項完成docs/diagram-code-review.md、再CLI render PNG；82案ledger如未跑維持NOT_RUN。最後做雙組parity、≤5min Demo、真Repo協作及提交清單，未獲授權不publish。」
+實際自動測試與人工驗收寫 docs/evidence/results.csv；未跑維持 NOT_RUN。重新核對三圖與程式、CLI 渲染 PNG 並人工看圖，完成 shared tasks 的跨功能安全／競態／復原／雙組 parity。Demo 與提交依交付清單執行，不虛構工具、review、影片或提交成功。
