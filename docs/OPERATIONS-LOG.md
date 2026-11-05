@@ -61,7 +61,7 @@
 | A2 | 安裝 Java＋Graphviz＋PlantUML，三圖產 PNG 並人工看圖 | T002 | PASS（依上游基線 827f7bd 的圖源重新產圖並人工看圖） |
 | A3 | 核對共同基線、共同限制、文件檢查、Sheets 文件與唯讀盤點 | T001, T008, T076（已做本機部分，Google 部分 BLOCKED，見 2026-11-06 決定） | IN_PROGRESS（文件檢查 PASS 56/56；T001 待兩組核准、T008 未做） |
 | B | constitution 審查 → clarify → plan 由 provisional 轉正 → analyze | T010 | PASS（使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核） |
-| C | 基礎建設：後端／前端骨架、DB models＋migration、fixtures、測試環境、檔案儲存、真實 Sheets fixture spike | T004～T007, T009；T077 BLOCKED，跳過（見 2026-11-06 決定；使用者指定順序 T010→T004→T005→T006→T007→T009） | IN_PROGRESS（T006 已完成） |
+| C | 基礎建設：後端／前端骨架、DB models＋migration、fixtures、測試環境、檔案儲存、真實 Sheets fixture spike | T004～T007, T009；T077 BLOCKED，跳過（見 2026-11-06 決定；使用者指定順序 T010→T004→T005→T006→T007→T009） | PASS（T004～T007、T009 完成；T077 BLOCKED，跳過） |
 | D | Feature 001 活動、建組與安全加入（P0） | T011～T019 | NOT_RUN |
 | E | Feature 002 Guided Notes 動態匯入、校正、回填（P0，不含 URL） | T020～T030 | NOT_RUN |
 | F | Feature 003 即時搶答、同步、教師監控、學生作答（P0） | T031～T055 中 P0 | NOT_RUN |
@@ -349,6 +349,7 @@ git push -u origin work/claude-p0
 | 2026-11-06 01:31 | C／T004 | 驗證工具 validate_documents.py 掃描所有 *.md，包含 git 忽略的 frontend/node_modules，出現 FAIL「live local Markdown links resolve」（55/56，exit 1） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | FAIL 保留；改對不含忽略檔的乾淨副本執行驗證工具 | — | 工具邏輯依 CLAUDE.md 不自行修改，已記入第 6 節待使用者決定 |
 | 2026-11-06 01:36 | C／T005 | 先寫 backend/tests/integration/test_constraints.py（collection error，exit 2），再建 app/models.py、Alembic migration 0001；測試跑在暫時啟動的真實 PostgreSQL 18.6 上 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：27 個約束測試通過，全部後端測試 41 passed；第一次 FAIL 2 項：自動產生的 migration 漏建循環外鍵 fk_activities_frozen_mapping，已手動修正 migration 並重跑 | 見 git log | 系統 PostgreSQL 需要密碼，所以測試用暫時叢集（temp 資料夾、僅 127.0.0.1、無帳密），不碰系統服務。活動碼格式未放進資料庫約束，因數值待核定，放服務層 |
 | 2026-11-06 01:38 | C／T007 | 先寫 backend/tests/unit/test_harness.py（collection error，exit 2），再建 tests/harness.py 與 conftest 的 settings、app、clients：race barrier、Gate、wait_until、lost-response 注入、fixture hash 核對 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：測試含真實 PostgreSQL 列鎖序列化、cookie 隔離、回覆遺失時伺服器副作用仍保留；另有檢查確認測試不用 sleep | 見 git log | lost-response 用測試專用 transport 包裝，使用 httpx 私有屬性 _transport，只存在於測試 |
+| 2026-11-06 01:39 | C／T009 | 先寫 backend/tests/integration/test_storage.py（collection error，exit 2），再建 app/storage/workbooks.py 與 docs/backup-restore-runbook.md：SHA-256 命名、唯讀、atomic 寫入、路徑檢查、遺失與不符回報、磁碟滿無半成品、還原核對 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：全部後端測試 73 passed；前端測試 4 passed；前端 build 成功；C 階段完成（T077 BLOCKED） | 見 git log | 完整的資料庫加工作簿還原演練尚未執行（NOT_RUN），只有儲存層自動驗證；服務層尚未呼叫 ensure_ready，由使用它的功能任務接上。產品 ledger 全部仍為 NOT_RUN |
 
 ## 8. 開 PR 前檢查清單
 
