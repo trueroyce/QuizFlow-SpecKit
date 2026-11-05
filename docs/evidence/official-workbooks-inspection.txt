@@ -1,0 +1,95 @@
+command: python -I -X utf8 <scratchpad>/inspect_xlsx.py; python -I -X utf8 <scratchpad>/inspect_cells.py (openpyxl, read-only)
+commit: e4e63c6129c52791673cd89c2a7d2d0d833ba142
+time: 2026-11-06T01:01:13+0800
+source: per the user, downloaded as .xlsx from the two Google Sheets links in the course PDF; not independently verified against Google
+---
+======================================================================
+FILE 軟工期末專案_單題_範例.xlsx bytes 10010
+SHA256 52d74b1744db0d00aa5baaa762bee51d3721c038917a2d4d0a8129b7619dcf98
+zip entries 11 expanded bytes 63202
+parts ['xl/drawings/drawing1.xml', 'xl/worksheets/sheet1.xml', 'xl/worksheets/_rels/sheet1.xml.rels', 'xl/theme/theme1.xml', 'xl/sharedStrings.xml', 'xl/styles.xml', 'xl/persons/person.xml', 'xl/workbook.xml', 'xl/_rels/workbook.xml.rels', '_rels/.rels', '[Content_Types].xml']
+sheets [('學習單', 'visible', 'B2:H16')]
+defined names []
+----------------------------------------------------------------------
+SHEET 學習單 B2:H16 merged: ['B10:H10', 'B12:H12', 'B14:H14', 'B2:H2', 'B3:H3', 'B6:H6', 'B8:H8', 'C11:F11', 'C13:F13', 'C15:F15', 'C4:F4', 'C5:F5', 'C7:F7', 'C9:F9', 'G11:H11', 'G13:H13', 'G15:H15', 'G4:H4', 'G5:H5', 'G7:H7', 'G9:H9']
+images 0 charts 0 validations 0 cond.formats 0 protected False
+col widths {'A': 3.0, 'B': 6.0, 'C': 15.0, 'I': 8.6}
+B2     type=s merge=B2:H2      fill=None bold=True val='計算機概論基礎 學習單'
+B4     type=s merge=-          fill=None bold=True val='題號'
+C4     type=s merge=C4:F4      fill=None bold=True val='題目'
+G4     type=s merge=G4:H4      fill=None bold=True val='作答'
+B5     type=n merge=-          fill=None bold=False val='1.0'
+C5     type=s merge=C5:F5      fill=None bold=False val='電腦系統中負責執行程式指令、處理資料的核心硬體元件，通常被稱為電腦的大腦，它的英文縮寫是什麼？'
+B7     type=n merge=-          fill=None bold=False val='2.0'
+C7     type=s merge=C7:F7      fill=None bold=False val='電腦底層處理的所有資料與指令，最終都會轉換為由數字 1 與哪一個數字所組成的二進位 (Binary) 系統？'
+B9     type=n merge=-          fill=None bold=False val='3.0'
+C9     type=s merge=C9:F9      fill=None bold=False val='在網際網路中，每一台連上網路的設備都需要一個獨一無二的識別號碼以便互相通訊，這個號碼被稱為什麼位址 (Address)？'
+B11    type=n merge=-          fill=None bold=False val='4.0'
+C11    type=s merge=C11:F11    fill=None bold=False val='負責管理電腦硬體資源並提供應用程式執行環境的系統軟體（例如 Windows、macOS 或 Linux），我們統稱為什麼？'
+B13    type=n merge=-          fill=None bold=False val='5.0'
+C13    type=s merge=C13:F13    fill=None bold=False val='有一種資料結構的特性是「後進先出」(Last-In, First-Out, LIFO)，就像是疊盤子一樣，最後放上去的盤子會最先被拿走，這種資料結構稱為什麼？'
+B15    type=n merge=-          fill=None bold=False val='6.0'
+C15    type=s merge=C15:F15    fill=None bold=False val='在撰寫程式時，解決特定問題的明確步驟與規則集合，我們稱之為什麼 (Algorithm)？'
+filled empty cells: []
+======================================================================
+FILE 軟工期末專案_題組_範例.xlsx bytes 9830
+SHA256 e7e3435064d05f129fca9c30e2faaf8b318a47c27ab2e80e2af7be4bb7f66f7f
+zip entries 11 expanded bytes 62650
+parts ['xl/drawings/drawing1.xml', 'xl/worksheets/sheet1.xml', 'xl/worksheets/_rels/sheet1.xml.rels', 'xl/theme/theme1.xml', 'xl/sharedStrings.xml', 'xl/styles.xml', 'xl/persons/person.xml', 'xl/workbook.xml', 'xl/_rels/workbook.xml.rels', '_rels/.rels', '[Content_Types].xml']
+sheets [('學習單', 'visible', 'B2:H13')]
+defined names []
+----------------------------------------------------------------------
+SHEET 學習單 B2:H13 merged: ['B2:H2', 'B5:B6', 'B8:B9', 'C11:F11', 'C13:F13', 'C4:F4', 'C5:F5', 'C6:F6', 'C8:F8', 'C9:F9', 'G11:H11', 'G13:H13', 'G4:H4']
+images 0 charts 0 validations 0 cond.formats 0 protected False
+col widths {'A': 3.0, 'B': 7.0, 'C': 17.0, 'G': 8.0, 'H': 24.0, 'I': 8.6}
+B2     type=s merge=B2:H2      fill=None bold=True val='計算機概論基礎 學習單'
+B4     type=s merge=-          fill=None bold=True val='題號'
+C4     type=s merge=C4:F4      fill=None bold=True val='題目'
+G4     type=s merge=G4:H4      fill=None bold=True val='作答'
+B5     type=n merge=B5:B6      fill=None bold=False val='1.0'
+C5     type=s merge=C5:F5      fill=None bold=False val='根據文章第一段，小明升級的電腦「大腦」硬體，其英文簡稱是什麼？'
+G5     type=s merge=-          fill=None bold=False val='（1）'
+C6     type=s merge=C6:F6      fill=None bold=False val='而他安裝的 Windows 負責管理電腦的軟硬體資源，這種系統軟體統稱為什麼？'
+G6     type=s merge=-          fill=None bold=False val='（2）'
+B8     type=n merge=B8:B9      fill=None bold=False val='2.0'
+C8     type=s merge=C8:F8      fill=None bold=False val='為了處理角色移動，小明設計了步驟明確的邏輯，這在程式設計中稱為什麼？'
+G8     type=s merge=-          fill=None bold=False val='（1）'
+C9     type=s merge=C9:F9      fill=None bold=False val='而他用來實作「上一步／復原」功能，採用了「後進先出」機制的資料結構，中文稱為什麼？'
+G9     type=s merge=-          fill=None bold=False val='（2）'
+B11    type=n merge=-          fill=None bold=False val='3.0'
+C11    type=s merge=C11:F11    fill=None bold=False val='無論小明寫的高階語言多麼複雜，最終都會被轉換成由數字 1 和哪一個數字構成的二進位訊號？'
+B13    type=n merge=-          fill=None bold=False val='4.0'
+C13    type=s merge=C13:F13    fill=None bold=False val='專案最後的連線失敗，是因為小明的筆電沒有成功取得一組在網路世界中用來辨識身分的獨一無二之編碼，這個號碼被稱為什麼位址？'
+filled empty cells: []
+=== cell detail
+GROUP workbook: column widths {'A': 3.0, 'B': 7.0, 'C': 17.0, 'G': 8.0, 'H': 24.0, 'I': 8.63}
+row heights (rows 1-20) {2: 48.0, 3: 15.75, 4: 30.75, 5: 76.5, 6: 76.5, 7: 12.75, 8: 76.5, 9: 84.75, 10: 12.75, 11: 76.5, 12: 12.75, 13: 93.75}
+  G4   value='作答'       type=s class=Cell halign=None wrap=None border(L,R,T,B)=(medium,medium,-,medium)
+  H4   value=None       type=n class=MergedCell halign=None wrap=None border(L,R,T,B)=(-,medium,-,medium)
+  G5   value='（1）'      type=s class=Cell halign=center wrap=None border(L,R,T,B)=(thin,thin,thin,thin)
+  H5   value=None       type=n class=Cell halign=None wrap=None border(L,R,T,B)=(thin,medium,thin,thin)
+  G6   value='（2）'      type=s class=Cell halign=center wrap=None border(L,R,T,B)=(thin,thin,thin,thin)
+  H6   value=None       type=n class=Cell halign=None wrap=None border(L,R,T,B)=(thin,medium,thin,thin)
+  G8   value='（1）'      type=s class=Cell halign=center wrap=None border(L,R,T,B)=(thin,thin,thin,thin)
+  H8   value=None       type=n class=Cell halign=None wrap=None border(L,R,T,B)=(thin,medium,thin,thin)
+  G9   value='（2）'      type=s class=Cell halign=center wrap=None border(L,R,T,B)=(thin,thin,thin,thin)
+  H9   value=None       type=n class=Cell halign=None wrap=None border(L,R,T,B)=(thin,medium,thin,thin)
+  G11  value=None       type=n class=Cell halign=center wrap=None border(L,R,T,B)=(thin,medium,thin,thin)
+  H11  value=None       type=n class=MergedCell halign=None wrap=None border(L,R,T,B)=(-,medium,thin,thin)
+  G13  value=None       type=n class=Cell halign=center wrap=None border(L,R,T,B)=(thin,medium,thin,thin)
+  H13  value=None       type=n class=MergedCell halign=None wrap=None border(L,R,T,B)=(-,medium,thin,thin)
+SINGLE workbook: column widths {'A': 3.0, 'B': 6.0, 'C': 15.0, 'I': 8.63}
+  G5   value=None       type=n class=Cell halign=None wrap=None border(L,R,T,B)=(thin,thick,-,thin)
+  H5   value=None       type=n class=MergedCell halign=None wrap=None border(L,R,T,B)=(-,thick,-,thin)
+  G7   value=None       type=n class=Cell halign=None wrap=None border(L,R,T,B)=(thin,thick,thin,thin)
+  H7   value=None       type=n class=MergedCell halign=None wrap=None border(L,R,T,B)=(-,thick,thin,thin)
+  G9   value=None       type=n class=Cell halign=None wrap=None border(L,R,T,B)=(thin,thick,thin,thin)
+  G11  value=None       type=n class=Cell halign=None wrap=None border(L,R,T,B)=(thin,thick,thin,thin)
+  G13  value=None       type=n class=Cell halign=None wrap=None border(L,R,T,B)=(thin,thick,thin,thin)
+  G15  value=None       type=n class=Cell halign=None wrap=None border(L,R,T,B)=(thin,thick,thin,thick)
+single xl/drawings/drawing1.xml 775 bytes; has picture/chart/shape: False | content: <?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http:
+single xl/persons/person.xml 161 bytes; has picture/chart/shape: False | content: <?xml version="1.0" encoding="UTF-8" standalone="yes"?><x18tc:personList xmlns:x18tc="http://schemas.microsoft.com/office/spreadsheetml/2018/threadedcomments"/
+single sheet xml has formulas: False | hyperlinks: False | dataValidations: False
+group xl/drawings/drawing1.xml 775 bytes; has picture/chart/shape: False | content: <?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http:
+group xl/persons/person.xml 161 bytes; has picture/chart/shape: False | content: <?xml version="1.0" encoding="UTF-8" standalone="yes"?><x18tc:personList xmlns:x18tc="http://schemas.microsoft.com/office/spreadsheetml/2018/threadedcomments"/
+group sheet xml has formulas: False | hyperlinks: False | dataValidations: False

@@ -42,7 +42,7 @@
 | Python：`google.auth` | 已安裝，但沒有設定任何憑證 |
 | Python：`openpyxl` | 已安裝，與 .xlsx 路線相關，不代表原生 Sheets 能力 |
 | repo 追蹤檔中的憑證、token、`.env`、試算表檔 | 檔名比對無結果 |
-| `tests/fixtures/` | 尚不存在（T006 未做） |
+| `tests/fixtures/workbooks/` | 2026-11-06 已有使用者下載的官方兩範本 `.xlsx`；這是 xlsx 檢查，不是原生 Sheets 讀取，T006 的變體尚未建立 |
 | OAuth client、服務帳號、token 保存、持續存取 | 本次未建立；repo 內未見相關設定 |
 | Claude 工作階段的 Google Drive 連接器 | 工作階段工具清單中可見，本次**未呼叫**；依 SHEETS-FEASIBILITY §3，助理或連接器讀得到，不代表 QuizFlow 應用已取得存取 |
 | `drive.file` 與使用者選檔流程是否適用任意既有 URL | 未測試，留待 T077 實測 |

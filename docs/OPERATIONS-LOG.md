@@ -61,7 +61,7 @@
 | A2 | 安裝 Java＋Graphviz＋PlantUML，三圖產 PNG 並人工看圖 | T002 | PASS（依上游基線 827f7bd 的圖源重新產圖並人工看圖） |
 | A3 | 核對共同基線、共同限制、文件檢查、Sheets 文件與唯讀盤點 | T001, T008, T076（已做本機部分，其餘延後，見 2026-11-06 決定） | IN_PROGRESS（文件檢查 PASS 56/56；T001 待兩組核准、T008 未做） |
 | B | constitution 審查 → clarify → plan 由 provisional 轉正 → analyze | T010 | IN_PROGRESS |
-| C | 基礎建設：後端／前端骨架、DB models＋migration、fixtures、測試環境、檔案儲存、真實 Sheets fixture spike | T004～T007, T009；T077 延後至助教回覆 EXT-01／02（見 2026-11-06 決定；組長手冊原順序 T010→T004→T005→T009→T077） | NOT_RUN |
+| C | 基礎建設：後端／前端骨架、DB models＋migration、fixtures、測試環境、檔案儲存、真實 Sheets fixture spike | T004～T007, T009；T077 延後至助教回覆 EXT-01／02（見 2026-11-06 決定；組長手冊原順序 T010→T004→T005→T009→T077） | IN_PROGRESS（僅 T006：官方兩範本已到位，變體未建立） |
 | D | Feature 001 活動、建組與安全加入（P0） | T011～T019 | NOT_RUN |
 | E | Feature 002 Guided Notes 動態匯入、校正、回填（P0，不含 URL） | T020～T030 | NOT_RUN |
 | F | Feature 003 即時搶答、同步、教師監控、學生作答（P0） | T031～T055 中 P0 | NOT_RUN |
@@ -220,7 +220,7 @@ git push -u origin work/claude-p0
 | 日期 | 變更內容 | 影響 FR/QF | 原因 | OpenSpec 組確認人 | 狀態 |
 |---|---|---|---|---|---|
 | 2026-11-06 | 001 本線立場：組數 2～20；組別密碼 12 碼大寫英數、排除 `0 O 1 I L`、輸入自動轉大寫並去前後空白；活動碼 6 碼同字集；工作階段閒置 8 小時、最長 24 小時；加入失敗 60 秒 10 次 | FR-M01-01、02、05；QF-S10 | clarify 001 第 1～4 題 | 未指派 | 待兩組代表核定 SHARED-LIMITS |
-| 2026-11-06 | 002 本線立場：檔案 ≤10 MiB、解壓 ≤50 MiB、≤50 題、≤100 格；不支援物件先警告、匯出核對失敗不產出；佔位符可覆寫、其他有文字格須確認；校正可改格、增刪題目 | FR-M02-05、06、09；QF-S07、QF-S10 | clarify 002 第 1～4 題 | 未指派 | 待兩組核定並告知 OpenSpec 組 |
+| 2026-11-06 | 002 本線立場：檔案 ≤10 MiB、解壓 ≤50 MiB、≤50 題、≤100 格；不支援物件先警告、匯出核對失敗不產出；小題標記不可覆寫、其他有文字格須確認；校正可改格、增刪題目 | FR-M02-05、06、09；QF-S07、QF-S10 | clarify 002 第 1～4 題 | 未指派 | 待兩組核定並告知 OpenSpec 組 |
 | 2026-11-06 | 003 本線立場：答案 1～2000 code points、同步 p95 ≤2 秒；P0 只顯示題號；送出不多加確認、Enter 只換行；組員先送出時轉唯讀並保留可複製草稿；WAITING 不顯示題號 | FR-M02-02、M04-02、M06-02、M06-03；QF-S10 | clarify 003 第 1～5 題 | 未指派 | 待兩組核定並告知 OpenSpec 組 |
 | 2026-11-06 | 004 本線立場：長答案不改版面；已知遺失物件時標示清單後可下載，必要內容核對失敗不提供；全無提交時可匯出並提示；ENDED 時自動切結果頁並保留可複製草稿 | FR-M02-08、M04-05、M06-05、M07-03、M07-04 | clarify 004 第 1～4 題 | 未指派 | 待兩組核定並告知 OpenSpec 組 |
 
@@ -243,9 +243,10 @@ git push -u origin work/claude-p0
 | 2026-11-06 | 本線開發順序與 `common/CURRENT-FRD.md` §5、`specs/_shared/plan.md` 的 T077 先驗順序不同：本線 P0 先做 xlsx 路線，T077 延後至助教回覆 EXT-01／02 | B～I | 不改 `common/` 與 plan 的順序文字，待告知組長 | 待組長決定 |
 | 2026-11-06 | 回歸測試在 Windows 預設編碼（cp950）下結果不可靠：`tools/test_validate_documents.py` 第 15 行啟動子程序時不帶 UTF-8，子程序讀檔當機。exit 1 也會讓「預期拒絕」的案例通過，所以該次 38 個 PASS 不足採信 | A3 | 未改測試檔；Windows 上應設 `PYTHONUTF8=1` 執行，結果 45/46 | 待使用者決定是否修改 |
 | 2026-11-06 | 回歸案例 `current initial snapshot` 在本分支必定 FAIL：`--initial` 要求 `.specify/scripts`、`.specify/templates` 尚未初始化，而本分支已初始化（A1）。依文件 `--initial` 不適用開發開始後的分支 | A3 | 未改測試檔，也未為通過測試而倒改狀態 | 待使用者決定是否修改或告知組長 |
-| 2026-11-06 | T006 缺官方兩範本 `.xlsx`：`tests/fixtures/workbooks/` 尚無檔案 | C／E | 使用者會下載並放入 | **BLOCKED**（檔案放好前） |
-| 2026-11-06 | （1）（2）的性質不一致：使用者提供的題組範本 CSV 顯示它們位於「作答」欄（第 G 欄），可能是答案格佔位符；`common/SHEETS-FEASIBILITY.md` §4、`common/SOURCE-INDEX.md`、`docs/manual-acceptance.md` 寫 G5/G6/G8/G9 是小題標記、不得覆寫 | E／共同文件 | 不把 G5/G6 寫死為禁止目標；官方 `.xlsx` 放入後依真實檔案（含合併範圍）判定。若 `common/` 有誤，須兩組同步更正 | 待判定 |
+| 2026-11-06 | T006 缺官方兩範本 `.xlsx`：`tests/fixtures/workbooks/` 尚無檔案 | C／E | 使用者已放入官方兩範本（2026-11-06）；移位、合併、多表、公式、惡意文字變體尚未建立 | 已解除 BLOCKED；T006 IN_PROGRESS |
+| 2026-11-06 | （1）（2）的性質不一致：使用者提供的題組範本 CSV 顯示它們位於「作答」欄（第 G 欄），可能是答案格佔位符；`common/SHEETS-FEASIBILITY.md` §4、`common/SOURCE-INDEX.md`、`docs/manual-acceptance.md` 寫 G5/G6/G8/G9 是小題標記、不得覆寫 | E／共同文件 | 不把 G5/G6 寫死為禁止目標；官方 `.xlsx` 放入後依真實檔案（含合併範圍）判定。若 `common/` 有誤，須兩組同步更正 | 已判定（2026-11-06）：是小題標記，與 `common/` 相符，不需更正；CSV 看不出 G4:H4 合併與 G、H 分欄 |
 | 2026-11-06 | API 契約的 MemberSnapshot 於 WAITING 含 questions／required parts，與 clarify 003 第 5 題（WAITING 不回傳題目）不符 | B | 修改 `specs/_shared/contracts/api-contract.md` | 待 /speckit-plan 處理 |
+| 2026-11-06 | 學生畫面顯示題目文字：003 第 2 題 P0 只顯示題號，但官方兩範本的題目文字都在 C 欄合併格，解析比原先預期簡單 | P1 候選 | 不列入本輪；若採用，影響使用者可見行為，須先與 OpenSpec 組協調 | P1 候選改進，待協調 |
 
 ## 7. 操作日誌（依時間追加，不刪除舊紀錄）
 
@@ -319,6 +320,11 @@ git push -u origin work/claude-p0
 | 2026-11-06 01:01 | B | commit 003 clarify：commit 前驗證工具 `python -X utf8 tools/validate_documents.py` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：56/56 | 8cd85aa | 未 push |
 | 2026-11-06 01:02 | B | `/speckit-clarify` 004 前置與覆蓋掃描：`check-prerequisites.ps1 -Json -PathsOnly`（`SPECIFY_FEATURE_DIRECTORY=specs/004-results-export`）；讀 spec、tasks、CURRENT-FRD（M05-04、M06-05、M07、匯出相關段落）、共享 plan 回填章節、資料模型、API 契約、ACCEPTANCE、manual-acceptance | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 前置 PASS（exit 0）；待使用者回答 4 題。Clear：勝出與順位來源、未答無假答案、學生 ENDED 才看他組結果（含各組有效答案）、僅擁有者可匯出下載、原件不變、先寫暫存檔並核對後才可下載、重複匯出比語意不比位元組、本輪結果頁無動畫（揭曉動畫屬 P1）。Partial（已提問）：長答案與版面、含已知遺失物件的完成版、全無提交時匯出、活動結束時學生畫面與未送出草稿 | — | 依使用者要求一次列清單，回答前未寫入 spec；未改 `common/`。未提問的預設：下載檔名為「原檔名_完成版.xlsx」；結束確認框顯示已有提交的題數與總題數，並提示不可復原；結果頁用「最快有效提交」，不用「正確」。Deferred：CSV、摘要、揭曉動畫（P1）；原生 Sheets 匯出；匯出同步或非同步（plan 細節）。004 的 spec、plan 狀態列待整合回答時更新 |
 | 2026-11-06 01:10 | B | `/speckit-clarify` 004 整合：使用者回答全部照建議，三個預設也接受；寫入 `specs/004-results-export/spec.md` 的 Clarifications，更新 spec、plan 狀態列；第 5 節補待同步項 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；四個 feature 的 clarify 皆已整合 | 見 `git log`：docs: record clarifications for 004-results-export (B) | 第 1～4 題記為本線立場，待兩組核定並告知 OpenSpec 組；`common/` 未改 |
+| 2026-11-06 01:11 | B | commit 004 clarify：commit 前驗證工具 `python -X utf8 tools/validate_documents.py` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：56/56 | e4e63c6 | 未 push |
+| 2026-11-06 01:12 | C／T006 | 記錄官方兩範本：`tests/fixtures/workbooks/軟工期末專案_單題_範例.xlsx` SHA256 `52d74b1744db0d00aa5baaa762bee51d3721c038917a2d4d0a8129b7619dcf98`（10010 bytes）；`軟工期末專案_題組_範例.xlsx` SHA256 `e7e3435064d05f129fca9c30e2faaf8b318a47c27ab2e80e2af7be4bb7f66f7f`（9830 bytes） | Claude Opus 5.5（claude-opus-5-5）＋Python 3.11.5 | PASS；T006 由 BLOCKED 改為 IN_PROGRESS（變體未建立，核取方塊未勾） | — | 來源依使用者描述：作業 PDF 的兩個 Google Sheets 連結（單題 `12uh5xhIx2wXFMy42KU8lN7rLFQ8GDugt9zfAFEvu-1E`；題組 `1PXXwWiBKJNpPkLRoJLMzZWsAh4Jzn2bThHTeRAiq3Hg`）；未與 Google 上的版本比對。檔案尚未 commit |
+| 2026-11-06 01:13 | C／T006 | 以 openpyxl 唯讀檢查兩範本（含合併範圍、欄寬、框線、內部部件）；完整輸出存 `docs/evidence/official-workbooks-inspection.txt` | Claude Opus 5.5（claude-opus-5-5）＋Python 3.11.5 | **判定：（1）（2）是小題標記，不是答案格。** 題組範本：表頭 G4:H4 合併；第 5、6、8、9 列 G、H 未合併，G 欄寬 8、文字置中、含（1）（2），H 欄寬 24、空白、有框線；題號 B5:B6、B8:B9 合併；單題列 G11:H11、G13:H13 合併。答案格 H5、H6、H8、H9、G11、G13 共 6 格，符合 4 題／6 格。單題範本：G5、G7、G9、G11、G13、G15 皆 G:H 合併且空白，符合 6 題／6 格 | — | `common/SHEETS-FEASIBILITY.md` §4 的候選座標全部相符，不需更正 `common/`。此為結構判定，檔案沒有標示答案格的欄位，也非助教說明。CSV 會丟失合併與欄寬，才會看起來位於作答欄。其他發現：兩檔各一張工作表「學習單」、無公式、無超連結、無資料驗證；`drawing1.xml` 不含圖片或圖表，`person.xml` 為空清單，不應觸發「物件遺失」警告（002 第 2 題），但 openpyxl 回寫可能不保留這些空部件；題號為數值型別（1.0），解析要能處理；題目文字都在 C 欄合併格 |
+| 2026-11-06 01:14 | B | 依判定更正 `specs/002-guided-notes/spec.md`：第 3 題改為小題標記拒絕覆寫、旁邊無空白格時標歧義，並把「待確認」改為判定結果；第 5 節 002 列同步；`docs/sheets-t076-inventory.md` 的 fixtures 現況同步 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新，未 commit，待使用者確認） | — | 使用者原補充規則寫明「佔位符可覆寫」，但也指定依真實檔案判定；更正後仍不寫死座標，其他有文字的格子仍可經確認覆寫，保留對變體檔案的彈性 |
+| 2026-11-06 01:20 | B | 使用者確認更正：先前的「佔位符可覆寫」補充經真實檔案驗證後撤回；同意兩份官方範本與本輪修改一起 commit；003 第 2 題維持只顯示題號 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 見 `git log`：docs: add official workbooks and determine sub-question labels (T006) | 「學生畫面顯示題目文字」記入第 6 節，為 P1 候選改進，需與 OpenSpec 組協調 |
 
 ## 8. 開 PR 前檢查清單
 
@@ -334,4 +340,4 @@ git push -u origin work/claude-p0
 - [ ] 請組長決定開發順序差異：本線 P0 先做 xlsx，與 `common/CURRENT-FRD.md` §5、`specs/_shared/plan.md` 的 T077 先驗順序不同。
 - [ ] 請兩組代表核定 `common/SHARED-LIMITS.md`：本線 clarify 立場見各 feature spec 的 Clarifications（組數、密碼字集、活動碼格式、工作階段與加入限流），核定前 QF-S10 不得標通過。
 - [ ] 告知 OpenSpec 組 002 第 1～4 題、003 第 1～5 題、004 第 1～4 題的本線立場（第 5 節）。
-- [ ] 官方 `.xlsx` 判定（1）（2）性質後，若與 `common/SHEETS-FEASIBILITY.md` §4 等文件不符，請組長與 OpenSpec 組同步更正 `common/`。
+- [x] 官方 `.xlsx` 判定（1）（2）性質：是小題標記，與 `common/SHEETS-FEASIBILITY.md` §4 相符，不需更正 `common/`（2026-11-06）。
