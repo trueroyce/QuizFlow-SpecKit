@@ -14,7 +14,7 @@
 
 - [ ] T005 [FOUNDATION] 建立backend/app/models.py及backend/migrations/，含跨活動複合FK與提交unique，先寫backend/tests/integration/test_constraints.py。 依賴：T004。
 
-- [ ] T006 [FOUNDATION] 建立tests/fixtures/workbooks/的官方兩範本及移位/合併/多表/公式/惡意文字資料，記來源hash，敏感資料不入repo。 依賴：T003。
+- [x] T006 [FOUNDATION] 建立tests/fixtures/workbooks/的官方兩範本及移位/合併/多表/公式/惡意文字資料，記來源hash，敏感資料不入repo。 依賴：T003。
 
 - [ ] T007 [FOUNDATION] 建立backend/tests/conftest.py隔離DB與多session fixtures，race barrier及lost-response injection；不以sleep猜同時。 依賴：T005。
 
@@ -69,7 +69,7 @@ T 編號、標籤與依賴都未變；未核定的數值以 [SHARED-LIMITS](../.
 - 本輪不做：T077 與 T076 的 Google 部分（延後至助教回覆 EXT-01／02）；P1 的 T034、T062～T066。任務都保留，狀態維持未完成並寫明原因。
 - T001：本機 hash 核對已完成，尚缺兩組記錄同一候選版。SpecKit 代表為使用者，OpenSpec 代表待組長協調。
 - T003：已完成。Spec Kit 初始化見 commit 62494e1，版本提案見 `docs/evidence/toolchain.txt`。
-- T006：官方兩範本與 hash 已記錄（commit fdac9e6），尚缺移位、合併、多表、公式、惡意文字變體。
+- T006：已完成。官方兩範本見 commit fdac9e6；變體、來源、hash 與人工 oracle 見 `tests/fixtures/workbooks/manifest.json`，由 `build_variants.py` 產生。
 - T008：邊界測試設計已寫入 `docs/shared-limits-proposal.md`；本線立場見各 feature spec。兩組核定未取得，QF-S10 維持 pending（EX-001）。
 - T010：G1／G2 由使用者與組長共同審查。
 - T071～T075：依賴鏈含 T066、T077，本輪如何算完成待組長決定，見 `docs/OPERATIONS-LOG.md` 第 6 節。

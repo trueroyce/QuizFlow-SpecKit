@@ -61,7 +61,7 @@
 | A2 | 安裝 Java＋Graphviz＋PlantUML，三圖產 PNG 並人工看圖 | T002 | PASS（依上游基線 827f7bd 的圖源重新產圖並人工看圖） |
 | A3 | 核對共同基線、共同限制、文件檢查、Sheets 文件與唯讀盤點 | T001, T008, T076（已做本機部分，Google 部分 BLOCKED，見 2026-11-06 決定） | IN_PROGRESS（文件檢查 PASS 56/56；T001 待兩組核准、T008 未做） |
 | B | constitution 審查 → clarify → plan 由 provisional 轉正 → analyze | T010 | IN_PROGRESS |
-| C | 基礎建設：後端／前端骨架、DB models＋migration、fixtures、測試環境、檔案儲存、真實 Sheets fixture spike | T004～T007, T009；T077 BLOCKED，跳過（見 2026-11-06 決定；使用者指定順序 T010→T004→T005→T006→T007→T009） | IN_PROGRESS（僅 T006：官方兩範本已到位，變體未建立） |
+| C | 基礎建設：後端／前端骨架、DB models＋migration、fixtures、測試環境、檔案儲存、真實 Sheets fixture spike | T004～T007, T009；T077 BLOCKED，跳過（見 2026-11-06 決定；使用者指定順序 T010→T004→T005→T006→T007→T009） | IN_PROGRESS（T006 已完成） |
 | D | Feature 001 活動、建組與安全加入（P0） | T011～T019 | NOT_RUN |
 | E | Feature 002 Guided Notes 動態匯入、校正、回填（P0，不含 URL） | T020～T030 | NOT_RUN |
 | F | Feature 003 即時搶答、同步、教師監控、學生作答（P0） | T031～T055 中 P0 | NOT_RUN |
@@ -243,7 +243,7 @@ git push -u origin work/claude-p0
 | 2026-11-06 | 本線開發順序與 `common/CURRENT-FRD.md` §5、`specs/_shared/plan.md` 的 T077 先驗順序不同：本線 P0 先做 xlsx 路線，T077 延後至助教回覆 EXT-01／02 | B～I | 不改 `common/` 與 plan 的順序文字，待告知組長 | 待組長決定 |
 | 2026-11-06 | 回歸測試在 Windows 預設編碼（cp950）下結果不可靠：`tools/test_validate_documents.py` 第 15 行啟動子程序時不帶 UTF-8，子程序讀檔當機。exit 1 也會讓「預期拒絕」的案例通過，所以該次 38 個 PASS 不足採信 | A3 | 未改測試檔；Windows 上應設 `PYTHONUTF8=1` 執行，結果 45/46 | 待使用者決定是否修改 |
 | 2026-11-06 | 回歸案例 `current initial snapshot` 在本分支必定 FAIL：`--initial` 要求 `.specify/scripts`、`.specify/templates` 尚未初始化，而本分支已初始化（A1）。依文件 `--initial` 不適用開發開始後的分支 | A3 | 未改測試檔，也未為通過測試而倒改狀態 | 待使用者決定是否修改或告知組長 |
-| 2026-11-06 | T006 缺官方兩範本 `.xlsx`：`tests/fixtures/workbooks/` 尚無檔案 | C／E | 使用者已放入官方兩範本（2026-11-06）；移位、合併、多表、公式、惡意文字變體尚未建立 | 已解除 BLOCKED；T006 IN_PROGRESS |
+| 2026-11-06 | T006 缺官方兩範本 `.xlsx`：`tests/fixtures/workbooks/` 尚無檔案 | C／E | 使用者已放入官方兩範本（2026-11-06）；移位、合併、多表、公式、惡意文字變體尚未建立 | 已處理：T006 完成（2026-11-06） |
 | 2026-11-06 | （1）（2）的性質不一致：使用者提供的題組範本 CSV 顯示它們位於「作答」欄（第 G 欄），可能是答案格佔位符；`common/SHEETS-FEASIBILITY.md` §4、`common/SOURCE-INDEX.md`、`docs/manual-acceptance.md` 寫 G5/G6/G8/G9 是小題標記、不得覆寫 | E／共同文件 | 不把 G5/G6 寫死為禁止目標；官方 `.xlsx` 放入後依真實檔案（含合併範圍）判定。若 `common/` 有誤，須兩組同步更正 | 已判定（2026-11-06）：是小題標記，與 `common/` 相符，不需更正；CSV 看不出 G4:H4 合併與 G、H 分欄 |
 | 2026-11-06 | API 契約的 MemberSnapshot 於 WAITING 含 questions／required parts，與 clarify 003 第 5 題（WAITING 不回傳題目）不符 | B | 修改 `specs/_shared/contracts/api-contract.md` | 已處理（2026-11-06），未 commit |
 | 2026-11-06 | P0 xlsx 匯入未在 sequence.puml 呈現，T072 前需與組長決定是否補圖 | H | 使用者決定先不補；未改 `.puml` | 待組長決定 |
@@ -342,6 +342,7 @@ git push -u origin work/claude-p0
 | 2026-11-06 01:42 | B | 重跑 `/speckit-analyze`，報告存 `docs/evidence/speckit-analyze-2026-11-06-r2.md` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 完成：沒有新的 CRITICAL；D1 改為延後、D2 改為已記錄例外 | 同上 | 例外與延後不等於已解決：同步與 T072 仍須在 PR、交付前完成 |
 | 2026-11-06 01:27 | C／T003 | 新增 Python／Node／PostgreSQL 版本提案到 docs/evidence/toolchain.txt；勾選 T003 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 見 git log | 套件版本由 T004 的 lockfile 鎖定 |
 | 2026-11-06 01:27 | C／T008 | docs/shared-limits-proposal.md 新增邊界測試設計與核定狀態；勾選 T008 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；QF-S10 維持 pending | 見 git log | 未複製 SHARED-LIMITS 數值；兩組核定未取得，屬 EX-001。T003、T008 只動文件，併一個 commit，見下一列說明 |
+| 2026-11-06 01:28 | C／T006 | 以 build_variants.py 由官方範本產生 8 個變體（移位 2、合併、多表、公式、惡意文字、無題號、毀損）與 manifest.json（來源、SHA256、人工 oracle）；核對 oracle 與檔案實際內容 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：9 個可開啟檔案的答案位置與合併範圍都符合 oracle，毀損檔被拒（BadZipFile）；官方兩範本未改 | 見 git log | ZIP bomb 與超限檔在測試時動態產生，不進 repo。T003、T008 只動文件，已併入同一 commit（0c08f48），與「每任務一個 commit」略有出入 |
 
 ## 8. 開 PR 前檢查清單
 
