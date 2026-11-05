@@ -57,8 +57,8 @@
 | 階段 | 內容 | 對應任務 | 狀態 |
 |---|---|---|---|
 | A0 | 開分支、安裝前置工具 | — | PASS（quizflow DB 使用者待建立） |
-| A1 | Spec Kit 正式初始化（claude + codex），保護既有文件 | T003 | NOT_RUN |
-| A2 | 安裝 Java＋Graphviz＋PlantUML，三圖產 PNG 並人工看圖 | T002 | NOT_RUN |
+| A1 | Spec Kit 正式初始化（claude + codex），保護既有文件 | T003 | PASS（specify 1.3.0；claude＋codex；既有文件未變更；未 commit） |
+| A2 | 安裝 Java＋Graphviz＋PlantUML，三圖產 PNG 並人工看圖 | T002 | PNG PASS／人工看圖待補 |
 | A3 | 核對共同基線、共同限制、文件檢查 | T001, T008 | NOT_RUN |
 | B | constitution 審查 → clarify → plan 由 provisional 轉正 → analyze | T010 | NOT_RUN |
 | C | 基礎建設：後端／前端骨架、DB models＋migration、fixtures、測試環境、檔案儲存 | T004～T007, T009 | NOT_RUN |
@@ -90,7 +90,7 @@ dot -V                # Graphviz；沒有就裝：winget install -e --id Graphvi
 psql --version        # PostgreSQL；沒有就用 winget search PostgreSQL 找官方套件安裝
 ```
 
-PlantUML：從官方下載 `plantuml.jar`，放在 repo **外面**（例如 `D:\tools\plantuml.jar`），不要 commit 進 repo。
+PlantUML：從官方下載 GPL「Compiled jar」，改名為 `plantuml.jar`，放在 repo **外面**：`D:\BA\Competition\finalproject\plantuml.jar`（在 repo 內可用相對路徑 `..\plantuml.jar`），不要 commit 進 repo。
 
 ### A1｜Spec Kit 正式初始化（保護既有文件）
 
@@ -117,13 +117,14 @@ git diff
 ### A2｜Diagram First：產生 PNG
 
 ```powershell
-java -jar D:\tools\plantuml.jar -version
-java -jar D:\tools\plantuml.jar "./diagrams/*.puml"
+java -jar ..\plantuml.jar -version
+java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/*.puml"
 echo $LASTEXITCODE
 Get-FileHash diagrams\*.puml, diagrams\*.png -Algorithm SHA256
 ```
 
 - 預期產生 `diagrams/component.png`、`class.png`、`sequence.png`。
+- **一定要加 `-DPLANTUML_LIMIT_SIZE=16384`**：sequence 圖實際高度 8360px，超過 PlantUML 預設上限 4096px。不加參數時 exit code 仍是 0，但圖會在第 38 則訊息被截斷，所以不能只看 exit code。
 - **人工打開每張圖**，確認沒有錯誤圖、裁切、重疊。
 - 將命令、版本、exit code、hash、看圖結果更新到 `diagram-render-log.md` 與本檔日誌。
 - commit：`docs: render plantuml diagrams to png (T002)`
@@ -229,6 +230,7 @@ git push -u origin feature/claude-p0
 | 2026-11-05 | PostgreSQL 未安裝（`psql` 找不到），plan 指定的資料庫 | C | 安裝 PostgreSQL 並把 bin 加入 PATH，重開 PowerShell 後 `psql --version` | 已處理：PostgreSQL 18.6，Stack Builder 未安裝任何套件 |
 | 2026-11-05 | Java 為 1.8.0_45（2015 年版），過舊 | A2 | 安裝 Temurin 21 JDK，確認 `java -version` 顯示 21 | 已處理：改裝 Temurin 25.0.5 LTS（高於 21，可用） |
 | 2026-11-05 | 電腦沒有 `winget`，無法用指令安裝 | A0 | 改用官方網站安裝檔手動安裝（Temurin 21、Graphviz、PostgreSQL）；或從 Microsoft Store 安裝「應用程式安裝程式」取得 winget | 已處理：全部改用官方安裝檔 |
+| 2026-11-05 | `sequence.png` 高度超過 `PLANTUML_LIMIT_SIZE` 預設 4096，exit 0 但圖在第 38 則訊息被截斷，缺第 39～81 則（提交、結束、輪詢、匯出）與圖例 | A2 | 未改 `.puml`；scratchpad 測試 `-DPLANTUML_LIMIT_SIZE=16384` 可完整輸出（1652×8360）；使用者決定採此方案，14:19 重新產圖，第 1～81 則與圖例完整 | 已處理（人工看圖待確認） |
 
 ## 7. 操作日誌（依時間追加，不刪除舊紀錄）
 
@@ -241,3 +243,20 @@ git push -u origin feature/claude-p0
 | 2026-11-05 13:30 | A0 | `python --version; node --version; java -version; dot -V; psql --version` | PowerShell | Python 3.11.5 PASS；Node v24.14.1 PASS；Java 1.8.0_45 過舊；`dot` 找不到 FAIL；`psql` 找不到 FAIL | — | 缺件見「問題與阻擋紀錄」；分支 `feature/claude-p0` 是否已建立待確認 |
 | 2026-11-05 13:24 | A0 | `winget install -e --id EclipseAdoptium.Temurin.21.JDK` | PowerShell | FAIL：無法辨識 `winget` | — | 改用官方安裝檔手動安裝 |
 | 2026-11-05 13:49 | A0 | `git branch --show-current; java -version; dot -V; psql --version` | PowerShell | PASS：分支 feature/claude-p0；Temurin 25.0.5 LTS；Graphviz 16.1.0；PostgreSQL 18.6 | — | 三項工具以官方安裝檔安裝；PostgreSQL 的 postgres 密碼由使用者自行保管，不記錄 |
+| 2026-11-05 13:58 | A0 | 下載 PlantUML GPL compiled jar，移至 `D:\BA\Competition\finalproject\plantuml.jar`；`java -jar ..\plantuml.jar -version` | PowerShell | PASS：PlantUML 1.2026.9 (18d0aae)；Installation seems OK. File generation OK | — | jar 放 repo 外不 commit；jar 回報使用內建 GraphViz 2.44.1（與系統 dot 16.1.0 不同），產圖時記錄實際版本 |
+| 2026-11-05 14:01 | A1 | `uv tool upgrade specify-cli`；`specify version` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：specify-cli v1.2.1 → v1.3.0；CLI Version 1.3.0 | — | 本列起至 A2 各列為步驟完成後於 14:0x 批次補寫，時間依實際輸出與檔案修改時間，部分為分鐘級近似 |
+| 2026-11-05 14:01 | A1 | `Copy-Item .specify\memory\constitution.md ..\constitution.backup.md` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：來源與備份 SHA256 皆為 d9c5a6d7…bb84352d | — | 依使用者指示放 repo 外（手冊原寫 `$env:TEMP`）；另把未 commit 的本檔存一份到 scratchpad 作保護 |
+| 2026-11-05 14:02 | A1 | `"y" \| specify init --here --integration claude --script ps --ignore-agent-tools` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | FAIL（exit 1）：`Error: invalid input`，未寫入任何檔案 | — | PowerShell 5.1 管線送出的 y 未被 CLI 接受；未改用 `--force` |
+| 2026-11-05 14:02 | A1 | `cmd /c "echo y\| specify init --here --integration claude --script ps --ignore-agent-tools"` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：`Project ready.`；`Constitution setup (existing file preserved)` | — | 同一命令，只改用 cmd 管線回答 y |
+| 2026-11-05 14:02 | A1 | `specify integration install codex --script ps`；`specify integration list` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：Installed integrations: claude, codex；Default: claude | — | 提示 12 個共用檔已存在、未更新（屬正常，未用 --force） |
+| 2026-11-05 14:03 | A1 | `git status`、`git diff --stat`、constitution hash 比對 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：追蹤檔案僅本檔有異動（A0 既有未 commit 修改）；constitution hash 不變；common/、specs/、diagrams/、README 無變更，不需還原 | — | 新增 37 個未追蹤檔：`.agents/skills`、`.claude/skills` 各 9 個 skill，與 `.specify` 下 scripts、templates、workflows、integrations 等；尚無 `.specify/feature.json` |
+| 2026-11-05 14:04 | A1 | 寫入 `docs/evidence/toolchain.txt`（specify version 與 integration list 實際輸出） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS | — | A1 完成；未 commit |
+| 2026-11-05 14:02 | A2 | `java -jar ..\plantuml.jar "./diagrams/*.puml"`（PlantUML 1.2026.9 / 18d0aae；Temurin 25.0.5；jar 回報 GraphViz 2.44.1） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | exit 0，無錯誤輸出；產生 component.png 2194×1493、class.png 1839×1752、sequence.png 1652×4096 | — | hash 記於 `diagram-render-log.md`；三份 .puml hash 與基線相同 |
+| 2026-11-05 14:03 | A2 | 人工看圖（含 sequence 分段放大） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | **FAIL**：sequence.png 被 `PLANTUML_LIMIT_SIZE: 4096` 裁切，停在第 38 則訊息，缺少第 39～81 則與圖例；component、class 完整且無錯誤圖，僅輕微線條壓字 | — | exit 0 不代表圖完整；Diagram First 門檻未通過 |
+| 2026-11-05 14:03 | A2 | 診斷（僅在 scratchpad）：`java -DPLANTUML_LIMIT_SIZE=16384 -jar plantuml.jar sequence.puml` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | exit 0；1652×8360，尾段可見第 81 則與圖例；未放入 repo | — | 只驗證裁切原因；`diagrams/sequence.png` 仍是 4096 版本，等使用者決定 |
+| 2026-11-05 14:05 | A2 | 更新 `diagram-render-log.md`，並更新本檔狀態與問題紀錄 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；A2 狀態維持 FAIL | — | 依指示停止，未進入 A3／B；未 commit、未 push |
+| 2026-11-05 14:19 | A2 | `java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/*.puml"` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | exit 0，無錯誤輸出；component.png 2194×1493、class.png 1839×1752（兩者 hash 與前次相同）、sequence.png 1652×8360（hash 51094230…） | — | 使用者決定採方案 1；未修改 .puml，三份 hash 不變 |
+| 2026-11-05 14:20 | A2 | 代理逐段檢視 `sequence.png` 全圖（8 段原尺寸裁切） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（代理檢視）：第 1～81 則連續可見、底部參與者與圖例完整；100% 尺寸可讀；僅少數標籤貼近或跨過生命線 | — | 尚待使用者人工看圖，A2 未標 PASS |
+| 2026-11-05 14:20 | A2 | 更新 `diagram-render-log.md`（新 hash、看圖結果）；A2 操作說明補上 `-DPLANTUML_LIMIT_SIZE=16384` 與原因 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；A2 狀態 IN_PROGRESS | — | 等待使用者回覆「已人工看圖」；尚未 commit |
+| 2026-11-05 14:20 | A2 | 更正日誌：14:03 列「人工看圖」實為 Claude 代理看圖；14:20 兩列時間原誤寫為 UTC 06:20，已改為 +08:00 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅更正紀錄） | — | 人工看圖尚未發生，等使用者確認 |
+| 2026-11-05 14:23 | A2 | A2 收尾紀錄（使用者因電腦快沒電要求先收尾） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | A2 PNG 產生 PASS；看圖：Claude Code 已逐段檢視、claude.ai 已輔助檢視 component/class 無截斷可讀；使用者人工看圖：待補 | — | claude.ai 輔助檢視由使用者告知，本代理未親見；建立 CLAUDE.md；分兩個 commit，不 push |

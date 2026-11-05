@@ -1,8 +1,92 @@
+# 2026-11-05 PlantUML CLI 重新產圖紀錄（A2，目前有效版本）
+
+**狀態：IN_PROGRESS。** 三張 PNG 已完整產生，代理檢視完成；**人工看圖：待使用者確認**，確認前 Diagram First 門檻不算通過。
+
+| 項目 | 實際內容 |
+| --- | --- |
+| 時間 | 2026-11-05 14:19:08～14:19:10 +08:00 |
+| 工作目錄 | repo root（分支 `feature/claude-p0`） |
+| 命令 | `java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/*.puml"` |
+| Exit code | 0；無錯誤輸出 |
+| 工具版本 | PlantUML 1.2026.9 / 18d0aae；OpenJDK Temurin 25.0.5+8 LTS；jar 回報 GraphViz dot 2.44.1 |
+| 為何加參數 | sequence 圖實際高度 8360px，超過預設上限 4096px；預設值下 exit 0 但圖會被截斷。未修改任何 `.puml` |
+
+## SHA-256
+
+```text
+c6ead6b722e30d1397941dbef2e7c284da382804e2d201f66308b4b397944114  diagrams/class.puml
+893d7d5ac51b13c2b2ee02d1ceb10b9fdd4ffcb5b5d4233f399e9b57fadcca92  diagrams/component.puml
+026603e2f346438e322585e976c7937d098e3fca1f327ddce51ba142c22b6322  diagrams/sequence.puml
+ad9b88f19702ae7101d9c3b93e4d003b692408bcce956a7226244064f5593cf4  diagrams/class.png
+52791e441bdd0bc5cf2e87a3e945dbfef22581af43c034350973c9492dfaa098  diagrams/component.png
+51094230d0e93081f9ae852b4282fdc81ded0f0783391e20f0bef55d50fe63cf  diagrams/sequence.png
+```
+
+`.puml` 的 hash 與 2026-11-04 紀錄相同。`class.png`、`component.png` 的 hash 與前次相同，內容未變；`sequence.png` 與先前 scratchpad 診斷版相同。
+
+## 代理看圖結果（Claude 代理檢視，不等於人工看圖）
+
+| 圖 | 尺寸 | 錯誤圖 | 裁切 | 文字重疊／可讀性 |
+| --- | --- | --- | --- | --- |
+| `component.png` | 2194×1493 | 無 | 無 | 輕微：package 邊框與連線穿過部分標籤，仍可讀 |
+| `class.png` | 1839×1752 | 無 | 無 | 輕微：虛線穿過多重性 `1`，仍可讀 |
+| `sequence.png` | 1652×8360 | 無 | 無；第 1～81 則連續可見，底部參與者與圖例完整 | 100% 尺寸可讀。訊息換行窄，第 25、39、42 則等少數標籤貼近或跨過生命線，alt 條件文字也跨過生命線，未遮蔽文字。圖很長，需捲動或縮放，整張縮到一頁時文字會過小 |
+
+---
+
+# 2026-11-05 第一次渲染紀錄（A2，已被上方取代，保留失敗紀錄）
+
+**結果：FAIL，Diagram First PNG 門檻未通過。** 命令 exit 0，但 `sequence.png` 被裁切，缺少大部分流程。
+
+| 項目 | 實際內容 |
+| --- | --- |
+| 時間 | 2026-11-05 14:02:51～14:02:54 +08:00 |
+| 工作目錄 | repo root（分支 `feature/claude-p0`） |
+| 命令 | `java -jar ..\plantuml.jar "./diagrams/*.puml"` |
+| Exit code | 0；無錯誤輸出 |
+| PlantUML | 1.2026.9 / 18d0aae（GPL source distribution） |
+| Java | OpenJDK Temurin 25.0.5+8 LTS |
+| GraphViz | jar 回報 dot 2.44.1（系統另裝 Graphviz 16.1.0） |
+| 大小上限 | `PLANTUML_LIMIT_SIZE: 4096`（預設值） |
+
+## SHA-256
+
+```text
+c6ead6b722e30d1397941dbef2e7c284da382804e2d201f66308b4b397944114  diagrams/class.puml
+893d7d5ac51b13c2b2ee02d1ceb10b9fdd4ffcb5b5d4233f399e9b57fadcca92  diagrams/component.puml
+026603e2f346438e322585e976c7937d098e3fca1f327ddce51ba142c22b6322  diagrams/sequence.puml
+ad9b88f19702ae7101d9c3b93e4d003b692408bcce956a7226244064f5593cf4  diagrams/class.png
+52791e441bdd0bc5cf2e87a3e945dbfef22581af43c034350973c9492dfaa098  diagrams/component.png
+dc78842581c172a6fad40c86506a07ccdda4b9582a476c922bcb0d235662ca5c  diagrams/sequence.png
+```
+
+三份 `.puml` 的 hash 與下方 2026-11-04 紀錄相同，本次未修改原始圖。
+
+## 看圖結果（Claude 代理檢視，尚待組員人工確認）
+
+| 圖 | 尺寸 | 錯誤圖 | 裁切 | 文字重疊 | 判定 |
+| --- | --- | --- | --- | --- | --- |
+| `component.png` | 2194×1493 | 無 | 無；標題、圖例完整 | 輕微：package 邊框與連線穿過 `activity row lock + atomic answers`、`read-only REPEATABLE READ` 標籤，仍可讀；伺服器區右下方連線密集 | 可用 |
+| `class.png` | 1839×1752 | 無 | 無；標題、圖例完整 | 輕微：ExportArtifact 註解虛線穿過 Question 下方的多重性 `1`，部分 `1` 與連線、菱形相貼，仍可讀 | 可用 |
+| `sequence.png` | 1652×4096 | 無 | **有：高度達 4096 上限，底部截斷於第 38 則訊息** | 訊息換行很窄，少數文字跨過生命線，仍可讀 | **不合格** |
+
+`sequence.png` 缺少的內容：第 38 則之後的訊息（有效首次提交與原子寫入）、Concurrent teacher end、Scoped polling and response-loss recovery、Export only after ENDED、底部參與者與圖例。這些正是 submit／end 鎖定與匯出的核心藍圖，因此不能作為 plan 依據。
+
+## 原因診斷（只在 repo 外執行，不是交付物）
+
+把 `sequence.puml` 複製到 scratchpad 後執行 `java -DPLANTUML_LIMIT_SIZE=16384 -jar plantuml.jar sequence.puml`：exit 0，輸出 1652×8360，SHA-256 `51094230d0e93081f9ae852b4282fdc81ded0f0783391e20f0bef55d50fe63cf`。尾段可見第 81 則與圖例，證實裁切來自大小上限，不是語法錯誤。此次只看了尾段，未做全圖審查；`diagrams/sequence.png` 仍是上表的 4096 版本。
+
+## 當時的下一步
+
+使用者決定採提高大小上限方案，不修改 `.puml`，結果見本檔最上方。
+
+---
+
 > 歷史紀錄：下列為原包 2026-11-04 的工具與權限狀況，不是本次安裝授權判定。本次環境檢查見 [STATUS](docs/STATUS.md) 與 [VALIDATION](VALIDATION.md)。未產生任何 PNG。
 
 # QuizFlow diagram generation and rendering record
 
-- Status: **DRAFT SOURCES READY; PLANTUML CLI PNG GATE BLOCKED**.
+- Status（2026-11-04 當時）: **DRAFT SOURCES READY; PLANTUML CLI PNG GATE BLOCKED**. 目前狀態見本檔最上方 2026-11-05 紀錄。
 - Source files created: 2026-11-04, approximately 09:07 UTC, during specify-stage blueprint preparation and before provisional plan drafting.
 - Last environment check: 2026-11-04T09:07:28Z.
 - Baseline: CURRENT-FRD v1.3 sections 1–16; course assignment appendix, “SpecKit 組的 Diagram First Development 文本範本”.
