@@ -249,6 +249,7 @@ git push -u origin work/claude-p0
 | 2026-11-06 | P0 xlsx 匯入未在 sequence.puml 呈現，T072 前需與組長決定是否補圖 | H | 使用者決定先不補；未改 `.puml` | 待組長決定 |
 | 2026-11-06 | `common/SHARED-LIMITS.md` 核定代表：SpecKit 組由使用者擔任；OpenSpec 組代表待組長協調指派。G1／G2 由使用者與組長在 T010 共同審查 | B／QF-S10 | 核定紀錄表待兩組代表到位後才填，`common/` 未改。G1／G2 由使用者以 SpecKit 組代表身分先行核准，組長於 PR review 複核 | 待組長協調與複核 |
 | 2026-11-06 | 使用者說明 claude.ai 已把「自行決策規則」整段寫入 `CLAUDE.md`，但本機檔案只有原本兩行（166 bytes，僅多一個換行）；專案、使用者層設定與 git 歷史都搜尋不到「自行決策」 | 全程 | 2026-11-06 01:23 重讀時檔案已含完整規則（2277 bytes），已依規則運作並 commit | 已處理 |
+| 2026-11-06 | `tools/validate_documents.py` 的 Markdown 連結檢查會掃到 git 忽略的 `frontend/node_modules`，安裝前端套件後必定 FAIL | C 起 | 工具未改；本代理對不含忽略檔的乾淨副本執行驗證。建議修改工具排除 `node_modules`、`.venv` | 待使用者決定 |
 | 2026-11-06 | 學生畫面顯示題目文字：003 第 2 題 P0 只顯示題號，但官方兩範本的題目文字都在 C 欄合併格，解析比原先預期簡單 | P1 候選 | 不列入本輪；若採用，影響使用者可見行為，須先與 OpenSpec 組協調 | P1 候選改進，待協調 |
 
 ## 7. 操作日誌（依時間追加，不刪除舊紀錄）
@@ -344,6 +345,8 @@ git push -u origin work/claude-p0
 | 2026-11-06 01:27 | C／T008 | docs/shared-limits-proposal.md 新增邊界測試設計與核定狀態；勾選 T008 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；QF-S10 維持 pending | 見 git log | 未複製 SHARED-LIMITS 數值；兩組核定未取得，屬 EX-001。T003、T008 只動文件，併一個 commit，見下一列說明 |
 | 2026-11-06 01:28 | C／T006 | 以 build_variants.py 由官方範本產生 8 個變體（移位 2、合併、多表、公式、惡意文字、無題號、毀損）與 manifest.json（來源、SHA256、人工 oracle）；核對 oracle 與檔案實際內容 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：9 個可開啟檔案的答案位置與合併範圍都符合 oracle，毀損檔被拒（BadZipFile）；官方兩範本未改 | 見 git log | ZIP bomb 與超限檔在測試時動態產生，不進 repo。T003、T008 只動文件，已併入同一 commit（0c08f48），與「每任務一個 commit」略有出入 |
 | 2026-11-06 01:28 | B／T010 | 依使用者決定記錄 G1／G2 先行核准：更新 checklist 結論、T010、plan／spec 狀態列、constitution G1～G3 事實、第 3 節 B 狀態 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；checklist 勾選未代填；shared-limits 那一項不成立，屬 EX-001 | 見 git log | 作者不能代簽 reviewer，所以只記錄使用者的核准，勾選由使用者或組長複核時填寫 |
+| 2026-11-06 01:31 | C／T004 | 先寫失敗測試（pytest exit 2、vitest exit 1，模組不存在），再建 backend（config、errors、security、router、main、uv.lock）與 frontend（client.ts、Vite、package-lock.json）；更新 AGENTS 第 12 條、README、STATUS、plan、quickstart 的事實 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：pytest 14 passed；vitest 4 passed；npm run build 成功；實際啟動 uvicorn：/api/health 200 且 no-store，無 Origin 的 POST 回 403，缺設定拒絕啟動 | 見 git log | CSRF 用 Origin 白名單加自訂標頭 X-QuizFlow-CSRF，搭配 SameSite 嚴格 cookie（本線技術選擇）。httpx 的 starlette 棄用警告未處理，不影響結果。套件都裝在專案內，未裝全域工具 |
+| 2026-11-06 01:31 | C／T004 | 驗證工具 validate_documents.py 掃描所有 *.md，包含 git 忽略的 frontend/node_modules，出現 FAIL「live local Markdown links resolve」（55/56，exit 1） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | FAIL 保留；改對不含忽略檔的乾淨副本執行驗證工具 | — | 工具邏輯依 CLAUDE.md 不自行修改，已記入第 6 節待使用者決定 |
 
 ## 8. 開 PR 前檢查清單
 
@@ -355,6 +358,7 @@ git push -u origin work/claude-p0
 - [ ] PR 說明 `--initial` 案例：回歸案例 `current initial snapshot` 在本分支必定 FAIL，因 `.specify` 已初始化；未修改測試。
 - [ ] PR 說明 `PYTHONUTF8`：Windows 執行回歸測試前須設 `$env:PYTHONUTF8=1`，否則 cp950 下為 38/46 且結果不可靠；設定後 45/46。
 - [ ] PR 告知組長 `component.png` 的 `teacher session` 標籤壓到 package 標題；屬排版問題，未改上游 `.puml`。
+- [ ] PR 說明：在已安裝前端套件的工作目錄直接跑 `tools/validate_documents.py` 會因 `node_modules` 內的連結 FAIL（第 6 節）。
 - [ ] 請組長決定 T071～T075 依賴 T077 的問題（`specs/feature-map.json` 未改；H 階段前）。
 - [ ] 依第 9 節例外 EX-001：合併 main 前完成兩組同步與核定，PR 列出與 OpenSpec 的差異（第 5 節）。
 - [ ] 請組長複核 G1／G2：使用者已以 SpecKit 組代表身分先行核准，並複核 `specs/_shared/checklists/requirements.md`。

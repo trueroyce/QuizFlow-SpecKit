@@ -4,7 +4,7 @@
 
 教師匯入 Guided Notes，學生分組搶答，結束後將最快有效答案回填完成版。
 
-**目前是規格與交接稿，不是可啟動產品。** 47 條 FR、77 項任務（原75項＋T076/T077）及 10 個 DEC 都保留；產品測試全為 NOT_RUN。三張 PlantUML 原始圖已有，PNG 已用 CLI 產生並完成人工看圖（commit 9c80230、80fb068；操作日誌 2026-11-05 23:56、23:59），各 plan 仍為 provisional。
+**目前是規格與基礎骨架，還不是可用的產品（基礎任務進行中，操作日誌 2026-11-06）。** 47 條 FR、77 項任務（原75項＋T076/T077）及 10 個 DEC 都保留；產品測試全為 NOT_RUN。三張 PlantUML 原始圖已有，PNG 已用 CLI 產生並完成人工看圖（commit 9c80230、80fb068；操作日誌 2026-11-05 23:56、23:59），各 plan 仍為 provisional。
 
 ## 新手只走這三步
 
@@ -42,7 +42,7 @@ diagrams/                         component / class / sequence .puml
 
 圖表先行順序：constitution → specify 與根目錄三圖 → PlantUML CLI 產同目錄 PNG 並看圖 → plan → tasks／analyze → 獲准 implement → 圖碼一致性檢查。PNG 產生與看圖紀錄見 [渲染紀錄](diagram-render-log.md)（commit 9c80230、80fb068）。
 
-程式預定放 backend/ 與 frontend/，與 specs/ 平行；不是所有專案都必須叫 src/。目前不建立假程式目錄。
+程式預定放 backend/ 與 frontend/，與 specs/ 平行；不是所有專案都必須叫 src/。backend/ 與 frontend/ 目前只有基礎骨架（T004 起），未列於任務的功能尚不存在。
 
 ## 要查細節時
 

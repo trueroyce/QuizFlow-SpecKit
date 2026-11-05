@@ -54,7 +54,7 @@
 | Immutable originals | backend/app/storage/workbooks.py | xlsx hash-addressed原檔、安全路徑、atomic rename |
 | SheetsAdapter | backend/app/services/sheets_import.py + workbook storage boundary | native完整snapshot／completed copy、worksheet identity、最小文字寫入、全tabs驗證及UNKNOWN reconcile；本輪延後，不實作 |
 
-`../../docs/diagram-code-review.md`是實作後逐項對照表。檔案目前是預定位置，不代表已存在。
+`../../docs/diagram-code-review.md`是實作後逐項對照表。除已完成的基礎任務外，這些都是預定位置，不代表已存在。
 
 ## Phase 0：研究與風險先行
 

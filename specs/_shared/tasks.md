@@ -10,7 +10,7 @@
 
 - [x] T003 [FOUNDATION] 依正式環境初始化Spec Kit並記specify version/integration；盤點並提案Python/JS/DB版本，尚不產出應用程式；不得覆寫本包未備份文件。 依賴：T001。
 
-- [ ] T004 [FOUNDATION] G2核准後建立backend/app/main.py、api/router.py、frontend/src/api/client.ts、backend/app/config.py、共用錯誤/CSRF/Origin規則，依 specs/_shared/contracts/api-contract.md；產依賴lockfiles/backend/pyproject.toml/frontend/package.json。 依賴：T010。
+- [x] T004 [FOUNDATION] G2核准後建立backend/app/main.py、api/router.py、frontend/src/api/client.ts、backend/app/config.py、共用錯誤/CSRF/Origin規則，依 specs/_shared/contracts/api-contract.md；產依賴lockfiles/backend/pyproject.toml/frontend/package.json。 依賴：T010。
 
 - [ ] T005 [FOUNDATION] 建立backend/app/models.py及backend/migrations/，含跨活動複合FK與提交unique，先寫backend/tests/integration/test_constraints.py。 依賴：T004。
 
