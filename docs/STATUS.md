@@ -3,8 +3,9 @@
 - 已準備：共同基線與Sheets可行性計畫、第一版 Prompt、完整框架規格／設計／任務、FR 追溯與驗收計畫。
 - 應用程式：NOT_IMPLEMENTED。本 Repo 目前不是可啟動系統。
 - 產品／工作簿／權限／競態／人工驗收：NOT_RUN。狀態表是待執行模板。
-- OpenSpec／Spec Kit 官方 CLI：BLOCKED，本次執行環境 PATH 未找到 `openspec`／`specify`。這只說明本環境，不代表他人不能安裝或執行。
-- Spec Kit 圖：三份 `.puml` 已有；本次 PATH 未找到 PlantUML CLI，PNG 與人工看圖未完成，plan 保持 provisional。
+- Spec Kit 官方 CLI：已安裝並初始化（specify 1.3.0；integration：claude、codex；commit 62494e1；操作日誌 2026-11-05 14:01～14:04）。
+- OpenSpec 官方 CLI：本分支未核對；原紀錄為當時執行環境 PATH 未找到 `openspec`，不代表他人不能安裝或執行。
+- Spec Kit 圖：三份 `.puml` 已有；PNG 已用 PlantUML CLI 依 `827f7bd` 圖源重新產生，人工看圖完成（commit 9c80230、80fb068；操作日誌 2026-11-05 23:56、23:59），plan 保持 provisional。
 - 圖碼一致性：NOT_RUN，目前無產品程式。
 - 課程規範與期限問題：EXT-01／02／03 仍 OPEN。
 - 共同限制：PROPOSED，待兩組核定。
@@ -23,8 +24,8 @@
 
 ## 四 feature 重整
 
-QF-FEATURES-v2：001 活動加入、002 學習單、003 即時搶答、004 結算報表；47 FR／75 T／10 DEC 未減少。共享設計與契約只維護一份。`.specify/scripts/`、`.specify/templates/` 尚未初始化；不要把資料夾重整稱為官方 CLI 成功。PNG、產品測試與外部未決項狀態不因搬檔而改變。
+QF-FEATURES-v2：001 活動加入、002 學習單、003 即時搶答、004 結算報表；47 FR／75 T／10 DEC 未減少。共享設計與契約只維護一份。該次重整時 `.specify/scripts/`、`.specify/templates/` 尚未初始化，之後才由官方 CLI 初始化（commit 62494e1；操作日誌 2026-11-05 14:02）；不要把資料夾重整稱為官方 CLI 成功。PNG、產品測試與外部未決項狀態不因搬檔而改變。
 
 ## Sheets可行性前移修訂
 
-SHEETS-FEASIBILITY-r1：共享新增T076/T077，總77任務，主ledger90案例；原47FR、DEC-001～010、P0/P1與原75任務標籤保留。T076文件／唯讀盤點未宣稱完成，T077真Sheets spike與GS-F01～08全NOT_RUN，T065/066/071補依賴與真E2E門檻。原生三ID／frozen snapshot／動態mapping／文字與故障安全只完成文件契約。三份.puml同步改稿，沒有CLI渲染或PNG人工看圖，plan仍PROVISIONAL；未建立OAuth／服務帳號／token保存／持續存取，未改真實Sheets或產品程式。
+SHEETS-FEASIBILITY-r1：共享新增T076/T077，總77任務，主ledger90案例；原47FR、DEC-001～010、P0/P1與原75任務標籤保留。T076文件／唯讀盤點未宣稱完成，T077真Sheets spike與GS-F01～08全NOT_RUN，T065/066/071補依賴與真E2E門檻。原生三ID／frozen snapshot／動態mapping／文字與故障安全只完成文件契約。三份.puml同步改稿，該修訂當時沒有CLI渲染或PNG人工看圖，之後已完成（commit 9c80230、80fb068；操作日誌 2026-11-05 23:56、23:59），plan仍PROVISIONAL；未建立OAuth／服務帳號／token保存／持續存取，未改真實Sheets或產品程式。
