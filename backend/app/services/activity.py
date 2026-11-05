@@ -79,3 +79,15 @@ def join_options(db: Session, code: str) -> dict[str, Any]:
         "state": activity.state,
         "groups": [{"id": str(g.id), "name": g.display_name} for g in groups_of(db, activity.id)],
     }
+
+
+def end_activity(db: Session, activity: Activity) -> Activity:
+    """`activity` must already be locked, the same lock submissions take, so the order is unique."""
+    if activity.state == "WAITING":
+        raise ApiError(409, "NOT_STARTED", "活動尚未開始，不能結束。")
+    if activity.state == "ACTIVE":
+        activity.event_seq += 1
+        activity.ended_event_seq = activity.event_seq
+        activity.state = "ENDED"
+        db.commit()
+    return activity

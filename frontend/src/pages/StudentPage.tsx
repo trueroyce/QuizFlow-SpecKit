@@ -1,5 +1,6 @@
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ApiRequestError, request } from "../api/client";
+import { AnswerForm, OwnSubmission, StudentQuestion } from "../components/AnswerForm";
 import { usePolling } from "../state/sync";
 
 interface MemberSession {
@@ -16,6 +17,9 @@ interface JoinOptions {
 export interface MemberSnapshot {
   state: "WAITING" | "ACTIVE" | "ENDED";
   ownGroup: { id: string; name: string };
+  mappingVersionId?: string;
+  questions?: StudentQuestion[];
+  ownSubmissions?: OwnSubmission[];
 }
 
 export function StudentPage() {
@@ -117,16 +121,55 @@ function JoinForm({ onJoined }: { onJoined: () => void }) {
 
 function StudentRoom({ session, onExpired }: { session: MemberSession; onExpired: () => void }) {
   const sync = usePolling<MemberSnapshot>(`/api/activities/${session.activityId}/self`);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const sentRequestIds = useRef(new Set<string>());
 
   useEffect(() => {
     if (sync.error?.status === 401) onExpired();
   }, [sync.error, onExpired]);
 
+  const snapshot = sync.data;
+  const submissions = new Map((snapshot?.ownSubmissions ?? []).map((s) => [s.questionId, s]));
+  const question = snapshot?.questions?.find((q) => q.id === selected) ?? null;
+
   return (
     <main className="student">
       <header className="group-banner">{session.groupName}</header>
       {!sync.connected && <p role="status" className="warning">連線中斷，狀態未知，正在重新連線…</p>}
-      {sync.data?.state === "WAITING" && <p className="waiting">等待教師開始活動…</p>}
+      {snapshot?.state === "WAITING" && <p className="waiting">等待教師開始活動…</p>}
+      {snapshot?.state === "ACTIVE" && (
+        <>
+          <nav aria-label="題目清單" className="question-list">
+            {snapshot.questions?.map((item) => {
+              const done = submissions.has(item.id);
+              const name = `第 ${item.displayNumber} 題${item.sheetName ? `（${item.sheetName}）` : ""}${done ? "（已提交）" : ""}`;
+              const classes = [done ? "submitted" : "", item.id === selected ? "current" : ""].join(" ").trim();
+              return (
+                <button key={item.id} type="button" className={classes} onClick={() => setSelected(item.id)}>
+                  {name}
+                </button>
+              );
+            })}
+          </nav>
+          {question ? (
+            <AnswerForm
+              key={question.id}
+              activityId={session.activityId}
+              mappingVersionId={snapshot.mappingVersionId!}
+              question={question}
+              submission={submissions.get(question.id) ?? null}
+              draft={drafts[question.id] ?? ""}
+              sentRequestIds={sentRequestIds.current}
+              onDraftChange={(text) => setDrafts((rows) => ({ ...rows, [question.id]: text }))}
+              onSent={sync.refresh}
+            />
+          ) : (
+            <p className="waiting">請選擇一題作答，答案對照教師發的學習單。</p>
+          )}
+        </>
+      )}
+      {snapshot?.state === "ENDED" && <p className="waiting">活動已結束</p>}
     </main>
   );
 }

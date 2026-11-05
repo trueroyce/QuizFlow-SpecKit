@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { ApiRequestError, request } from "../api/client";
 import { MappingPreview } from "../components/MappingPreview";
+import { Monitor, TeacherSnapshot } from "../components/Monitor";
 
 interface ActivitySummary {
   id: string;
@@ -131,6 +132,9 @@ function ActivityPanel({ activityId }: { activityId: string }) {
   const [started, setStarted] = useState(false);
 
   useEffect(() => {
+    request<TeacherSnapshot>(`/api/teacher/activities/${activityId}/snapshot`)
+      .then((snapshot) => setStarted(snapshot.state !== "WAITING"))
+      .catch(() => undefined);
     request<JoinInfo>(`/api/teacher/activities/${activityId}/join-info`)
       .then(setInfo)
       .catch((caught: ApiRequestError) => setError(caught.message));
@@ -155,7 +159,11 @@ function ActivityPanel({ activityId }: { activityId: string }) {
           </>
         )}
       </section>
-      {!started && <MappingPreview activityId={activityId} onStarted={() => setStarted(true)} />}
+      {started ? (
+        <Monitor activityId={activityId} onResults={() => null} />
+      ) : (
+        <MappingPreview activityId={activityId} onStarted={() => setStarted(true)} />
+      )}
     </>
   );
 }

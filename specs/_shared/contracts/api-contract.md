@@ -46,7 +46,7 @@ POST /api/member/session先在交易外驗證password hash；通過後鎖與end�
 ## 三種response projection
 
 1. TeacherSnapshot：activity/state, question display IDs, group display IDs,全部有效提交raw text、accepted_event_seq、per-question rank、counts。只有owning teacher。
-2. MemberSnapshot：WAITING只含activity/state、ownGroup id/name，**不回傳題目、required parts或mappingVersionId**（clarify 003第5題，本線立場待核定）。ACTIVE另含mappingVersionId、questions/required parts（題號，同號跨工作表時加工作表名稱）、ownSubmissions[qid,answers,status,receiptId,requestId]。**不得包含rank（即使本組）、他組submitCount、他組memberCount、全域event_seq、全域updatedAt或由他組內容造成的ETag。** 跨組事件不應改變同phase下此回應的業務payload。
+2. MemberSnapshot（`GET /api/activities/{id}/self`）：WAITING只含activity/state、ownGroup id/name，**不回傳題目、required parts或mappingVersionId**（clarify 003第5題，本線立場待核定）。ACTIVE另含mappingVersionId、questions/required parts（題號，同號跨工作表時加工作表名稱）、ownSubmissions[qid,answers,status,receiptId,requestId]。**不得包含rank（即使本組）、他組submitCount、他組memberCount、全域event_seq、全域updatedAt或由他組內容造成的ETag。** 跨組事件不應改變同phase下此回應的業務payload。
 3. FinalSnapshot（ENDED）：題號、逐題各組有效答案與rank/winner、未答明示、選用summary。密碼/session/internal source path仍永不公開。
 
 Response在read-only REPEATABLE READ交易的一致snapshot讀session、state及rows，再以該state判權限，不能先回ACTIVE header卻附ENDED公開資料。Teacher、Member session cookie名稱分開且role不可由body選；驗收用完全隔離browser contexts。

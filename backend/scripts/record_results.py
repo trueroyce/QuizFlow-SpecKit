@@ -12,6 +12,7 @@ import argparse
 import csv
 import io
 import json
+import re
 import subprocess
 import xml.etree.ElementTree as ET
 from datetime import datetime
@@ -26,9 +27,10 @@ def collect(junit_files: list[Path]) -> dict[str, list[tuple[str, bool]]]:
     for junit in junit_files:
         for case in ET.parse(junit).getroot().iter("testcase"):
             passed = case.find("failure") is None and case.find("error") is None and case.find("skipped") is None
-            for prop in case.iter("property"):
-                if prop.get("name") == "qf":
-                    results.setdefault(prop.get("value"), []).append((case.get("name"), passed))
+            ids = {prop.get("value") for prop in case.iter("property") if prop.get("name") == "qf"}
+            ids.update(re.findall(r"\[((?:QF|SK|GS)-[A-Z0-9-]+)\]", case.get("name") or ""))
+            for test_id in ids:
+                results.setdefault(test_id, []).append((case.get("name"), passed))
     return results
 
 

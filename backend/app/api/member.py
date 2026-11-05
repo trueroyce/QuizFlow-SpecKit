@@ -5,7 +5,8 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request, Response
-from pydantic import BaseModel, ConfigDict
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import now, require_member, set_session_cookie, source_of
@@ -13,7 +14,7 @@ from app.db import get_db
 from app.errors import ApiError
 from app.models import Group, MemberSession
 from app.services import activity as activity_service
-from app.services import auth, projection
+from app.services import auth, projection, submission
 
 router = APIRouter()
 
@@ -23,6 +24,19 @@ class MemberJoin(BaseModel):
     activityCode: str
     groupId: str
     groupPassword: str
+
+
+class AnswerIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    partId: str
+    text: str
+
+
+class SubmissionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    requestId: str = Field(min_length=1, max_length=128)
+    mappingVersionId: uuid.UUID
+    answers: list[AnswerIn]
 
 
 @router.get("/join-options")
@@ -71,3 +85,28 @@ def self_snapshot(activity_id: uuid.UUID, request: Request, db: Session = Depend
     if member.activity_id != activity_id:
         raise ApiError(404, "RESOURCE_NOT_FOUND", "找不到資源。")
     return projection.member_snapshot(request.app.state.engine, member.activity_id, member.group_id)
+
+
+@router.post("/activities/{activity_id}/questions/{question_id}/submissions")
+def submit_answer(
+    activity_id: uuid.UUID,
+    question_id: uuid.UUID,
+    body: SubmissionIn,
+    request: Request,
+    member: MemberSession = Depends(require_member),
+    db: Session = Depends(get_db),
+) -> JSONResponse:
+    member_id = member.id
+    db.rollback()  # the lock below must be the first thing this transaction waits for
+    request.app.state.hooks.get("before_submission_lock", lambda: None)()
+    status, receipt = submission.submit(
+        db,
+        member_id,
+        activity_id,
+        question_id,
+        body.requestId,
+        body.mappingVersionId,
+        [answer.model_dump() for answer in body.answers],
+        now(request),
+    )
+    return JSONResponse(receipt, status_code=status)

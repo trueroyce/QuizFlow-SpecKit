@@ -15,7 +15,7 @@ from app.errors import ApiError
 from app.limits import MAX_WORKBOOK_BYTES
 from app.models import Activity, TeacherSession
 from app.services import activity as activity_service
-from app.services import auth, mapping
+from app.services import auth, mapping, projection
 
 router = APIRouter(prefix="/teacher")
 
@@ -56,6 +56,11 @@ class MappingConfirm(BaseModel):
     model_config = ConfigDict(extra="forbid")
     expectedRevision: int
     acknowledgedWarnings: bool = False
+
+
+class ActivityEnd(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    confirmed: bool
 
 
 class ActivityStart(BaseModel):
@@ -178,3 +183,17 @@ def start_activity(
     started = mapping.start_activity(db, activity, body.mappingVersionId)
     return {"state": started.state}
 
+
+@router.post("/activities/{activity_id}/end")
+def end_activity(
+    activity_id: uuid.UUID, body: ActivityEnd, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+) -> dict[str, str]:
+    if not body.confirmed:
+        raise ApiError(400, "INVALID_REQUEST", "結束活動需要二次確認。")
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    return {"state": activity_service.end_activity(db, activity).state}
+
+
+@router.get("/activities/{activity_id}/snapshot")
+def teacher_snapshot(activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher)) -> dict[str, Any]:
+    return projection.teacher_snapshot(request.app.state.engine, activity_id, teacher.teacher_id)
