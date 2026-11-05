@@ -52,7 +52,9 @@ def install_error_handlers(app: FastAPI) -> None:
         return error_response(request, error)
 
     @app.exception_handler(RequestValidationError)
-    async def handle_validation(request: Request, _: RequestValidationError) -> JSONResponse:
+    async def handle_validation(request: Request, error: RequestValidationError) -> JSONResponse:
+        if any(item["type"] == "extra_forbidden" for item in error.errors()):
+            return error_response(request, ApiError(422, "INVALID_REQUEST", "請求包含不允許的欄位。"))
         return error_response(request, ApiError(400, "INVALID_REQUEST", "請求內容不正確。"))
 
     @app.exception_handler(StarletteHTTPException)

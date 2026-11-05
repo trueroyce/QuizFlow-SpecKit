@@ -1,0 +1,81 @@
+"""Activity lifecycle. Every path that changes the phase locks the same Activity row."""
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.errors import ApiError
+from app.models import Activity, Group
+from app.services import auth
+
+GROUP_COUNT_MIN = 2
+GROUP_COUNT_MAX = 20
+CODE_ATTEMPTS = 5
+
+
+def create_activity(db: Session, owner_id: uuid.UUID, group_count: int, cipher: auth.DisplayCipher) -> Activity:
+    if not GROUP_COUNT_MIN <= group_count <= GROUP_COUNT_MAX:
+        raise ApiError(400, "INVALID_REQUEST", f"組數必須是 {GROUP_COUNT_MIN} 到 {GROUP_COUNT_MAX} 的整數。")
+    secrets_by_group = [auth.random_code(auth.GROUP_PASSWORD_LENGTH) for _ in range(group_count)]
+    verifiers = [auth.hash_password(p) for p in secrets_by_group]
+    for _ in range(CODE_ATTEMPTS):
+        activity = Activity(id=uuid.uuid4(), owner_id=owner_id, activity_code=auth.random_code(auth.ACTIVITY_CODE_LENGTH))
+        db.add(activity)
+        try:
+            db.flush()
+        except IntegrityError:
+            db.rollback()
+            continue
+        for index, (password, verifier) in enumerate(zip(secrets_by_group, verifiers), start=1):
+            db.add(
+                Group(
+                    id=uuid.uuid4(),
+                    activity_id=activity.id,
+                    display_name=f"第 {index} 組",
+                    password_verifier=verifier,
+                    password_display_ciphertext=cipher.encrypt(password),
+                )
+            )
+        db.commit()
+        return activity
+    raise ApiError(503, "TEMPORARILY_UNAVAILABLE", "暫時無法建立活動，請再試一次。", retryable=True)
+
+
+def owned_activity(db: Session, activity_id: uuid.UUID, owner_id: uuid.UUID, *, lock: bool = False) -> Activity:
+    """An activity owned by someone else looks the same as one that does not exist."""
+    statement = select(Activity).where(Activity.id == activity_id, Activity.owner_id == owner_id)
+    if lock:
+        statement = statement.with_for_update()
+    activity = db.execute(statement).scalar_one_or_none()
+    if activity is None:
+        raise ApiError(404, "RESOURCE_NOT_FOUND", "找不到資源。")
+    return activity
+
+
+def groups_of(db: Session, activity_id: uuid.UUID) -> list[Group]:
+    rows = db.execute(select(Group).where(Group.activity_id == activity_id)).scalars().all()
+    return sorted(rows, key=lambda g: int(g.display_name.split()[1]))
+
+
+def join_info(db: Session, activity: Activity, cipher: auth.DisplayCipher) -> dict[str, Any]:
+    return {
+        "activityCode": activity.activity_code,
+        "groups": [
+            {"id": str(g.id), "name": g.display_name, "password": cipher.decrypt(g.password_display_ciphertext)}
+            for g in groups_of(db, activity.id)
+        ],
+    }
+
+
+def join_options(db: Session, code: str) -> dict[str, Any]:
+    activity = db.execute(select(Activity).where(Activity.activity_code == auth.normalize_code(code))).scalar_one_or_none()
+    if activity is None:
+        raise ApiError(401, "JOIN_INVALID", auth.JOIN_INVALID_MESSAGE)
+    return {
+        "state": activity.state,
+        "groups": [{"id": str(g.id), "name": g.display_name} for g in groups_of(db, activity.id)],
+    }

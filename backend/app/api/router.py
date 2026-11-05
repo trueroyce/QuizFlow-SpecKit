@@ -1,7 +1,11 @@
-"""Top-level API router. Feature endpoints are added here by their own tasks."""
+"""Top-level API router."""
 from fastapi import APIRouter
 
+from app.api import member, teacher
+
 api_router = APIRouter(prefix="/api")
+api_router.include_router(teacher.router)
+api_router.include_router(member.router)
 
 
 @api_router.get("/health")

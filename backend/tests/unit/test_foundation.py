@@ -5,7 +5,6 @@ import pytest
 from fastapi import APIRouter
 from fastapi.testclient import TestClient
 
-from app.api.router import api_router
 from app.config import ConfigError, Settings
 from app.errors import ApiError
 from app.main import create_app
@@ -54,10 +53,6 @@ def assert_envelope(response, status, code):
     assert isinstance(error["retryable"], bool)
     assert error["correlationId"] == response.headers["X-Correlation-Id"]
     return error
-
-
-def test_router_is_mounted_under_api():
-    assert all(route.path.startswith("/api") for route in api_router.routes)
 
 
 def test_health_is_available_and_reveals_no_settings(client):

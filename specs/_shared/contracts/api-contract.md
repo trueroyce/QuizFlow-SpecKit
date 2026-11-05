@@ -7,11 +7,14 @@
 | Method / Path | 身分與階段 | Request | Success / side effect |
 |---|---|---|---|
 | POST /api/teacher/session | 管理密碼驗證；限流 | password | 200，HttpOnly teacher cookie；不回secret |
+| GET /api/teacher/session | 教師session | — | 200，供頁面重新整理時確認登入狀態 |
 | DELETE /api/teacher/session | 教師session | CSRF | 204，撤銷自己session |
+| GET /api/teacher/activities | 教師 | — | 200，自己擁有的活動清單 |
 | POST /api/teacher/activities | 教師 | groupCount（2～20的整數，本線立場待核定） | 201，activity＋恰N組；密碼分發資料僅owner；組別名稱「第 N 組」 |
 | GET /api/teacher/activities/{id}/join-info | owning teacher | — | 200，活動碼與各組密碼；無公共cache |
 | GET /api/join-options | 匿名；統一限流 | activityCode | 200，活動基本狀態與組別label/id；不含密碼、成員數或進度 |
 | POST /api/member/session | WAITING/ACTIVE | activityCode,groupId,groupPassword（活動碼與密碼先轉大寫並去前後空白） | 201，member cookie；group由驗證結果固定 |
+| GET /api/member/session | member | — | 200，自己的activityId、groupId、組別名稱；供重新整理恢復原組 |
 | DELETE /api/member/session | member | CSRF | 204，撤銷自己session但不刪group提交 |
 | GET /api/activities/{id}/self | member/owner | — | 200，自己的role-scoped snapshot |
 | POST /api/teacher/activities/{id}/workbooks | owner,WAITING | multipart xlsx | 201 sourceId+candidate map/warnings（含不支援物件清單）；不自動確認；P0遇題組標歧義 |

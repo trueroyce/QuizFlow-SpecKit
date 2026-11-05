@@ -32,6 +32,13 @@ ORIGIN = "http://127.0.0.1:5173"
 TEACHER_PASSWORD = secrets.token_urlsafe(24)
 
 
+def pytest_collection_modifyitems(items):
+    """Expose acceptance IDs in the junit report so results.csv can cite real runs."""
+    for item in items:
+        for marker in item.iter_markers("qf"):
+            item.user_properties.append(("qf", marker.args[0]))
+
+
 def _free_port() -> int:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))

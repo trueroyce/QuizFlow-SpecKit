@@ -7,6 +7,7 @@ dependencies = [
     "alembic",
     "argon2-cffi",
     "cryptography",
+    "defusedxml",
     "fastapi",
     "openpyxl",
     "psycopg[binary]",
@@ -25,6 +26,9 @@ dev = [
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra"
+markers = [
+    "qf(test_id): acceptance case in docs/evidence/results.csv covered by this test",
+]
 
 [tool.uv]
 package = false
