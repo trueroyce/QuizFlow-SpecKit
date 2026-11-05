@@ -6,6 +6,7 @@
 
 - 閱讀README指定順序，檢查47FR與P1同OpenSpec，確認shared limits。
 - 用已安裝Python執行 `python tools/validate_documents.py`：僅文件ID/存在性/狀態檢查，不跑app，不證明PlantUML語法或功能。
+- Windows執行回歸測試 `tools/test_validate_documents.py` 前須先設 `$env:PYTHONUTF8=1`（PowerShell）：測試啟動的子程序不繼承 `-X utf8`，cp950下會讀檔當機，其exit 1也會讓預期拒絕的案例誤判通過（操作日誌 2026-11-06 00:27、00:28）。
 - 開啟diagrams三份來源、閱讀diagram-render-log。缺PlantUML時先處理工具許可與環境，不下載或安裝繞過限制。
 
 ## Spec Kit正式初始化（團隊操作）

@@ -300,3 +300,17 @@ git push -u origin work/claude-p0
 | 2026-11-06 00:28 | A3 | 診斷回歸測試（使用者未指定此命令）：`PYTHONUTF8=1 python -X utf8 tools/test_validate_documents.py` | Claude Opus 5.5（claude-opus-5-5）＋Python 3.11.5 | **FAIL（exit 1）：45/46**，已無 cp950 錯誤。唯一 FAIL：`current initial snapshot`（其中 `p22 scripts templates honestly remain uninitialized`），因本分支已初始化 `.specify`。完整輸出：`docs/evidence/validator-regression-windows-utf8.txt` | 同上 | 未改測試檔；兩個問題已記入第 6 節 |
 | 2026-11-06 00:29 | B | 套用 constitution 建議 diff：優先順序搬到新段落「額外限制」、更新 G1 狀態、移除例外段落過時字句；版本行後加註；檔案最上方加 Sync Impact Report（HTML 註解） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）：原則 I～VII、G0～G5 保留，語意未變；版本維持 0.1.0-draft，核准日期維持尚未核准 | 見 `git log`：docs: constitution structure and status update within draft (B) | 依使用者決定不升版；skill 說明 Sync Impact Report 預期在 commit 前移除，依使用者指示保留，待 PR 時確認。治理條款的兩組共同審查尚未進行，待 PR 由組長審查 |
 | 2026-11-06 00:29 | A3／B | 記錄決定：adapter 規則待 /speckit-plan 寫入 plan；T071～T075 相依與開發順序差異待組長決定；未改 `specs/feature-map.json`；A3 依驗證結果維持 IN_PROGRESS | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 同上 | 文件檢查已 PASS，但 T001 待兩組核准、T076 其餘延後、T008 未做，A3 不能標 PASS。未開始 /speckit-clarify；未 push |
+| 2026-11-06 00:31 | A3 | 使用者決定：`specs/_shared/quickstart.md` 註明 Windows 執行回歸測試前須設 `$env:PYTHONUTF8=1`，不改測試檔；`--initial` 案例不修改，PR 時說明；新增第 8 節「開 PR 前檢查清單」 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 見 `git log`：docs: add windows utf8 note and pre-PR checklist | 回報格式改為只報完成事項、待決定、阻擋事項，細節寫進本檔 |
+
+## 8. 開 PR 前檢查清單
+
+> 之後有新的 PR 注意事項都加進本節。
+
+- [ ] 移除 `.specify/memory/constitution.md` 頂端的 Sync Impact Report（skill 說明其為暫時內容）。
+- [ ] 依規則重算 `SHA256SUMS.txt`，放在最後一步：所有 git 追蹤檔扣除自身、依路徑排序、`hash＋兩個空白＋路徑`、LF 結尾（規定見 `docs/FEATURE-COMPARISON-GUIDE.md` 第 34 行；日誌 2026-11-06 00:06）。
+- [ ] PR 說明 `tools/validate_documents.py` 的修改：第 28、84 行改用 `as_posix()`，修正 Windows 反斜線路徑造成的誤判，未放寬檢查（54/56 → 56/56）。
+- [ ] PR 說明 `--initial` 案例：回歸案例 `current initial snapshot` 在本分支必定 FAIL，因 `.specify` 已初始化；未修改測試。
+- [ ] PR 說明 `PYTHONUTF8`：Windows 執行回歸測試前須設 `$env:PYTHONUTF8=1`，否則 cp950 下為 38/46 且結果不可靠；設定後 45/46。
+- [ ] PR 告知組長 `component.png` 的 `teacher session` 標籤壓到 package 標題；屬排版問題，未改上游 `.puml`。
+- [ ] 請組長決定 T071～T075 依賴 T077 的問題（`specs/feature-map.json` 未改）。
+- [ ] 請組長決定開發順序差異：本線 P0 先做 xlsx，與 `common/CURRENT-FRD.md` §5、`specs/_shared/plan.md` 的 T077 先驗順序不同。
