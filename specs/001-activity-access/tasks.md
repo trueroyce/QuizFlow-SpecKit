@@ -12,13 +12,13 @@
 
 - [x] T014 [P0（含FR內明示P1條件時另測）] 實現 v1.3/FR-M01-03（需求原文見 common/CURRENT-FRD.md，驗收見 common/ACCEPTANCE.md）。位置：`backend/app/services/auth.py; backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx; frontend/src/pages/StudentPage.tsx`。依賴：T011。完成證據：QF-M01-03及必要回歸，結果記`docs/evidence/results.csv`。
 
-- [ ] T015 [P0（含FR內明示P1條件時另測）] 實現 v1.3/FR-M01-04（需求原文見 common/CURRENT-FRD.md，驗收見 common/ACCEPTANCE.md）。位置：`backend/app/services/auth.py; backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx; frontend/src/pages/StudentPage.tsx`。依賴：T011。完成證據：QF-M01-04及必要回歸，結果記`docs/evidence/results.csv`。
+- [x] T015 [P0（含FR內明示P1條件時另測）] 實現 v1.3/FR-M01-04（需求原文見 common/CURRENT-FRD.md，驗收見 common/ACCEPTANCE.md）。位置：`backend/app/services/auth.py; backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx; frontend/src/pages/StudentPage.tsx`。依賴：T011。完成證據：QF-M01-04及必要回歸，結果記`docs/evidence/results.csv`。
 
 - [x] T016 [P0（含FR內明示P1條件時另測）] 實現 v1.3/FR-M01-05（需求原文見 common/CURRENT-FRD.md，驗收見 common/ACCEPTANCE.md）。位置：`backend/app/services/auth.py; backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx; frontend/src/pages/StudentPage.tsx`。依賴：T011。完成證據：QF-M01-05及必要回歸，結果記`docs/evidence/results.csv`。
 
-- [ ] T017 [P0（含FR內明示P1條件時另測）] 實現 v1.3/FR-M01-06（需求原文見 common/CURRENT-FRD.md，驗收見 common/ACCEPTANCE.md）。位置：`backend/app/services/auth.py; backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx; frontend/src/pages/StudentPage.tsx`。依賴：T011。完成證據：QF-M01-06及必要回歸，結果記`docs/evidence/results.csv`。
+- [x] T017 [P0（含FR內明示P1條件時另測）] 實現 v1.3/FR-M01-06（需求原文見 common/CURRENT-FRD.md，驗收見 common/ACCEPTANCE.md）。位置：`backend/app/services/auth.py; backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx; frontend/src/pages/StudentPage.tsx`。依賴：T011。完成證據：QF-M01-06及必要回歸，結果記`docs/evidence/results.csv`。
 
-- [ ] T018 [P0（含FR內明示P1條件時另測）] 實現 v1.3/FR-M01-07（需求原文見 common/CURRENT-FRD.md，驗收見 common/ACCEPTANCE.md）。位置：`backend/app/services/auth.py; backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx; frontend/src/pages/StudentPage.tsx`。依賴：T011。完成證據：QF-M01-07及必要回歸，結果記`docs/evidence/results.csv`。
+- [x] T018 [P0（含FR內明示P1條件時另測）] 實現 v1.3/FR-M01-07（需求原文見 common/CURRENT-FRD.md，驗收見 common/ACCEPTANCE.md）。位置：`backend/app/services/auth.py; backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx; frontend/src/pages/StudentPage.tsx`。依賴：T011。完成證據：QF-M01-07及必要回歸，結果記`docs/evidence/results.csv`。
 
 - [x] T019 [P0（含FR內明示P1條件時另測）] 實現 v1.3/FR-M01-08（需求原文見 common/CURRENT-FRD.md，驗收見 common/ACCEPTANCE.md）。位置：`backend/app/services/auth.py; backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx; frontend/src/pages/StudentPage.tsx`。依賴：T011。完成證據：QF-M01-08及必要回歸，結果記`docs/evidence/results.csv`。
 
