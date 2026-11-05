@@ -1,0 +1,172 @@
+@startuml
+' QuizFlow / specify-stage draft / CURRENT-FRD v1.3 sections 1-16
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam maxMessageSize 75
+autonumber
+title QuizFlow - Atomic submission, ending and export (specify-stage DRAFT)
+actor "Student member" as Member
+participant StudentUI
+participant SubmissionService as Submit
+participant AuthService as Auth
+participant ActivityService as Activity
+actor Teacher
+participant ProjectionService as Projection
+database PostgreSQL as DB
+participant ExportService as Export
+collections "Immutable originals" as Originals
+
+== Join versus end: AuthService serializes new identities (FR-M01-07 / QF-S04) ==
+StudentUI -> Auth : join with activity code + group password
+Auth -> DB : read group binding, password verifier and password version
+DB --> Auth : credential verification inputs
+Auth -> Auth : expensive password hash verification OUTSIDE transaction
+alt password invalid
+  Auth --> StudentUI : join denied; no new identity
+else password verified
+  Auth -> DB : BEGIN; SELECT same activity FOR UPDATE
+  Auth -> DB : recheck WAITING/ACTIVE, group binding and current password version
+  alt ENDED or binding/password version changed
+    Auth -> DB : ROLLBACK; no MemberSession insertion
+    Auth --> StudentUI : join denied; reverify changed credentials if applicable
+  else still WAITING/ACTIVE and verification inputs remain current
+    Auth -> DB : INSERT MemberSession atomically
+    Auth -> DB : COMMIT (no event_seq increment)
+    Auth --> StudentUI : authorized member session
+  end
+end
+note over Auth,DB
+  Join commit first: the existing session may view results after end.
+  End commit first: join cannot create a new identity.
+  Join uses the same activity lock as submission/end.
+end note
+
+== Accepted submission: all checks precede sequence allocation ==
+Member -> StudentUI : Submit complete answer set
+StudentUI -> Submit : session + request_id + activity + question + mapping version + answers
+Submit -> DB : BEGIN; SELECT activity FOR UPDATE
+DB --> Submit : locked activity state / frozen mapping / event_seq
+Submit -> Auth : resolve and validate authoritative member session
+Auth -> DB : read current session validity and activity/group binding
+DB --> Auth : authoritative binding
+Auth --> Submit : verified group, or failure
+alt unauthorized or wrong authoritative activity/group scope
+  Submit -> DB : ROLLBACK (no sequence allocation)
+  Submit --> StudentUI : authorization rejection; no submission information
+else authenticated scope
+  Submit -> Submit : canonical payload hash: questionId + mappingVersionId +
+  Submit -> Submit : partId-sorted exact raw answer text (no trim normalization)
+  Submit -> DB : lookup UNIQUE(activity_id, group_id, request_id)
+  note right of Submit
+    Replay key does not include questionId.
+    Reused ID across questions or mapping versions conflicts.
+  end note
+  DB --> Submit : original submission and payload_hash, or not found
+  alt matching request_id and identical original payload
+    Submit -> DB : ROLLBACK read-only transaction (no new event)
+    Submit --> StudentUI : original safe own acceptance, even if now ENDED
+    note right of Submit
+      Replay reports an existing acceptance, never a new one.
+      Do not return rank, global sequence or cross-group metadata.
+    end note
+  else same request_id but changed payload
+    Submit -> DB : ROLLBACK (no overwrite or sequence allocation)
+    Submit --> StudentUI : 409 REQUEST_ID_CONFLICT
+  else genuinely new request_id
+    Submit -> DB : read question, required parts and group/question submission
+    DB --> Submit : frozen mapping, required parts and existing submission
+    Submit -> Submit : require ACTIVE and matching activity/frozen mapping;
+    Submit -> Submit : exact required part set; trim each answer != empty
+    alt ENDED, WAITING, wrong mapping or incomplete/invalid answers
+      Submit -> DB : ROLLBACK (no sequence allocation)
+      Submit --> StudentUI : specific rejection; no new acceptance or rank
+    else group already submitted this question
+      Submit -> DB : ROLLBACK (no sequence allocation)
+      Submit --> StudentUI : already submitted (no overwrite, no new rank)
+    else valid first submission for group/question
+      Submit -> DB : increment activity.event_seq; return accepted_event_seq
+      Submit -> DB : INSERT submission with request_id, payload_hash;
+      Submit -> DB : enforce UNIQUE(activity, question, group)
+      Submit -> DB : INSERT all SubmissionAnswer rows as one atomic set
+      alt any insert or constraint fails
+        Submit -> DB : ROLLBACK entire transaction, including event_seq increment
+        Submit --> StudentUI : failure; do not claim acceptance
+      else all inserts succeed
+        Submit -> DB : COMMIT
+        Submit --> StudentUI : accepted receipt (own group only)
+        StudentUI -> Projection : fetch member-scoped snapshot
+        Projection -> Auth : verify member and authorized activity/group
+        Projection -> DB : read-only REPEATABLE READ snapshot; enforce state scope
+        DB --> Projection : own group only unless ENDED
+        Projection --> StudentUI : authorized server state / own accepted answers
+        note right of Projection
+          WAITING/ACTIVE: exclude even own rank, accepted_event_seq,
+          global revisions/counts/ETags derived from other groups.
+        end note
+      end
+    end
+  end
+end
+note over Submit,DB
+  Concurrent same-group request waits on the same activity row;
+  after the winner commits, a new request sees the submission and is rejected.
+  Exact authenticated replay returns the original safe receipt only.
+  event_seq is activity-global; rank is per-question accepted_event_seq order.
+  Lock serialization is authoritative, not client time or network-arrival FIFO.
+end note
+
+== Concurrent teacher end: same lock defines the boundary ==
+Teacher -> Activity : confirm end (owning-teacher session)
+Activity -> DB : BEGIN; SELECT same activity FOR UPDATE
+note over Activity,DB
+  This lock competes with submission locks above.
+  If submission commits first: it is included.
+  If end commits first: a genuinely new submission is rejected.
+  Exact authenticated replay may report an earlier acceptance, never insert.
+end note
+Activity -> Auth : validate owning teacher and activity authorization
+Auth -> DB : verify current teacher authorization
+DB --> Auth : authorization result
+Auth --> Activity : valid / invalid
+alt authorized and ACTIVE
+  Activity -> DB : increment event_seq; set ENDED and ended_event_seq
+  Activity -> DB : COMMIT
+  Activity --> Teacher : ended receipt
+else unauthorized or state not ACTIVE
+  Activity -> DB : ROLLBACK; no increment
+  Activity --> Teacher : rejected or already ended
+end
+
+== Scoped polling and response-loss recovery ==
+StudentUI -> Projection : poll / reconnect / uncertain submit response
+Projection -> Auth : verify existing member session
+Projection -> DB : read-only REPEATABLE READ snapshot: phase + scoped group data
+DB --> Projection : own records; final public results only if ENDED
+Projection --> StudentUI : authoritative state, never blind retry on timeout
+Teacher -> Projection : poll with teacher session
+Projection -> Auth : validate owning teacher
+Projection -> DB : read-only REPEATABLE READ snapshot: all answers / per-question ranks
+DB --> Projection : authorized full teacher view
+Projection --> Teacher : scoped snapshot (not a shared broadcast payload)
+
+== Export only after ENDED ==
+Teacher -> Export : request completed workbook copy
+Export -> Auth : validate owning teacher
+Export -> DB : require ENDED; read frozen mapping and submissions
+DB --> Export : minimum accepted_event_seq per question, all winner parts
+Export -> Originals : read original bytes; verify stored hash
+Originals --> Export : unchanged workbook
+Export -> Export : clone workbook; write winner answers as TEXT at
+Export -> Export : mapped sheet + merged anchor; preserve other content/layout
+Export --> Teacher : independent completed workbook (or explicit export error)
+note over Export,Originals
+  No valid submission: leave target unchanged.
+  Preserve source; no upload/overwrite to Google Sheets is assumed.
+  Treat =,+,-,@ prefixes as answer text, not executable formulas.
+  A grouped-question winner supplies every part; never mix groups.
+end note
+legend bottom
+  DRAFT blueprint before plan; no implementation or concurrency tests executed.
+  .xlsx route remains subject to external course acceptance (EXT-01).
+endlegend
+@enduml

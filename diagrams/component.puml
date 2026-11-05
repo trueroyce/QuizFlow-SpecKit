@@ -1,0 +1,75 @@
+@startuml
+' QuizFlow / specify-stage draft / CURRENT-FRD v1.3 sections 1-16
+left to right direction
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+title QuizFlow - Component blueprint (specify-stage DRAFT)
+
+actor Teacher
+actor "Student member" as Student
+component TeacherUI
+component StudentUI
+package "Server-side authorization boundary" {
+  component AuthService
+  component ActivityService
+  component MappingService
+  component SubmissionService
+  component ProjectionService
+  component ExportService
+}
+database "PostgreSQL\ntransaction authority" as DB
+folder "Immutable workbook storage\noriginal bytes + hash" as Originals
+artifact "Completed workbook COPY\nstudent answers stored as text" as Copy
+Teacher --> TeacherUI
+Student --> StudentUI
+TeacherUI --> AuthService : teacher session
+StudentUI --> AuthService : activity code + group password
+TeacherUI --> ActivityService : create / start / confirmed end
+TeacherUI --> MappingService : upload / preview / correct / confirm
+StudentUI --> SubmissionService : complete answer set
+TeacherUI --> ProjectionService : poll teacher-scoped snapshot
+StudentUI --> ProjectionService : poll member-scoped snapshot
+TeacherUI --> ExportService : export after ENDED
+AuthService --> DB : verify identity; lock activity to join\nrecheck phase + current credential version
+ActivityService --> AuthService : require owning teacher
+MappingService --> AuthService : require owning teacher
+SubmissionService --> AuthService : verified member / authoritative group
+ProjectionService --> AuthService : authorize every read
+ExportService --> AuthService : require owning teacher
+ActivityService --> DB : lock activity; freeze map at start\nserialize end with submissions
+MappingService --> Originals : store immutable source
+MappingService --> DB : versioned validated map\nsheet + canonical merged anchor
+SubmissionService --> DB : activity row lock + atomic answers\nunique (activity, question, group)
+ProjectionService --> DB : read-only REPEATABLE READ\nauthorized snapshot
+ExportService --> DB : frozen map + per-question first valid submission
+ExportService --> Originals : read and verify source hash
+ExportService --> Copy : preserve worksheet layout\nwrite mapped winner answers as text
+
+note bottom of ProjectionService
+  Proposed polling, not broadcasts.
+  WAITING/ACTIVE member: own group only;
+  no other-group answers, progress or ranks.
+  Also exclude own rank, accepted_event_seq and global
+  revisions/counts/ETags derived from other groups.
+  Owning teacher: all submissions/ranks.
+  ENDED existing member: public final results.
+  Reconnect reads server state before retry.
+end note
+note bottom of DB
+  event_seq is global per activity.
+  Increment for accepted submission or end only.
+  Rank is derived per question from accepted_event_seq.
+  Invalid/duplicate attempts consume no sequence number.
+  Ordering is database serialization, not network-arrival FIFO.
+end note
+note bottom of Originals
+  .xlsx intermediate route is an engineering draft.
+  Teaching-assistant acceptance remains unresolved (EXT-01).
+  No source overwrite or Google authorization assumed.
+end note
+legend bottom
+  DRAFT only: diagrams precede plan; no implementation or runtime test result.
+  Service boxes are logical responsibilities, not a commitment to microservices.
+endlegend
+@enduml

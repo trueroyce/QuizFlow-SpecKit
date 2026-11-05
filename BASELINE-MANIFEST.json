@@ -1,0 +1,33 @@
+{
+  "baseline": "QF-STARTER-2026-11-05-v1",
+  "requirements_version": "CURRENT-FRD v1.3",
+  "created_at": "2026-11-05 UTC",
+  "status": "DOCUMENT_STARTER_NOT_PRODUCT_ACCEPTANCE",
+  "git_tag_created_by_this_assembly": false,
+  "source_pack": {
+    "file": "quizflow-speckit.zip",
+    "sha256": "65f1818b9fd6a96a0857a5d09a25583b824290a9825a9048341a683edb8bd44b"
+  },
+  "common_files": {
+    "common/ACCEPTANCE.md": "2b461a37dcd8ec4a023fb1fe3b8e3f306c154110f546315c7d735d58cbc37805",
+    "common/BASELINE.md": "34bf10a6869ba4b10e60d86dd67bf041085d155e99b23a90e3d9f01ee3404cc1",
+    "common/CURRENT-FRD.md": "5e7314537c7b29c0cade2e23b89841c268f020009c982dd57bd8cd4b79af1704",
+    "common/DECISIONS.md": "ab0ea4a7442240c1be33475de3174ce0295a5e35958adcee56ec229d4bb2946c",
+    "common/OPEN-GAPS.md": "6093527ede9e4c46039624b9706dec9f92d30e51d4d9850a8fcb1da1f65c6035",
+    "common/SHARED-LIMITS.md": "4ac5759665d82a930a9b756cb3e144958057041500aef8d1529197a146defbdd",
+    "common/SOURCE-INDEX.md": "dbe539da6d967133d5b7c878bcb5a07e589541ca256d2c6d27994b7263d63705"
+  },
+  "counts": {
+    "functional_requirements": 47,
+    "decisions": 10,
+    "common_acceptance_cases": 62
+  },
+  "unverified": [
+    "product behavior",
+    "framework official CLI",
+    "PlantUML PNG and visual review",
+    "TA external acceptance",
+    "deadline timezone and submission entry",
+    "shared limits joint approval"
+  ]
+}

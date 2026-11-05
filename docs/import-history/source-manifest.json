@@ -1,0 +1,263 @@
+{
+  "pack": "QuizFlow GitHub Spec Kit v0.1 first draft",
+  "created_at_utc": "2026-11-04T09:31:33.983513+00:00",
+  "baseline": "CURRENT-FRD v1.3 including sections 15–16; all 47 FR and DEC-001–010 preserved",
+  "status": {
+    "application": "NOT_IMPLEMENTED",
+    "runtime_tests": "NOT_RUN",
+    "github_repo": "NOT_CREATED",
+    "plantuml_sources": "CREATED",
+    "plantuml_cli_png": "BLOCKED_MISSING_RENDERER_NO_INSTALL_AUTHORIZATION",
+    "plan": "PROVISIONAL",
+    "ta_xlsx_acceptance": "PENDING",
+    "shared_limits": "PROPOSED_PENDING_TEAM_APPROVAL"
+  },
+  "sources": [
+    {
+      "title": "CURRENT-FRD v1.3",
+      "url": "https://app.notion.com/p/40ea2834bd4e81968379c0557d6b47c5",
+      "snapshot_at": "2026-11-04T09:03:10Z"
+    },
+    {
+      "title": "現行驗收",
+      "url": "https://app.notion.com/p/40ea2834bd4e81778566e2ec4a4600fb"
+    },
+    {
+      "title": "決策",
+      "url": "https://app.notion.com/p/40ea2834bd4e8199aeb4cba5df81c1f3"
+    },
+    {
+      "title": "使用者提供NCU SE6005 2026期末專題說明PDF",
+      "appendix_page": 5,
+      "sha256": "b7adead684c91ac09b94c805b735d573646b99f1781da9fb184f49694d96a840"
+    },
+    {
+      "title": "Spec Kit official source",
+      "url": "https://github.com/github/spec-kit",
+      "checked_at": "2026-11-04"
+    }
+  ],
+  "counts": {
+    "functional_requirements": 47,
+    "decisions": 10,
+    "subfeatures": 7,
+    "tasks": 75,
+    "planned_test_ledger_rows": 82,
+    "plantuml_sources": 3,
+    "png": 0
+  },
+  "files": [
+    {
+      "path": ".specify/memory/constitution.md",
+      "bytes": 5436,
+      "sha256": "d9c5a6d73f80d4155a7a746bc6c616a6f19d80d89725da6808bf71ecbb84352d"
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 3400,
+      "sha256": "c227c25ae78d28b3294c7956ac23fff742ef1ea3aed98f7cd1a7ff553e1d5e5c"
+    },
+    {
+      "path": "README.md",
+      "bytes": 4150,
+      "sha256": "6d6a088f44c47209d8298e6152f3081c328d9c9e9100195383c1f45eb96e309d"
+    },
+    {
+      "path": "diagram-render-log.md",
+      "bytes": 6352,
+      "sha256": "f3dd3ca6c75a016e2d2d2df3889b6a791cbcd863557aac3b8883a4d42af268f7"
+    },
+    {
+      "path": "diagrams/class.puml",
+      "bytes": 5431,
+      "sha256": "c6ead6b722e30d1397941dbef2e7c284da382804e2d201f66308b4b397944114"
+    },
+    {
+      "path": "diagrams/component.puml",
+      "bytes": 3371,
+      "sha256": "893d7d5ac51b13c2b2ee02d1ceb10b9fdd4ffcb5b5d4233f399e9b57fadcca92"
+    },
+    {
+      "path": "diagrams/sequence.puml",
+      "bytes": 8504,
+      "sha256": "026603e2f346438e322585e976c7937d098e3fca1f327ddce51ba142c22b6322"
+    },
+    {
+      "path": "docs/baseline/ACCEPTANCE.md",
+      "bytes": 12460,
+      "sha256": "8f7c8431b8a4137b28a3cdb8c08e3d48c9b84194f7c0239ee0aff1e6da55f8e4"
+    },
+    {
+      "path": "docs/baseline/CURRENT-FRD.md",
+      "bytes": 23473,
+      "sha256": "9f5716f6a564dddf064132cfec84201d6e873805ab72e6c17186b2b7dbf43060"
+    },
+    {
+      "path": "docs/baseline/DECISIONS.md",
+      "bytes": 7676,
+      "sha256": "197a9dbfa5b5afc2cde1d8b34f272fc86cb4b436d88c4c070dbc93c337399be9"
+    },
+    {
+      "path": "docs/baseline/OPEN-GAPS.md",
+      "bytes": 6938,
+      "sha256": "6f25325b3d5b31e7fd747ea59b5c58183f8e1b16c10dd3d2509664fb4c53347b"
+    },
+    {
+      "path": "docs/baseline/README.md",
+      "bytes": 854,
+      "sha256": "b547574539da69b1e98c08013252f8cad46790c9362389a4147e43290532aa65"
+    },
+    {
+      "path": "docs/diagram-code-review.md",
+      "bytes": 3192,
+      "sha256": "3eb92a4c3625ccb8f773158fdc4a31f040888beddf8dd778b77a8eb3521eac69"
+    },
+    {
+      "path": "docs/evidence/README.md",
+      "bytes": 557,
+      "sha256": "b2cd99521767119de1ad6d8855fcb5a59d1881fb10f5f13c8c8d8a4c0529cf52"
+    },
+    {
+      "path": "docs/evidence/results.csv",
+      "bytes": 10179,
+      "sha256": "24258c6e4605d9afe328dbce4c6f42f458121dcc882ce3f7ef397e3c7c5ea046"
+    },
+    {
+      "path": "docs/failure-migration.md",
+      "bytes": 3412,
+      "sha256": "969fa7746a36173e35fe7ec129a1a73875acb1a19ab85c24e50cf3df7415d16c"
+    },
+    {
+      "path": "docs/handoff/demo-and-submission.md",
+      "bytes": 3428,
+      "sha256": "b312abb4a146e6bbe1c9e3de5d3a1053d5ae7f866bdb0dc00bbacf01a7479648"
+    },
+    {
+      "path": "docs/handoff/parity-and-rubric.md",
+      "bytes": 2770,
+      "sha256": "82940fe52c5afc3998ace07a1be806e27ab700de6100003eb2d4f6118c6a9dc4"
+    },
+    {
+      "path": "docs/manual-acceptance.md",
+      "bytes": 6189,
+      "sha256": "5852ef51e733bb2a7c85736acdbdfa43d62b76a21c8ee3a32ccf19e8bb1933f0"
+    },
+    {
+      "path": "docs/shared-limits-proposal.md",
+      "bytes": 3099,
+      "sha256": "f94572d80a8b9c766ba13315c5bc707d638133266d52d5837887d74c8531c398"
+    },
+    {
+      "path": "docs/traceability.json",
+      "bytes": 24368,
+      "sha256": "45760737e648dabe1548e957b2ee5e0b64f11069709e6328acc023e0cb8f8a86"
+    },
+    {
+      "path": "docs/traceability.md",
+      "bytes": 16165,
+      "sha256": "d119c20388348536283a67f92da0ec9da53109546963f21b86cb8938cbc62dcc"
+    },
+    {
+      "path": "document-validation-output.txt",
+      "bytes": 766,
+      "sha256": "48d4fdf22eba6918eace35f3f8c28895bd208dc3305cf55a0b090ee2b1e391d6"
+    },
+    {
+      "path": "document-validation.md",
+      "bytes": 2013,
+      "sha256": "845b1fcac0d53fcbd756c0112a49250134df490913dd911f85ef26a2a04a01e5"
+    },
+    {
+      "path": "prompts/speckit-workflow.md",
+      "bytes": 4005,
+      "sha256": "1459a5c5b06cc747a3306566ef1051ca3ee09e1d63bbed4426a9e15a4cccb987"
+    },
+    {
+      "path": "specs/001-quizflow/checklists/requirements.md",
+      "bytes": 1168,
+      "sha256": "e08c3374288e87a20254b95f35bf7628befde033193d1083645a3c39dabff883"
+    },
+    {
+      "path": "specs/001-quizflow/checklists/security-and-concurrency.md",
+      "bytes": 1412,
+      "sha256": "9f59cf70bf7371aa559ed24792dfe4d10d5a18a7a092d6d881bf085573d9a583"
+    },
+    {
+      "path": "specs/001-quizflow/contracts/api-contract.md",
+      "bytes": 8362,
+      "sha256": "80ccc4a9adbaf154d791e3bfa65b657f3228368ee6e8c2e190eab5842b9aa4e2"
+    },
+    {
+      "path": "specs/001-quizflow/data-model.md",
+      "bytes": 5327,
+      "sha256": "0019552154ed11b989b584bab1851b17694dc336e8947251848db57cee82c5d6"
+    },
+    {
+      "path": "specs/001-quizflow/plan.md",
+      "bytes": 14991,
+      "sha256": "bfe9651d071ca7b24e0aed42c13362f87ed448a7fa4f799b46dfc946a7e4c040"
+    },
+    {
+      "path": "specs/001-quizflow/quickstart.md",
+      "bytes": 2724,
+      "sha256": "878558eef58fe92359b9818c9cd361f3e4b8d2adc16eff9361d60b0af7df8e1b"
+    },
+    {
+      "path": "specs/001-quizflow/research.md",
+      "bytes": 3373,
+      "sha256": "8d8dbcbad78e5615660fe5717c50b1e7ebe64278ad6d79ddf3bb8dc5dff911fc"
+    },
+    {
+      "path": "specs/001-quizflow/spec.md",
+      "bytes": 14565,
+      "sha256": "78d2d6ac0c7a3f42e49e0cfa4f6524518a2832a4737e5dc3c2125ea96e57b314"
+    },
+    {
+      "path": "specs/001-quizflow/subfeatures/SF01.md",
+      "bytes": 1326,
+      "sha256": "ce111c76f2afcb45ead93873cdd17242bbce0eac9809ca5e3f88c7691a9c9194"
+    },
+    {
+      "path": "specs/001-quizflow/subfeatures/SF02.md",
+      "bytes": 1382,
+      "sha256": "30c8e7e5ac6b24d8d605e1ffa59ed37904801b14b1bef3168cfe3402c7dd89a8"
+    },
+    {
+      "path": "specs/001-quizflow/subfeatures/SF03.md",
+      "bytes": 1315,
+      "sha256": "14885264689f403c2497efbe1b2ed261fd122f074fba29d5b7caba41e20b2779"
+    },
+    {
+      "path": "specs/001-quizflow/subfeatures/SF04.md",
+      "bytes": 1371,
+      "sha256": "ba4da80a6fb5256afde2d576380dee57f68d20b6502bdcb047a025f78d76b0d5"
+    },
+    {
+      "path": "specs/001-quizflow/subfeatures/SF05.md",
+      "bytes": 1313,
+      "sha256": "0acba1b4baffc2e963a0a3b0ab7745566c8a3ab99c6ee6d6200cc1cc904658e7"
+    },
+    {
+      "path": "specs/001-quizflow/subfeatures/SF06.md",
+      "bytes": 1339,
+      "sha256": "c5c1442a6a97b7df6da3cb190916e9456b0aea8da6f8ba153fe0d8602d8e0449"
+    },
+    {
+      "path": "specs/001-quizflow/subfeatures/SF07.md",
+      "bytes": 1350,
+      "sha256": "b4a91e7ab3b45e17ea69d44abf2642403cf4ddddbec48fb996c01f36a2ecf5e8"
+    },
+    {
+      "path": "specs/001-quizflow/tasks.md",
+      "bytes": 27653,
+      "sha256": "5a4f565cdb242984d1bc5c46df11c50499449a101d9cd2621e872d7686c164eb"
+    },
+    {
+      "path": "tools/validate_documents.py",
+      "bytes": 3205,
+      "sha256": "44cb4c6b8570f16e5dd41c74843f5aa50550f9629a3668b14a93b48127477fc0"
+    }
+  ],
+  "final_review_at_utc": "2026-11-04T09:36:00.824554+00:00",
+  "document_review": "15 static checks pass; cross-pack review fixes incorporated; not runtime validation"
+}

@@ -1,0 +1,16 @@
+PASS: 47 exact FR declarations preserved
+PASS: 47 unique trace rows match source
+PASS: 75 unique unchecked tasks
+PASS: trace task/test references exist
+PASS: appendix principle replaced, four required stages present
+PASS: all ten decisions preserved
+PASS: seven subfeature specs exist
+PASS: three PlantUML source files exist
+PASS: component source start/end delimiter only | not syntax compilation
+PASS: class source start/end delimiter only | not syntax compilation
+PASS: sequence source start/end delimiter only | not syntax compilation
+PASS: 82 evidence cases all NOT_RUN
+PASS: 47 FR cases in evidence
+PASS: PNG absence disclosed
+PASS: local Markdown links resolve
+NOTE: No application, workbook, database, PlantUML CLI, PNG visual, or browser test was executed.

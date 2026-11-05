@@ -1,0 +1,18 @@
+# 首次交付狀態｜2026-11-05 UTC
+
+- 已準備：共同基線七檔、第一版 Prompt、完整框架規格／設計／任務、FR 追溯與驗收計畫。
+- 應用程式：NOT_IMPLEMENTED。本 Repo 目前不是可啟動系統。
+- 產品／工作簿／權限／競態／人工驗收：NOT_RUN。狀態表是待執行模板。
+- OpenSpec／Spec Kit 官方 CLI：BLOCKED，本次執行環境 PATH 未找到 `openspec`／`specify`。這只說明本環境，不代表他人不能安裝或執行。
+- Spec Kit 圖：三份 `.puml` 已有；本次 PATH 未找到 PlantUML CLI，PNG 與人工看圖未完成，plan 保持 provisional。
+- 圖碼一致性：NOT_RUN，目前無產品程式。
+- 課程規範與期限問題：EXT-01／02／03 仍 OPEN。
+- 共同限制：PROPOSED，待兩組核定。
+- Demo／最終表單：NOT_RUN。
+- Git 遠端與 commit：以實際 GitHub 頁面與歷史為準。本交接版號不是 Git tag，本資料整理未建立正式 release/tag。
+
+## 狀態紀錄規則
+
+文件靜態檢查可 PASS，不能因此把產品案例改成 PASS。產品表只用 NOT_RUN／PASS／FAIL／BLOCKED；有實測才填 PASS／FAIL，並附時間、commit、實際結果與去敏證據。阻擋要寫明原因。
+
+`python3 tools/validate_documents.py` 是可持續使用的文件檢查，允許合法進度；`--initial` 只驗首次全未執行快照，開發後不用它倒改已完成任務或測試狀態。

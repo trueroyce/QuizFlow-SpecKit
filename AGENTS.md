@@ -1,0 +1,19 @@
+# QuizFlow team / coding-agent handoff
+
+This file guides future authorized implementation; it does not authorize any external publication, sharing, account setup, secret installation, or changes outside this project.
+
+1. Read common/CURRENT-FRD.md §§1–16 first. Preserve DEC-001–010 and all47 v1.3 FR IDs. History is not current authority.
+2. Read .specify/memory/constitution.md, specs/001-quizflow/spec.md, diagrams/*.puml, then plan.md, data-model.md, contracts/api-contract.md and tasks.md. PNG is currently BLOCKED; do not call Diagram First complete until real PlantUML CLI rendering and visual review.
+3. Follow the selected installed Spec Kit integration and record versions. The supplied files are authored first drafts, not proof that CLI commands ran. Never invent tool output, commits, tests, approvals or diagrams.
+4. Implement only after the team authorizes development and gates are reviewed. Tasks here are not evidence that implementation happened. Use AI-agent development as required by the class, with human review and manual acceptance.
+5. Keep same product outcomes as OpenSpec. Numeric limits are shared proposals pending actual joint approval. P1 extensions remain shared targets, not disposable backlog.
+6. Server owns identity, phase, valid submission order, mapping version and results. Never trust body groupId or client clock. Submit/end must lock the same activity and commit atomically. Same group/question cannot overwrite.
+7. Student WAITING/ACTIVE responses reveal no other-group information, including own rank and indirect global sequence/counters/ETags. Teacher operations check owner server-side. Test endpoints directly.
+8. Parse each actual workbook dynamically. Preserve immutable original, mapping sheet+merged anchor, and frozen version. Write winner's entire answer set as literal text to a copy. No hardcoded template coordinates or reconstructed summary pretending to be original worksheet.
+9. Do not claim .xlsx is accepted by the TA; preserve EXT-01/02 until real reply. Do not assume deadline timezone or submission URL. Do not contact the TA or publish without authorized instructions.
+10. Never commit real passwords, keys, cookies, session tokens, raw private student data or unredacted AI transcripts. Secrets belong in deployment configuration outside repo; examples contain names only.
+11. Write failing tests for invariant changes, implement, run actual automated and manual checks, record exact command/commit/fixture/observed result. All current functional statuses are NOT_RUN. Failed runs stay in history.
+12. Update code, diagrams, plan, traceability and affected tests together. After implementation, complete docs/diagram-code-review.md and rerender PNG. All source-code paths in these drafts are planned, not existing.
+13. Use subfeature SF01–SF07 scope and dependency order. Two people must not concurrently edit the same shared file; each PR references FR/QF and diagram impact. Keep authentic branch/review contributions, not fabricated records.
+14. Deliver human-readable Traditional Chinese project docs; code identifiers may be English. Accessibility/reduced-motion, errors, retries and exports outrank animation.
+15. If blocked, report exact operation/target/reason/completed work and whether outcome is denied, pending or uncertain. Do not bypass permissions, install tools or overwrite source to hide a blocker.

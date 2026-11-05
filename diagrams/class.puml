@@ -1,0 +1,176 @@
+@startuml
+' QuizFlow / specify-stage draft / CURRENT-FRD v1.3 sections 1-16
+hide methods
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam linetype ortho
+title QuizFlow - Domain/data blueprint (specify-stage DRAFT)
+
+class Activity {
+  id : UUID
+  owner_id : UUID
+  activity_code : String
+  state : WAITING | ACTIVE | ENDED
+  event_seq : Integer
+  frozen_mapping_version_id : UUID [0..1]
+  ended_event_seq : Integer [0..1]
+}
+class Group {
+  id : UUID
+  activity_id : UUID
+  display_name : String
+  password_verifier : SecretHash
+  password_version : Integer
+  password_display_ciphertext : Ciphertext
+}
+class MemberSession {
+  id : UUID
+  activity_id : UUID
+  group_id : UUID
+  validity : ServerControlled
+}
+class TeacherSession {
+  id : UUID
+  teacher_id : UUID
+  validity : ServerControlled
+}
+class Workbook {
+  id : UUID
+  activity_id : UUID
+  immutable_storage_key : String
+  original_hash : String
+}
+class MappingVersion {
+  id : UUID
+  activity_id : UUID
+  workbook_id : UUID
+  status : DRAFT | CONFIRMED | FROZEN
+}
+class Question {
+  id : UUID
+  mapping_version_id : UUID
+  display_number : String
+}
+class QuestionPart {
+  id : UUID
+  question_id : UUID
+  display_label : String
+}
+class AnswerTarget {
+  id : UUID
+  mapping_version_id : UUID
+  question_part_id : UUID
+  sheet_name : String
+  canonical_merged_anchor : A1Address
+  merged_range : Range [0..1]
+}
+class Submission {
+  id : UUID
+  activity_id : UUID
+  question_id : UUID
+  group_id : UUID
+  mapping_version_id : UUID
+  request_id : ClientRequestId
+  payload_hash : String
+  accepted_event_seq : Integer
+  /rank : per-question derived Integer
+}
+class SubmissionAnswer {
+  submission_id : UUID
+  question_part_id : UUID
+  answer_text : String
+}
+class ExportArtifact {
+  id : UUID
+  activity_id : UUID
+  mapping_version_id : UUID
+  source_hash : String
+  result_fingerprint : String
+  kind : Workbook | CSV
+  status : REQUESTED | RUNNING | COMPLETE | FAILED
+  path : String [0..1]
+  error_code : String [0..1]
+}
+Activity "1" -- "0..*" ExportArtifact
+MappingVersion "1" -- "0..*" ExportArtifact
+Activity "1" *-- "1..*" Group
+Group "1" -- "0..*" MemberSession
+TeacherSession ..> Activity : authorizes owner
+Activity "1" *-- "0..*" Workbook
+Workbook "1" -- "0..*" MappingVersion
+Activity "1" --> "0..1" MappingVersion : frozen version
+MappingVersion "1" *-- "1..*" Question
+Question "1" *-- "1..*" QuestionPart
+QuestionPart "1" -- "1" AnswerTarget
+Group "1" -- "0..*" Submission
+Question "1" -- "0..*" Submission
+MappingVersion "1" -- "0..*" Submission
+Submission "1" *-- "1..*" SubmissionAnswer
+QuestionPart "1" -- "0..*" SubmissionAnswer
+
+note right of ExportArtifact
+  Technical export cache/audit, never ranking authority.
+  Source hash, frozen map and result fingerprint identify
+  the export inputs. COMPLETE requires a valid artifact;
+  failures record an error, never an apparent success.
+  Workbook is P0; CSV is the shared P1 goal.
+end note
+note right of Activity
+  One-way WAITING -> ACTIVE -> ENDED.
+  Start requires complete confirmed map;
+  frozen version is immutable thereafter.
+  Submission, end and new-member join lock this same row.
+  event_seq increments only for an accepted
+  submission or the successful end event.
+end note
+note right of Submission
+  UNIQUE(activity_id, question_id, group_id)
+  UNIQUE(activity_id, accepted_event_seq)
+  UNIQUE(activity_id, group_id, request_id)
+  All references must belong to the same activity
+  and frozen mapping version, enforced server-side
+  and with relational constraints in the plan.
+  Rank = order by accepted_event_seq within question.
+  No overwrite; rejection allocates no rank.
+  Proposed request_id recognizes matching original replay
+  within authoritative activity/group scope (not question).
+  Canonical payload hash covers questionId, mappingVersionId,
+  and partId-sorted exact raw answer text. Reusing an ID
+  for another question/version/payload is REQUEST_ID_CONFLICT.
+  Same request can return existing own acceptance;
+  a new or changed request never overwrites it.
+end note
+note bottom of SubmissionAnswer
+  UNIQUE(submission_id, question_part_id).
+  Exactly one answer per required part, atomically.
+  trim(answer_text) must be nonempty; preserve original text.
+  P0 single question has one part; P1 grouped question has many.
+  A grouped question has ONE submission, rank and winning group.
+end note
+note right of AnswerTarget
+  UNIQUE(mapping_version_id, sheet_name,
+         canonical_merged_anchor).
+  Merged cells normalize to the top-left anchor.
+  Preview/correction precede confirmation.
+  Reject collisions, invalid cells and forbidden targets.
+  Draft invalid/incomplete mapping candidates are not
+  represented as valid confirmed targets in this model.
+end note
+note left of Group
+  Hash verifies joining credentials.
+  Proposed encrypted display copy supports owning-teacher
+  credential re-reveal only. Seal with persistent key
+  outside the repository; never expose in student views
+  or logs. Exact key handling remains a plan decision.
+end note
+note left of MemberSession
+  Group comes from verified session, never request overrides.
+  Same-group reconnect preserves submission history.
+  ENDED: existing members may view results;
+  do not create new answering identities.
+end note
+legend bottom
+  Logical model DRAFT, not executed DDL or proof of test success.
+  Credential/session lifetimes and limits remain plan decisions.
+endlegend
+@enduml
