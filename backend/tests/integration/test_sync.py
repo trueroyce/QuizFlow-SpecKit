@@ -156,6 +156,7 @@ def teacher_calls(s):
         ("POST", f"{base}/start", {"mappingVersionId": s["mappingVersionId"]}),
         ("GET", f"{base}/snapshot", None),
         ("POST", f"{base}/end", {"confirmed": True}),
+        ("POST", f"{base}/exports", {"kind": "xlsx", "operationId": "op"}),
     ]
 
 

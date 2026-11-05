@@ -11,7 +11,7 @@ main { max-width: 960px; margin: 0 auto; padding: 16px; }
 h1 { font-size: 1.5rem; margin: 8px 0 16px; }
 h2 { font-size: 1.15rem; margin: 0 0 12px; }
 label { display: block; font-weight: 600; margin-bottom: 12px; }
-input, select, textarea { display: block; width: 100%; margin-top: 4px; padding: 10px; font: inherit; border: 1px solid #9aa5b1; border-radius: 6px; background: #fff; }
+input, select, textarea { display: block; width: 100%; margin: 4px 0 12px; padding: 10px; font: inherit; border: 1px solid #9aa5b1; border-radius: 6px; background: #fff; }
 button { padding: 10px 16px; font: inherit; font-weight: 600; color: #fff; background: #1f5f8b; border: 0; border-radius: 6px; cursor: pointer; margin: 0 8px 8px 0; min-height: 44px; }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
 button.secondary { color: #1f5f8b; background: #e4ecf2; }
@@ -44,6 +44,8 @@ pre.draft { white-space: pre-wrap; overflow-wrap: anywhere; padding: 8px; backgr
 .question-list button.submitted { color: #0b4f3a; background: #cdeedd; }
 .question-list button.current { outline: 3px solid #d9480f; }
 .winner { font-weight: 700; color: #0b4f3a; }
+.result h3 { font-size: 1rem; margin: 16px 0 8px; }
+tr.own { background: #f3ecfd; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }

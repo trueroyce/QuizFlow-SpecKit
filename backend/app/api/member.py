@@ -14,7 +14,7 @@ from app.db import get_db
 from app.errors import ApiError
 from app.models import Group, MemberSession
 from app.services import activity as activity_service
-from app.services import auth, projection, submission
+from app.services import auth, export, projection, submission
 
 router = APIRouter()
 
@@ -110,3 +110,16 @@ def submit_answer(
         now(request),
     )
     return JSONResponse(receipt, status_code=status)
+
+
+@router.get("/activities/{activity_id}/results")
+def results(activity_id: uuid.UUID, request: Request, db: Session = Depends(get_db)) -> dict[str, Any]:
+    """The owning teacher may read at any phase. Members may read only after the activity ended."""
+    clock = now(request)
+    teacher_token = request.cookies.get(auth.TEACHER_COOKIE)
+    if teacher_token:
+        teacher = auth.current_teacher(db, teacher_token, clock)
+        activity_service.owned_activity(db, activity_id, teacher.teacher_id)
+        return export.teacher_results(request.app.state.engine, activity_id)
+    member = auth.current_member(db, request.cookies.get(auth.MEMBER_COOKIE), clock)
+    return export.member_results(request.app.state.engine, activity_id, member)

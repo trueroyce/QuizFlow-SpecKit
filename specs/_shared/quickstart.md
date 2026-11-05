@@ -9,11 +9,26 @@
 - Windows執行回歸測試 `tools/test_validate_documents.py` 前須先設 `$env:PYTHONUTF8=1`（PowerShell）：測試啟動的子程序不繼承 `-X utf8`，cp950下會讀檔當機，其exit 1也會讓預期拒絕的案例誤判通過（操作日誌 2026-11-06 00:27、00:28）。
 - 開啟diagrams三份來源、閱讀diagram-render-log。缺PlantUML時先處理工具許可與環境，不下載或安裝繞過限制。
 
-## 基礎骨架的檢查命令
+## 本機啟動（人工測試）
+
+需要已安裝的 Python 3.11、uv、Node 24、PostgreSQL 18（`initdb`、`pg_ctl` 在 PATH）。系統的 PostgreSQL 服務不會被使用，也不需要它的密碼。
+
+```powershell
+cd backend
+uv sync
+uv run python scripts/run_local.py
+```
+
+- 第一次啟動會建置前端、在 repo 旁的 `quizflow-local` 資料夾建立專用資料庫，並**只顯示一次**教師密碼，請記下。忘記時加 `--reset-teacher-password`。
+- 教師端：http://127.0.0.1:8000/teacher；學生端：http://127.0.0.1:8000/ 。同一台電腦模擬多組時，每個學生用不同的瀏覽器設定檔或無痕視窗，才不會共用登入狀態。
+- 按 Ctrl+C 停止，資料保留在 `quizflow-local`；前端有修改時加 `--build`。
+
+## 自動測試命令
 
 ```powershell
 cd backend; uv sync; $env:PYTHONUTF8=1; uv run pytest
 cd ..\frontend; npm ci; npm test; npm run build
+npx playwright test   # 使用本機已安裝的 Chrome，不下載瀏覽器
 ```
 
 後端設定只讀環境變數，名稱見 `backend/.env.example`，實際值放在 repo 外；缺少就拒絕啟動。

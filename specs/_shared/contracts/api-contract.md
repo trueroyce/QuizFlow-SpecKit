@@ -25,7 +25,7 @@
 | POST /api/activities/{id}/questions/{qid}/submissions | verified member | requestId,mappingVersionId,answers[{partId,text}] | 201只回本組receipt；重播200；新答案只能ACTIVE |
 | GET /api/teacher/activities/{id}/snapshot | owner | — | 200 phase+所有組別答案/順位/題提交數 |
 | POST /api/teacher/activities/{id}/end | owner,ACTIVE | confirmed:true | 200 ENDED；重送既有ENDED不增加序列 |
-| GET /api/activities/{id}/results | existing member/owner | — | member ENDED才200；teacher可讀相應狀態全部結果 |
+| GET /api/activities/{id}/results | existing member/owner | — | member ENDED才200，否則403 RESULTS_NOT_PUBLIC；teacher可讀相應狀態全部結果；逐題winner、各組順位與答案 |
 | POST /api/teacher/activities/{id}/exports | owner,ENDED | kind:xlsx、csv或已授權sheets；operationId | 201已驗證artifact，或202 job；UNKNOWN只回待核對，不給成功或完成連結 |
 | GET /api/teacher/activities/{id}/exports/{eid} | owner | — | 200狀態；COMPLETE才附授權下載路徑或核實可存取的completed copy連結，並附unpreservedObjects與noWinners提示；不自動擴權 |
 | GET /api/teacher/activities/{id}/exports/{eid}/download | owner,COMPLETE | — | 200 binary，檔名「原檔名_完成版.xlsx」且經安全處理；不可藉eid跨活動下載 |

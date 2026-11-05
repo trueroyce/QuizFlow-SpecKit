@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ApiRequestError, request } from "../api/client";
 import { AnswerForm, OwnSubmission, StudentQuestion } from "../components/AnswerForm";
+import { Results } from "../components/Results";
 import { usePolling } from "../state/sync";
 
 interface MemberSession {
@@ -98,14 +99,12 @@ function JoinForm({ onJoined }: { onJoined: () => void }) {
         </form>
       ) : (
         <form onSubmit={submit} className="card">
-          <label>
-            組別
-            <select value={groupId} onChange={(e) => setGroupId(e.target.value)}>
-              {options.groups.map((group) => (
-                <option key={group.id} value={group.id}>{group.name}</option>
-              ))}
-            </select>
-          </label>
+          <label htmlFor="join-group">組別</label>
+          <select id="join-group" value={groupId} onChange={(e) => setGroupId(e.target.value)}>
+            {options.groups.map((group) => (
+              <option key={group.id} value={group.id}>{group.name}</option>
+            ))}
+          </select>
           <label>
             組別密碼
             <input value={password} onChange={(e) => setPassword(e.target.value)} autoCapitalize="characters" autoComplete="off" required />
@@ -169,7 +168,23 @@ function StudentRoom({ session, onExpired }: { session: MemberSession; onExpired
           )}
         </>
       )}
-      {snapshot?.state === "ENDED" && <p className="waiting">活動已結束</p>}
+      {snapshot?.state === "ENDED" && (
+        <>
+          <p role="status" className="notice">活動已結束</p>
+          {Object.entries(drafts).some(([id, text]) => text.trim() && !submissions.has(id)) && (
+            <section className="card">
+              <h2>未送出的文字</h2>
+              <p className="muted">以下文字未送出、不計入，可自行複製保留：</p>
+              {Object.entries(drafts)
+                .filter(([id, text]) => text.trim() && !submissions.has(id))
+                .map(([id, text]) => (
+                  <pre key={id} className="draft">{text}</pre>
+                ))}
+            </section>
+          )}
+          <Results activityId={session.activityId} highlightGroupId={session.groupId} />
+        </>
+      )}
     </main>
   );
 }

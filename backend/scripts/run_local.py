@@ -1,0 +1,165 @@
+"""Start QuizFlow on this computer, with its own PostgreSQL cluster. Nothing is installed globally.
+
+Manual testing (data kept outside the repo, in ../../quizflow-local next to the repo folder):
+    cd backend
+    uv run python scripts/run_local.py
+    then open http://127.0.0.1:8000/teacher and http://127.0.0.1:8000/
+
+Options:
+    --reset-teacher-password   print a new teacher password
+    --build                    rebuild the frontend first
+    --e2e                      throwaway data for the browser tests; the teacher password
+                               comes from QUIZFLOW_E2E_TEACHER_PASSWORD
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+BACKEND = Path(__file__).resolve().parents[1]
+REPO = BACKEND.parent
+DIST = REPO / "frontend" / "dist"
+sys.path.insert(0, str(BACKEND))
+
+from alembic import command  # noqa: E402
+from alembic.config import Config  # noqa: E402
+from argon2 import PasswordHasher  # noqa: E402
+import psycopg  # noqa: E402
+import uvicorn  # noqa: E402
+
+from app.config import Settings  # noqa: E402
+from app.main import create_app  # noqa: E402
+
+DB_USER = "quizflow"
+DB_NAME = "quizflow"
+
+
+def require(tool: str) -> str:
+    path = shutil.which(tool)
+    if path is None:
+        sys.exit(f"找不到 {tool}，請確認 PostgreSQL 的 bin 資料夾在 PATH 中。")
+    return path
+
+
+def free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+def build_frontend(force: bool) -> None:
+    if DIST.joinpath("index.html").exists() and not force:
+        return
+    npm = shutil.which("npm") or sys.exit("找不到 npm，無法建置前端。")
+    frontend = REPO / "frontend"
+    if not frontend.joinpath("node_modules").exists():
+        subprocess.run([npm, "ci"], cwd=frontend, check=True)
+    subprocess.run([npm, "run", "build"], cwd=frontend, check=True)
+
+
+def load_config(data: Path, e2e: bool, reset_password: bool) -> tuple[dict, str | None]:
+    """Secrets live in the data folder, never in the repo. Returns a teacher password to show, if new."""
+    path = data / "config.json"
+    config = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    shown = None
+    config.setdefault("db_password", secrets.token_urlsafe(24))
+    config.setdefault("secret_key", secrets.token_urlsafe(48))
+    config.setdefault("pg_port", free_port() if e2e else 54330)
+    if e2e:
+        password = os.environ.get("QUIZFLOW_E2E_TEACHER_PASSWORD") or sys.exit("QUIZFLOW_E2E_TEACHER_PASSWORD 未設定")
+        config["teacher_verifier"] = PasswordHasher().hash(password)
+    elif reset_password or "teacher_verifier" not in config:
+        shown = secrets.token_urlsafe(9)
+        config["teacher_verifier"] = PasswordHasher().hash(shown)
+    data.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(config, indent=2), encoding="utf-8")
+    return config, shown
+
+
+def start_postgres(data: Path, config: dict) -> Path:
+    pgdata = data / "pgdata"
+    if not pgdata.exists():
+        with tempfile.NamedTemporaryFile("w", delete=False, encoding="utf-8") as handle:
+            handle.write(config["db_password"])
+            pwfile = handle.name
+        try:
+            subprocess.run(
+                [require("initdb"), "-D", str(pgdata), "-U", DB_USER, "--auth=scram-sha-256", f"--pwfile={pwfile}", "-E", "UTF8", "--locale=C"],
+                check=True,
+                stdout=subprocess.DEVNULL,
+            )
+        finally:
+            os.unlink(pwfile)
+    running = subprocess.run([require("pg_ctl"), "-D", str(pgdata), "status"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if running.returncode != 0:
+        options = f"-p {config['pg_port']} -c listen_addresses=127.0.0.1"
+        subprocess.run(
+            [require("pg_ctl"), "-D", str(pgdata), "-w", "-l", str(data / "postgres.log"), "-o", options, "start"],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    return pgdata
+
+
+def stop_postgres(pgdata: Path) -> None:
+    subprocess.run([require("pg_ctl"), "-D", str(pgdata), "-w", "-m", "fast", "stop"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def prepare_database(config: dict) -> str:
+    base = f"user={DB_USER} password={config['db_password']} host=127.0.0.1 port={config['pg_port']}"
+    with psycopg.connect(f"{base} dbname=postgres", autocommit=True) as connection:
+        exists = connection.execute("SELECT 1 FROM pg_database WHERE datname = %s", (DB_NAME,)).fetchone()
+        if not exists:
+            connection.execute(f"CREATE DATABASE {DB_NAME}")
+    url = f"postgresql+psycopg://{DB_USER}:{config['db_password']}@127.0.0.1:{config['pg_port']}/{DB_NAME}"
+    alembic = Config(str(BACKEND / "alembic.ini"))
+    alembic.set_main_option("script_location", str(BACKEND / "migrations"))
+    alembic.attributes["database_url"] = url
+    command.upgrade(alembic, "head")
+    return url
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--e2e", action="store_true")
+    parser.add_argument("--build", action="store_true")
+    parser.add_argument("--reset-teacher-password", action="store_true")
+    args = parser.parse_args()
+
+    build_frontend(args.build)
+    data = Path(tempfile.mkdtemp(prefix="quizflow-e2e-")) if args.e2e else REPO.parent / "quizflow-local"
+    config, shown = load_config(data, args.e2e, args.reset_teacher_password)
+    pgdata = start_postgres(data, config)
+    try:
+        url = prepare_database(config)
+        settings = Settings(
+            database_url=url,
+            secret_key=config["secret_key"],
+            teacher_password_verifier=config["teacher_verifier"],
+            workbook_dir=str(data / "workbooks"),
+            allowed_origins=(f"http://127.0.0.1:{args.port}", f"http://localhost:{args.port}"),
+            static_dir=str(DIST),
+        )
+        print(f"QuizFlow：教師端 http://127.0.0.1:{args.port}/teacher　學生端 http://127.0.0.1:{args.port}/")
+        print(f"資料位置：{data}")
+        if shown:
+            print(f"教師密碼（只顯示這一次，請記下）：{shown}")
+        uvicorn.run(create_app(settings), host="127.0.0.1", port=args.port, log_level="warning")
+    finally:
+        stop_postgres(pgdata)
+        if args.e2e:
+            shutil.rmtree(data, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main()

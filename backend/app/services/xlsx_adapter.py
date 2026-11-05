@@ -418,10 +418,13 @@ CELL_STYLE_FIELDS = ("font", "fill", "border", "number_format", "protection")
 
 
 def _alignment(cell) -> tuple:
-    """Compare meaning, not spelling: an absent flag and an explicit false are the same format."""
+    """Compare meaning, not spelling: an absent value equals the OOXML default.
+
+    The defaults are horizontal "general" and vertical "bottom" (ECMA-376 CT_CellAlignment).
+    """
     a = cell.alignment
     return (
-        a.horizontal, a.vertical, a.textRotation or 0, bool(a.wrapText), bool(a.shrinkToFit),
+        a.horizontal or "general", a.vertical or "bottom", a.textRotation or 0, bool(a.wrapText), bool(a.shrinkToFit),
         a.indent or 0, a.relativeIndent or 0, bool(a.justifyLastLine), a.readingOrder or 0,
     )
 

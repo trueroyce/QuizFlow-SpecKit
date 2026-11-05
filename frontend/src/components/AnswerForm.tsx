@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiRequestError, request } from "../api/client";
+import { newId } from "../api/ids";
 
 export interface OwnSubmission {
   questionId: string;
@@ -27,10 +28,6 @@ interface Props {
   onSent: () => Promise<void>;
 }
 
-function newRequestId(): string {
-  return crypto.randomUUID();
-}
-
 export function AnswerForm({ activityId, mappingVersionId, question, submission, draft, sentRequestIds, onDraftChange, onSent }: Props) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +40,7 @@ export function AnswerForm({ activityId, mappingVersionId, question, submission,
 
   async function send() {
     if (!attempt.current || attempt.current.text !== draft) {
-      attempt.current = { text: draft, requestId: newRequestId() };
+      attempt.current = { text: draft, requestId: newId() };
     }
     sentRequestIds.add(attempt.current.requestId);
     setSending(true);
@@ -91,7 +88,7 @@ export function AnswerForm({ activityId, mappingVersionId, question, submission,
       <h2>第 {question.displayNumber} 題{question.sheetName ? `（${question.sheetName}）` : ""}</h2>
       <label>
         答案
-        <textarea rows={4} value={draft} onChange={(e) => onDraftChange(e.target.value)} disabled={sending} />
+        <textarea rows={4} value={draft} onChange={(e) => onDraftChange(e.target.value)} disabled={sending} autoFocus />
       </label>
       <button type="button" disabled={sending} onClick={() => void send()}>
         {sending ? "傳送中…" : "送出答案"}

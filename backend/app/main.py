@@ -2,8 +2,11 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.router import api_router
 from app.config import Settings
@@ -17,6 +20,7 @@ from app.storage.workbooks import WorkbookStore
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.workbook_store.ensure_ready()
+    app.state.export_store.ensure_ready()
     yield
     app.state.engine.dispose()
 
@@ -32,8 +36,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.cipher = auth.DisplayCipher(settings.secret_key)
     app.state.hooks = {}
     app.state.workbook_store = WorkbookStore(settings.workbook_dir)
+    app.state.export_store = WorkbookStore(Path(settings.workbook_dir) / "exports")
     install_error_handlers(app)
     install_request_rules(app, settings.allowed_origins)
     app.add_middleware(BodyLimit)
     app.include_router(api_router)
+    if settings.static_dir:
+        _serve_frontend(app, Path(settings.static_dir))
     return app
+
+
+def _serve_frontend(app: FastAPI, dist: Path) -> None:
+    """Serve the built pages from the same origin as the API. /api paths are never handled here."""
+    index = dist / "index.html"
+    app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def page(path: str) -> FileResponse:
+        if path == "api" or path.startswith("api/"):
+            from app.errors import ApiError
+
+            raise ApiError(404, "RESOURCE_NOT_FOUND", "找不到資源。")
+        return FileResponse(index)

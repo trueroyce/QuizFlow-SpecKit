@@ -1,7 +1,7 @@
 # 結構重整後狀態｜2026-11-05 UTC
 
 - 已準備：共同基線與Sheets可行性計畫、第一版 Prompt、完整框架規格／設計／任務、FR 追溯與驗收計畫。
-- 應用程式：基礎骨架進行中（T004 起，操作日誌 2026-11-06），產品功能 NOT_IMPLEMENTED，目前不是可用系統。
+- 應用程式：P0 功能已實作於 work/claude-p0（xlsx 路線；001～004 的 P0 任務，操作日誌 2026-11-06），自動測試結果見 docs/evidence/results.csv；人工驗收（T071）、P1 與原生 Sheets 尚未進行。
 - 產品／工作簿／權限／競態／人工驗收：NOT_RUN。狀態表是待執行模板。
 - Spec Kit 官方 CLI：已安裝並初始化（specify 1.3.0；integration：claude、codex；commit 62494e1；操作日誌 2026-11-05 14:01～14:04）。
 - OpenSpec 官方 CLI：本分支未核對；原紀錄為當時執行環境 PATH 未找到 `openspec`，不代表他人不能安裝或執行。

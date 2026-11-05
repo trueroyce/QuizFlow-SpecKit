@@ -20,6 +20,7 @@ class Settings:
     workbook_dir: str
     allowed_origins: tuple[str, ...] = DEFAULT_ORIGINS
     cookie_secure: bool = False
+    static_dir: str | None = None
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -44,4 +45,5 @@ class Settings:
             workbook_dir=required["WORKBOOK_DIR"],
             allowed_origins=tuple(o.strip() for o in origins.split(",") if o.strip()) or DEFAULT_ORIGINS,
             cookie_secure=os.environ.get("QUIZFLOW_COOKIE_SECURE", "false").lower() == "true",
+            static_dir=os.environ.get("QUIZFLOW_STATIC_DIR") or None,
         )

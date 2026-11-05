@@ -420,16 +420,25 @@ def test_comparison_detects_real_format_changes():
     book = open_book(adapter.write_answers(data, writes))
     sheet = book.worksheets[0]
     sheet["C5"].alignment = Alignment(vertical="center", wrap_text=True, shrink_to_fit=True)
+    sheet["C9"].alignment = Alignment(vertical="top", wrap_text=True)
     sheet["C7"].font = Font(name="Arial", size=30, bold=True)
     sheet["G5"].font = Font(name="Arial", size=30)
     sheet.row_dimensions[9].height = 200
     buffer = io.BytesIO()
     book.save(buffer)
     text = " ".join(adapter.verify_output(data, buffer.getvalue(), writes))
-    assert "C5" in text and "alignment" in text
+    assert "C5" in text and "C9" in text and "alignment" in text
     assert "C7" in text and "font" in text
     assert "G5" in text, "written cells are not exempt from format checks"
     assert "列高" in text
+
+
+@qf("SK-FMT01")
+def test_answer_in_a_new_cell_keeps_the_column_style():
+    data = fixture_workbook("variants/formula_cells.xlsx").read_bytes()
+    identity = adapter.parse_workbook(data).sheets[0].identity
+    writes = [AnswerWrite(identity, "I7", "答案")]
+    assert adapter.verify_output(data, adapter.write_answers(data, writes), writes) == []
 
 
 @qf("SK-FMT01")

@@ -2,6 +2,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { ApiRequestError, request } from "../api/client";
 import { MappingPreview } from "../components/MappingPreview";
 import { Monitor, TeacherSnapshot } from "../components/Monitor";
+import { ExportPanel, Results } from "../components/Results";
 
 interface ActivitySummary {
   id: string;
@@ -160,7 +161,15 @@ function ActivityPanel({ activityId }: { activityId: string }) {
         )}
       </section>
       {started ? (
-        <Monitor activityId={activityId} onResults={() => null} />
+        <Monitor
+          activityId={activityId}
+          onResults={() => (
+            <>
+              <ExportPanel activityId={activityId} />
+              <Results activityId={activityId} />
+            </>
+          )}
+        />
       ) : (
         <MappingPreview activityId={activityId} onStarted={() => setStarted(true)} />
       )}

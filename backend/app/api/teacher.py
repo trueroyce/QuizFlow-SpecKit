@@ -4,8 +4,11 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
+from urllib.parse import quote
+
 from fastapi import APIRouter, Depends, File, Request, Response, UploadFile
-from pydantic import BaseModel, ConfigDict, StrictInt
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, StrictInt
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -15,7 +18,7 @@ from app.errors import ApiError
 from app.limits import MAX_WORKBOOK_BYTES
 from app.models import Activity, TeacherSession
 from app.services import activity as activity_service
-from app.services import auth, mapping, projection
+from app.services import auth, export, mapping, projection
 
 router = APIRouter(prefix="/teacher")
 
@@ -56,6 +59,12 @@ class MappingConfirm(BaseModel):
     model_config = ConfigDict(extra="forbid")
     expectedRevision: int
     acknowledgedWarnings: bool = False
+
+
+class ExportRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: str
+    operationId: str = Field(min_length=1, max_length=128)
 
 
 class ActivityEnd(BaseModel):
@@ -197,3 +206,47 @@ def end_activity(
 @router.get("/activities/{activity_id}/snapshot")
 def teacher_snapshot(activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher)) -> dict[str, Any]:
     return projection.teacher_snapshot(request.app.state.engine, activity_id, teacher.teacher_id)
+
+
+@router.post("/activities/{activity_id}/exports")
+def create_export(
+    activity_id: uuid.UUID,
+    body: ExportRequest,
+    request: Request,
+    teacher: TeacherSession = Depends(require_teacher),
+    db: Session = Depends(get_db),
+) -> JSONResponse:
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
+    status, view = export.create_export(
+        db, request.app.state.workbook_store, request.app.state.export_store, activity, body.kind, body.operationId
+    )
+    return JSONResponse(view, status_code=status)
+
+
+@router.get("/activities/{activity_id}/exports/{export_id}")
+def export_status(
+    activity_id: uuid.UUID,
+    export_id: uuid.UUID,
+    request: Request,
+    teacher: TeacherSession = Depends(require_teacher),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
+    return export.export_status(db, request.app.state.workbook_store, activity, export_id)
+
+
+@router.get("/activities/{activity_id}/exports/{export_id}/download")
+def download_export(
+    activity_id: uuid.UUID,
+    export_id: uuid.UUID,
+    request: Request,
+    teacher: TeacherSession = Depends(require_teacher),
+    db: Session = Depends(get_db),
+) -> Response:
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
+    data, name = export.read_export(db, request.app.state.export_store, activity, export_id)
+    return Response(
+        data,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"},
+    )
