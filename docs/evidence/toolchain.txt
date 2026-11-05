@@ -81,3 +81,8 @@
 
 Default integration: claude
 Installed integrations: claude, codex
+
+## T003 runtime version proposal (recorded 2026-11-06 +08:00, based on what is installed locally)
+Observed: Python 3.11.5; uv 0.13.1; Node v24.14.1; npm 11.11.0; PostgreSQL 18.6; Temurin 25.0.5; PlantUML 1.2026.9
+Proposed: Python 3.11.x (requires-python >=3.11,<3.12); Node 24.x with npm 11.x; PostgreSQL 18.x
+Package versions are not chosen here. T004 locks them in backend/uv.lock and frontend/package-lock.json.

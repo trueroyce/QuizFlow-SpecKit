@@ -340,6 +340,8 @@ git push -u origin work/claude-p0
 | 2026-11-06 01:40 | B | 記錄使用者決定：先在 work/claude-p0 實作一版，之後再與 OpenSpec 組討論；T076／T077 停在 BLOCKED（依使用者引述的組長手冊 v2.2 第 5 節，本代理未親見該手冊）；T071～T075 依賴不改，H 階段前再與組長決定；新增例外 EX-001（第 9 節）；G1／G2 由使用者先行核准，組長於 PR review 複核 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 見 `git log`：docs: record exception EX-001 and apply analyze fixes (B) | 使用者列的順序 T006 出現兩次；`specs/feature-map.json` 規定 T010 依賴 T006，所以 T006 在 T010 前完成，不重做 |
 | 2026-11-06 01:41 | B | 依 CLAUDE.md「自行決策」第 4、5、7 點修正 analyze 發現：F1 資料模型欄位名稱改成與 `class.puml` 一致；F2 更新 `prompts/speckit-workflow.md`、`docs/diagram-code-review.md`；U2 教師登入與 `join-options` 限流值；U3 WAITING 一律回 NOT_STARTED | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；未改 `.puml`、`common/`、`specs/feature-map.json` | 同上 | U2 為本線技術設定，不改使用者可見流程 |
 | 2026-11-06 01:42 | B | 重跑 `/speckit-analyze`，報告存 `docs/evidence/speckit-analyze-2026-11-06-r2.md` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 完成：沒有新的 CRITICAL；D1 改為延後、D2 改為已記錄例外 | 同上 | 例外與延後不等於已解決：同步與 T072 仍須在 PR、交付前完成 |
+| 2026-11-06 01:27 | C／T003 | 新增 Python／Node／PostgreSQL 版本提案到 docs/evidence/toolchain.txt；勾選 T003 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 見 git log | 套件版本由 T004 的 lockfile 鎖定 |
+| 2026-11-06 01:27 | C／T008 | docs/shared-limits-proposal.md 新增邊界測試設計與核定狀態；勾選 T008 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；QF-S10 維持 pending | 見 git log | 未複製 SHARED-LIMITS 數值；兩組核定未取得，屬 EX-001。T003、T008 只動文件，併一個 commit，見下一列說明 |
 
 ## 8. 開 PR 前檢查清單
 

@@ -8,7 +8,7 @@
 
 - [x] T002 [FOUNDATION] 完成diagrams/*.puml的真正PlantUML CLI PNG與視覺檢查，保存diagram-render-log.md；已依827f7bd圖源完成（commit 9c80230、80fb068）。 依賴：T001。
 
-- [ ] T003 [FOUNDATION] 依正式環境初始化Spec Kit並記specify version/integration；盤點並提案Python/JS/DB版本，尚不產出應用程式；不得覆寫本包未備份文件。 依賴：T001。
+- [x] T003 [FOUNDATION] 依正式環境初始化Spec Kit並記specify version/integration；盤點並提案Python/JS/DB版本，尚不產出應用程式；不得覆寫本包未備份文件。 依賴：T001。
 
 - [ ] T004 [FOUNDATION] G2核准後建立backend/app/main.py、api/router.py、frontend/src/api/client.ts、backend/app/config.py、共用錯誤/CSRF/Origin規則，依 specs/_shared/contracts/api-contract.md；產依賴lockfiles/backend/pyproject.toml/frontend/package.json。 依賴：T010。
 
@@ -18,7 +18,7 @@
 
 - [ ] T007 [FOUNDATION] 建立backend/tests/conftest.py隔離DB與多session fixtures，race barrier及lost-response injection；不以sleep猜同時。 依賴：T005。
 
-- [ ] T008 [FOUNDATION] 在docs/shared-limits-proposal.md記錄共同核定值與邊界fixture設計，不先寫程式；T004與各FR任務再落實config/前後端驗證。未核定維持QF-S10 pending。 依賴：T001。
+- [x] T008 [FOUNDATION] 在docs/shared-limits-proposal.md記錄共同核定值與邊界fixture設計，不先寫程式；T004與各FR任務再落實config/前後端驗證。未核定維持QF-S10 pending。 依賴：T001。
 
 - [ ] T009 [FOUNDATION] 建立backend/app/storage/workbooks.py的immutable source/key/volume策略及backup/restore演練規格；先寫storage故障測試。 依賴：T005,T006。
 
@@ -68,9 +68,9 @@ T 編號、標籤與依賴都未變；未核定的數值以 [SHARED-LIMITS](../.
 
 - 本輪不做：T077 與 T076 的 Google 部分（延後至助教回覆 EXT-01／02）；P1 的 T034、T062～T066。任務都保留，狀態維持未完成並寫明原因。
 - T001：本機 hash 核對已完成，尚缺兩組記錄同一候選版。SpecKit 代表為使用者，OpenSpec 代表待組長協調。
-- T003：Spec Kit 已初始化（commit 62494e1），尚缺 Python／JS／DB 版本提案，所以未勾選。
+- T003：已完成。Spec Kit 初始化見 commit 62494e1，版本提案見 `docs/evidence/toolchain.txt`。
 - T006：官方兩範本與 hash 已記錄（commit fdac9e6），尚缺移位、合併、多表、公式、惡意文字變體。
-- T008：本線立場見各 feature spec；未核定者維持 QF-S10 pending。
+- T008：邊界測試設計已寫入 `docs/shared-limits-proposal.md`；本線立場見各 feature spec。兩組核定未取得，QF-S10 維持 pending（EX-001）。
 - T010：G1／G2 由使用者與組長共同審查。
 - T071～T075：依賴鏈含 T066、T077，本輪如何算完成待組長決定，見 `docs/OPERATIONS-LOG.md` 第 6 節。
 - T072：P0 xlsx 匯入未在 `sequence.puml` 呈現，核對前需與組長決定是否補圖。
