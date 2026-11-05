@@ -32,7 +32,7 @@
 
 - [x] T044 [P0（含FR內明示P1條件時另測）] 實現 v1.3/FR-M04-05（需求原文見 common/CURRENT-FRD.md，驗收見 common/ACCEPTANCE.md）。位置：`backend/app/services/projection.py; frontend/src/state/sync.ts`。依賴：T039,F001_P0,F002_P0,F003_CORE。完成證據：QF-M04-05及必要回歸，結果記`docs/evidence/results.csv`。
 
-- [ ] T045 先在 `tests/e2e/teacher.spec.ts` 寫全部 QF-M05-xx 測試 scaffold 與失敗訊號（QF-M05-04 由 004 的 T049 完成實作驗收），依 `common/ACCEPTANCE.md` 逐項覆蓋；P1明列未啟用狀態。依賴：T006,T007,T010。
+- [x] T045 先在 `tests/e2e/teacher.spec.ts` 寫全部 QF-M05-xx 測試 scaffold 與失敗訊號（QF-M05-04 由 004 的 T049 完成實作驗收），依 `common/ACCEPTANCE.md` 逐項覆蓋；P1明列未啟用狀態。依賴：T006,T007,T010。
 
 - [x] T046 [P0（含FR內明示P1條件時另測）] 實現 v1.3/FR-M05-01（需求原文見 common/CURRENT-FRD.md，驗收見 common/ACCEPTANCE.md）。位置：`backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx`。依賴：T045,F001_P0,F002_P0,F003_CORE。完成證據：QF-M05-01及必要回歸，結果記`docs/evidence/results.csv`。
 
@@ -42,7 +42,7 @@
 
 - [x] T050 [P0（含FR內明示P1條件時另測）] 實現 v1.3/FR-M05-05（需求原文見 common/CURRENT-FRD.md，驗收見 common/ACCEPTANCE.md）。位置：`backend/app/services/activity.py; frontend/src/pages/TeacherPage.tsx`。依賴：T045,F001_P0,F002_P0,F003_CORE。完成證據：QF-M05-05及必要回歸，結果記`docs/evidence/results.csv`。
 
-- [ ] T051 先在 `tests/e2e/student.spec.ts` 寫全部 QF-M06-xx 測試 scaffold 與失敗訊號（QF-M06-05 由 004 的 T056 完成實作驗收），依 `common/ACCEPTANCE.md` 逐項覆蓋；P1明列未啟用狀態。依賴：T006,T007,T010。
+- [x] T051 先在 `tests/e2e/student.spec.ts` 寫全部 QF-M06-xx 測試 scaffold 與失敗訊號（QF-M06-05 由 004 的 T056 完成實作驗收），依 `common/ACCEPTANCE.md` 逐項覆蓋；P1明列未啟用狀態。依賴：T006,T007,T010。
 
 - [x] T052 [P0（含FR內明示P1條件時另測）] 實現 v1.3/FR-M06-01（需求原文見 common/CURRENT-FRD.md，驗收見 common/ACCEPTANCE.md）。位置：`frontend/src/pages/StudentPage.tsx; frontend/src/components/AnswerForm.tsx; backend/app/services/projection.py`。依賴：T051,F001_P0,F002_P0,F003_CORE。完成證據：QF-M06-01及必要回歸，結果記`docs/evidence/results.csv`。
 

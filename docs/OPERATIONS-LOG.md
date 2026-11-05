@@ -62,10 +62,10 @@
 | A3 | 核對共同基線、共同限制、文件檢查、Sheets 文件與唯讀盤點 | T001, T008, T076（已做本機部分，Google 部分 BLOCKED，見 2026-11-06 決定） | IN_PROGRESS（文件檢查 PASS 56/56；T001 待兩組核准、T008 未做） |
 | B | constitution 審查 → clarify → plan 由 provisional 轉正 → analyze | T010 | PASS（使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核） |
 | C | 基礎建設：後端／前端骨架、DB models＋migration、fixtures、測試環境、檔案儲存、真實 Sheets fixture spike | T004～T007, T009；T077 BLOCKED，跳過（見 2026-11-06 決定；使用者指定順序 T010→T004→T005→T006→T007→T009） | PASS（T004～T007、T009 完成；T077 BLOCKED，跳過） |
-| D | Feature 001 活動、建組與安全加入（P0） | T011～T019 | NOT_RUN |
-| E | Feature 002 Guided Notes 動態匯入、校正、回填（P0，不含 URL） | T020～T030 | NOT_RUN |
-| F | Feature 003 即時搶答、同步、教師監控、學生作答（P0） | T031～T055 中 P0 | NOT_RUN |
-| G | Feature 004 結束、結果、完成版回填（P0，不含 CSV 等 P1） | T049, T056～T061 中 P0 | NOT_RUN |
+| D | Feature 001 活動、建組與安全加入（P0） | T011～T019 | PASS（P0 自動測試通過；人工驗收 T071 待 H） |
+| E | Feature 002 Guided Notes 動態匯入、校正、回填（P0，不含 URL） | T020～T030 | PASS（P0 自動測試通過；人工驗收 T071 待 H） |
+| F | Feature 003 即時搶答、同步、教師監控、學生作答（P0） | T031～T055 中 P0 | PASS（P0 自動測試通過；人工驗收 T071 待 H） |
+| G | Feature 004 結束、結果、完成版回填（P0，不含 CSV 等 P1） | T049, T056～T061 中 P0 | PASS（P0 自動測試通過；人工驗收 T071 待 H） |
 | H | 整合驗證：權限、競態、復原、人工驗收、圖碼一致、雙組對照、Demo | T067～T069, T071～T074 | NOT_RUN |
 | I | push、開 PR、review、合併 | — | NOT_RUN |
 
@@ -358,6 +358,8 @@ git push -u origin work/claude-p0
 | 2026-11-06 02:27 | E／002 | 更正：上一步的環境變數讓驗證腳本失敗，commit 未完成，但指令串繼續執行，results.csv 被寫成舊 commit e2a09e7。該次紀錄未提交 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 已撤銷錯誤紀錄，先 commit 002，再對該 commit 重跑測試並重新記錄 | 見 git log | 之後的指令一律在前一步失敗時停止 |
 | 2026-11-06 02:38 | F／003 | 先寫 test_submission.py、test_sync.py、frontend/tests/live.test.tsx，再實作 services/submission.py、結束交易、projection 快照、Monitor、AnswerForm、學生題目清單 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：QF-M03-01、02、04～07，QF-M04-01～05，QF-M05-01～03、05，QF-M06-01～04，QF-S01、S02、S09，SK-PRIV01、SK-IDEM01，以及 001 留下的 QF-M01-04、06、07 記為 PASS（自動測試）。競態測試跑在真實 PostgreSQL 上（同組 10 輪、提交與結束各一輪） | 見 git log | 自行決定：答案含資料庫或工作簿無法儲存的控制字元時回 422，否則一名學生可能讓匯出失敗。T068 的各 100 輪競態留到 H。QF-M03-03（題組，P1）維持 NOT_RUN。T045、T051 要等 E2E 完成才勾 |
 | 2026-11-06 02:38 | F／003 | /speckit-converge 003：check-prerequisites 通過；對照 spec、plan、tasks、Clarifications 與程式 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 收斂結果：P0 無遺漏，tasks.md 未加 Convergence 段落。T034（P1 題組）維持未勾 | 見 git log | 結果頁與匯出屬 004 |
+| 2026-11-06 04:21 | G／004 | 先寫 test_results_export.py、frontend/tests/results.test.tsx，再實作結果查詢、xlsx 完成版匯出（寫入後重新開啟逐格核對才可下載）、下載、學生結束畫面、ExportPanel、後端直接提供前端頁面；新增 backend/scripts/run_local.py 與 Playwright 瀏覽器測試（tests/e2e，使用本機 Chrome，不下載瀏覽器） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：commit 2153781 實跑後端 278 passed、前端 42 passed、build 成功、瀏覽器 8 passed；results.csv 共 60 項 PASS、30 項 NOT_RUN，證據 docs/evidence/feature-004/automated-results.txt | 見 git log | 第一次失敗與修正：校正到原本不存在的儲存格時，比對判定對齊方式不同；查證後原檔未設定的對齊方式等同 OOXML 預設（垂直 bottom），改為依預設值比對，並加測試確認真正改成 top 仍會被抓到。瀏覽器測試抓到兩個介面問題並修正：組別標籤把選項文字算進名稱（改用 htmlFor）；選題後焦點未移到答案框（改為自動聚焦） |
+| 2026-11-06 04:21 | G／004 | /speckit-converge 004：check-prerequisites 通過；對照 spec、plan、tasks、Clarifications 與程式 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 收斂結果：P0 無遺漏，tasks.md 未加 Convergence 段落。T062～T064（P1）維持未勾 | 見 git log | D～G 階段狀態改為 PASS（P0 自動測試），人工驗收待 H；第 8 節新增 3 項 PR 說明 |
 
 ## 8. 開 PR 前檢查清單
 
@@ -378,6 +380,9 @@ git push -u origin work/claude-p0
 - [ ] 請兩組代表核定 `common/SHARED-LIMITS.md`：本線 clarify 立場見各 feature spec 的 Clarifications（組數、密碼字集、活動碼格式、工作階段與加入限流），核定前 QF-S10 不得標通過。
 - [ ] 告知 OpenSpec 組 002 第 1～4 題、003 第 1～5 題、004 第 1～4 題的本線立場（第 5 節）。
 - [ ] P0 xlsx 匯入未在 `sequence.puml` 呈現，T072 前需與組長決定是否補圖。
+- [ ] PR 說明測試範圍：P0 的 60 項案例以自動測試記為 PASS（後端 pytest、前端 vitest、Playwright 用本機 Chrome），證據在 `docs/evidence/feature-00X/`；人工驗收（T071）、各 100 輪競態（T068，SK-RACE01～03）、復原（T069，SK-REC01／03、SK-FAIL03／04）、效能（SK-PERF01）、共同限制核定（QF-S10）、P1 與 GS-F01～08 仍為 NOT_RUN。
+- [ ] PR 說明本線新增的 API：`GET /api/teacher/session`、`GET /api/teacher/activities`、`GET /api/member/session`，以及 `MappingVersion.draft_document`、`created_at`（migration 0002）；類別圖未畫出這兩個欄位，T072 時一併確認。
+- [ ] PR 說明匯出核對的兩處語意比對：`shrinkToFit` 未設定等同 false；對齊方式未設定等同 OOXML 預設值（水平 general、垂直 bottom）。都有真實格式變更的偵測測試。
 - [x] 官方 `.xlsx` 判定（1）（2）性質：是小題標記，與 `common/SHEETS-FEASIBILITY.md` §4 相符，不需更正 `common/`（2026-11-06）。
 
 ## 9. 例外紀錄（constitution「品質門檻與例外」）
