@@ -1,6 +1,6 @@
 # 結構重整後狀態｜2026-11-05 UTC
 
-- 已準備：共同基線七檔、第一版 Prompt、完整框架規格／設計／任務、FR 追溯與驗收計畫。
+- 已準備：共同基線與Sheets可行性計畫、第一版 Prompt、完整框架規格／設計／任務、FR 追溯與驗收計畫。
 - 應用程式：NOT_IMPLEMENTED。本 Repo 目前不是可啟動系統。
 - 產品／工作簿／權限／競態／人工驗收：NOT_RUN。狀態表是待執行模板。
 - OpenSpec／Spec Kit 官方 CLI：BLOCKED，本次執行環境 PATH 未找到 `openspec`／`specify`。這只說明本環境，不代表他人不能安裝或執行。
@@ -15,7 +15,7 @@
 
 文件靜態檢查可 PASS，不能因此把產品案例改成 PASS。產品表只用 NOT_RUN／PASS／FAIL／BLOCKED；有實測才填 PASS／FAIL，並附時間、commit、實際結果與去敏證據。阻擋要寫明原因。
 
-`python3 tools/validate_documents.py` 是可持續使用的文件檢查，允許合法進度；`--initial` 只驗首次全未執行快照，開發後不用它倒改已完成任務或測試狀態。
+`python3 tools/validate_documents.py` 是可持續使用的文件檢查，允許合法進度；`--initial` 驗本修訂版77任務／90案例全未執行快照，開發後不用它倒改已完成任務或測試狀態。
 
 ## 共同限制核定後的更新契約
 
@@ -24,3 +24,7 @@
 ## 四 feature 重整
 
 QF-FEATURES-v2：001 活動加入、002 學習單、003 即時搶答、004 結算報表；47 FR／75 T／10 DEC 未減少。共享設計與契約只維護一份。`.specify/scripts/`、`.specify/templates/` 尚未初始化；不要把資料夾重整稱為官方 CLI 成功。PNG、產品測試與外部未決項狀態不因搬檔而改變。
+
+## Sheets可行性前移修訂
+
+SHEETS-FEASIBILITY-r1：共享新增T076/T077，總77任務，主ledger90案例；原47FR、DEC-001～010、P0/P1與原75任務標籤保留。T076文件／唯讀盤點未宣稱完成，T077真Sheets spike與GS-F01～08全NOT_RUN，T065/066/071補依賴與真E2E門檻。原生三ID／frozen snapshot／動態mapping／文字與故障安全只完成文件契約。三份.puml同步改稿，沒有CLI渲染或PNG人工看圖，plan仍PROVISIONAL；未建立OAuth／服務帳號／token保存／持續存取，未改真實Sheets或產品程式。

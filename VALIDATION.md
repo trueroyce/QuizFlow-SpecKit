@@ -1,35 +1,37 @@
-# 多 feature 重整檢查｜2026-11-05 UTC
+# Sheets前移文件驗證｜2026-11-05 UTC
 
-範圍：QF-FEATURES-v2 的規格結構、追溯與文件驗證器，不是產品驗收。
+範圍：SHEETS-FEASIBILITY-r1的文件契約、任務與證據映射、三份圖源及文件驗證器。不是產品、真實Sheets、官方CLI或PNG驗收。
 
 ## 實際執行
 
-- `python3 tools/validate_documents.py --initial --peer ../quizflow-openspec`：退出 0，52/52 檢查通過。[完整輸出](docs/evidence/document-checks.txt)
-- `python3 tools/validate_documents.py --peer ../quizflow-openspec`：日常模式亦退出 0，47/47 檢查通過，允許有證據的後續進度。
-- `python3 tools/test_validate_documents.py`：退出 0，30/30 驗證器回歸通過。[完整輸出](docs/evidence/validator-regression.txt)
-- `sha256sum -c SHA256SUMS.txt`：最終檔案快照重新產生後檢查，全部相符。
+- `python3 tools/validate_documents.py --initial --peer ../openspec`：退出0，62/62文件檢查通過。[完整輸出](docs/evidence/document-checks.txt)
+- `python3 tools/validate_documents.py --peer ../openspec`：退出0，57/57文件檢查通過。[日常模式輸出](docs/evidence/document-checks-default.txt)
+- `python3 tools/test_validate_documents.py`：退出0，46/46驗證器回歸通過。[完整輸出](docs/evidence/validator-regression.txt)
+- 本次完整指紋／差異遮罩修正後，SHA256SUMS已重新計算並核對73/73檔，不沿用舊hash。manifest收錄共同八檔與77任務／90列案例。
 
-## 保留與結構
+首次peer檢查因本輪新建的日常log尚未寫出，遇到一個本地連結缺檔（58/59）；產生日常log後重跑修復。[首次輸出](docs/evidence/document-checks-first-attempt.txt)保留，不把失敗隱去。
 
-- common/ 七檔 byte-identical，與遷移前和另一組完全相同；47 FR、10 DEC、62 共同驗收未改。
-- 4 個 feature 各有 spec／plan／tasks：47 FR 各一個 owner、75 T 各一份正文；20 項共用任務獨立維護。
-- 47 條 FR 的故事／實作／測試／QF 追溯，以及額外 35 個 QF/SK 案例，全部可定位到存在的任務；82 列產品 ledger 逐位元保留、全為 NOT_RUN。
-- feature、task 與 gate 展開均無循環；跨 feature 依賴、跨 feature 測試 scaffold 和 Markdown／JSON 依賴相符。
-- 全域憲章和三份 .puml 原檔逐位元保留；共享模型與 API 契約各一份；舊 specs/001-quizflow 活躍目錄已移除。
-- 有效本地 Markdown 連結均可解析。完整遷移理由見 [FEATURE-MIGRATION](docs/FEATURE-MIGRATION.md)。
+## 保留與新增
 
-## 回歸注入範圍
+- 47FR、DEC-001～010與P0/P1保留；FR正文和DEC原文未改。兩組common/八檔byte-identical，新增Sheets工程附錄並補來源／未決說明。
+- 原T001～T075 ID、標籤及FR所有權保留；新增共享T076 [PREPARATION]依T001，只文件／唯讀盤點。T077真Sheets spike依T010/T009/T076，未標PREPARATION，保有Diagram First與G2 ancestry。
+- T065仍owner002，保留F002_P0並加T077；T066/T071包含GS-F08真教師＋兩組E2E，固定winner fixture不能代替。
+- 主ledger原82案例逐位元保留，追加GS-F01～08後90例，全部NOT_RUN；T076／助理唯讀不是GS-F01產品證據。
+- 更新shared plan／data-model／API、feature002 spec／plan、三圖源、Prompt／README／人工驗收／故障與證據文件。完整native snapshot及completed copy三ID分離，禁止寫原件／snapshot；動態mapping、最小文字寫入與UNKNOWN先reconcile契約一致。
+- .xlsx保留，EXT-01/02/03仍OPEN；Sheets教師URL UI仍P1，沒有改計分或提交順位規則。
 
-在臨時複本測試：同步改 map＋Markdown 的 T004→T003、T010 移除 PNG、單一 feature 任務繞過 gate 均拒絕。純 feature-local model/API 指標允許；附加規範正文或改指另一 feature 拒絕。另測重複 FR owner、錯 QF 對應、重複 T、不存在的依賴、task/gate 循環、feature 循環、反向跨 feature 依賴、Markdown／map 分歧、補充 QF 遺失、無證據 PASS 均拒絕。合法勾選進度與新增且完整映射的 T076 在日常模式允許，在 --initial 模式拒絕。
+## 回歸注入
 
-另驗新 T076 純文件／準備工作：map 與 Markdown 同時明示階段且依賴 T001 時允許先做；缺任一聲明、未依賴基線，或把原有 T004 改標文件來繞過 gate 都拒絕。
+保留原30案的重複FR/T、錯追溯、依賴不存在／循環、feature循環、反向依賴、Markdown/map分歧、T004/T010/feature繞PNG或G2、雙份模型/API、缺證據PASS等拒絕檢查。合法新任務測試改用未占用T078；日常允許完整映射，--initial只接受本修訂77必要ID且全未執行。
 
-所有錯誤與合成進度都只存在臨時複本，沒有改動本 repo 的真實產品狀態。
+另12案驗證T076不能省T001或充當GS產品證據；T077不可漏T010/T009/T076或改PREPARATION；T065不可漏F002_P0/T077；GS-F08不可省人工E2E；GS與原SK案例不可協同刪ledger/map再用別案湊數；原任務其他標籤亦不得改。
 
-## 未完成、不在本次驗證範圍
+獨立審查再加4案：拒絕來源指紋省略答案原值、遺漏值型別／公式、完成版豁免全部mapping targets，以及把GS-F04人工驗收誤設為每次匯出runtime gate。這些僅檢查共享資料模型的規範條款，不能證明產品程式已實現。
 
-- `.specify/scripts/` 和 `.specify/templates/` 尚未初始化，沒有安裝或執行 Spec Kit 官方 CLI。
-- 根 diagrams/ 只有三份 .puml；PlantUML CLI 編譯、PNG 與人工看圖仍未完成。plan 保持 PROVISIONAL。
-- 尚無產品程式；資料庫、API、工作簿、自動測試、瀏覽器與人工產品驗收皆 NOT_RUN。
-- EXT-01/02/03 仍 OPEN，數值限制仍 PROPOSED；不得把文件驗證當助教認可或共同簽核。
-- 本次只修改 staging，未更新 Notion／GitHub、未建立 branch／tag、未部署或送出表單。外部發布需後續審查與既有授權流程。
+所有故障注入僅在臨時文件複本，不是產品／真實Google故障測試。原始必要ID、重複／循環、stage/gate與Diagram First檢查沒有放寬。
+
+## 尚未執行
+
+官方Spec Kit CLI、真實Sheets copy/write／OAuth、產品程式與測試、三張PlantUML CLI PNG及人工看圖均未執行；plan仍PROVISIONAL。本輪未修改遠端、Notion、官方工作表、憑證、分享權限或產品程式，未建立新持續存取。來源唯讀READ_ONLY_REVIEWED只屬來源紀錄，不是產品ledger狀態。
+
+雙組整合者已在上述修正後重跑initial peer 62/62、default peer 57/57與回歸46/46；最終checksum已重算核對。原90列產品案例仍NOT_RUN。

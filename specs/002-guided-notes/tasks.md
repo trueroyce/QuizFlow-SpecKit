@@ -26,4 +26,4 @@
 
 - [ ] T030 [P0（含FR內明示P1條件時另測）] 實現 v1.3/FR-M02-10（需求原文見 common/CURRENT-FRD.md，驗收見 common/ACCEPTANCE.md）。位置：`backend/app/services/mapping.py; backend/app/storage/workbooks.py; frontend/src/components/MappingPreview.tsx`。依賴：T020,T009。完成證據：QF-M02-10及必要回歸，結果記`docs/evidence/results.csv`。
 
-- [ ] T065 在backend/tests/integration/test_sheets_url.py寫合法來源、權限不足、host/redirect/SSRF測試，再建backend/app/services/sheets_import.py接回MappingService；不得新增無授權OAuth grant。 依賴：F002_P0。
+- [ ] T065 在backend/tests/integration/test_sheets_url.py寫合法來源、權限不足、host/redirect/SSRF測試，再建backend/app/services/sheets_import.py接回MappingService；須採T077驗證的原生snapshot／completed copy契約，URL UI仍為P1；新增OAuth、服務帳號、token保存或持續存取須當次明確授權，現階段不建立。 依賴：F002_P0,T077。

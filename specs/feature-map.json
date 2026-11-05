@@ -2,7 +2,7 @@
   "schema_version": 1,
   "baseline": "CURRENT-FRD v1.3",
   "structure_version": "QF-FEATURES-v2",
-  "note": "Feature dependencies are production integration order. Fixture-based contract tests may be prepared earlier. Gate lists describe prerequisites, never execution evidence.",
+  "note": "Production integration order remains unchanged. T076 is document/read-only preparation only. T077 is a real Sheets fixture spike behind Diagram First and G2; fixed winner fixtures never replace GS-F08 product E2E. Gates are prerequisites, not execution evidence.",
   "features": [
     {
       "id": "001-activity-access",
@@ -189,7 +189,9 @@
     "T072",
     "T073",
     "T074",
-    "T075"
+    "T075",
+    "T076",
+    "T077"
   ],
   "gates": {
     "F001_P0": [
@@ -557,7 +559,8 @@
       "F003_CORE"
     ],
     "T065": [
-      "F002_P0"
+      "F002_P0",
+      "T077"
     ],
     "T066": [
       "F001_P0",
@@ -612,6 +615,14 @@
     ],
     "T075": [
       "T074"
+    ],
+    "T076": [
+      "T001"
+    ],
+    "T077": [
+      "T010",
+      "T009",
+      "T076"
     ]
   },
   "supplementary_acceptance_tasks": {
@@ -752,7 +763,41 @@
     ],
     "SK-PERF01": [
       "T070"
+    ],
+    "GS-F01": [
+      "T077"
+    ],
+    "GS-F02": [
+      "T077",
+      "T065"
+    ],
+    "GS-F03": [
+      "T077",
+      "T065"
+    ],
+    "GS-F04": [
+      "T077",
+      "T065"
+    ],
+    "GS-F05": [
+      "T077",
+      "T065"
+    ],
+    "GS-F06": [
+      "T077",
+      "T065"
+    ],
+    "GS-F07": [
+      "T077",
+      "T065"
+    ],
+    "GS-F08": [
+      "T066",
+      "T071"
     ]
   },
-  "task_stages": {}
+  "task_stages": {
+    "T076": "PREPARATION"
+  },
+  "revision": "SHEETS-FEASIBILITY-r1"
 }

@@ -30,3 +30,9 @@
 5. 執行受影響權限/競態/匯出/重連回歸，由非作者reviewer簽名與日期。未對齊者列FAIL或BLOCKED。
 
 圖是主要架構藍圖，不等於每個helper function要畫；應包含所有影響需求與安全不變條件的組件、實體與互動。新增技術表可以標technical，不能偷偷改業務結果。核對通過後才能在README說「圖碼一致已驗證」。
+
+## 原生Sheets新增對照（NOT_RUN）
+
+實作後逐項對照SheetsAdapter、originalId／snapshotId／completedId分離、完整workbook copy、frozen mapping與canonical structure fingerprint、worksheet identity到新sheetId、RAW/stringValue最小field mask、全tabs讀回、copy/write UNKNOWN/reconcile與禁止自動刪除／擴權。T077需先過PNG／人工看圖與G2，GS-F08仍由T066/T071真產品E2E驗收；本輪圖源更新不代表圖碼或PNG驗證通過。
+
+完整來源指紋需覆蓋答案目標原值／型別／公式；完成版只允許本次有winner且實際寫入的格值差異，未作答目標及全部必要格式不豁免。核對圖中的expected_write_set／written_cells和runtime機器verified；GS-F04／08人工驗收是分離測試，不可成為每次匯出人工gate。本項產品與PNG驗證仍NOT_RUN。

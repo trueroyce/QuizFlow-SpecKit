@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Read-only QuizFlow document checks, not product or official framework validation.
-Default permits real work progress. --initial is only for first snapshot QA.
+Default permits real work progress. --initial validates the current revised
+unimplemented snapshot (SHEETS-FEASIBILITY-r1), not a hard-coded 75-task past state.
 """
 from pathlib import Path
 import argparse, csv, hashlib, json, re, sys
 from datetime import datetime
 from urllib.parse import urlparse
 p=argparse.ArgumentParser(description=__doc__)
-p.add_argument('--initial',action='store_true',help='Require the initial all-unchecked, all-NOT_RUN snapshot; do not use after implementation begins.')
+p.add_argument('--initial',action='store_true',help='Require the current revised unimplemented snapshot: original T001-T075 plus T076/T077, all unchecked and all cases NOT_RUN; do not use after implementation begins.')
 p.add_argument('--peer',type=Path,help='Other QuizFlow repo root for byte-identical common snapshot checks.')
 a=p.parse_args(); root=Path(__file__).resolve().parents[1]; checks=[]
 def check(name,ok,detail=''):
@@ -23,7 +24,8 @@ decs=set(re.findall(r'\| (DEC-\d{3}) \|',text('common/DECISIONS.md')))
 check('10 confirmed decisions',decs=={f'DEC-{n:03}' for n in range(1,11)})
 manifest=json.loads(text('BASELINE-MANIFEST.json'))
 files=manifest['common_files']
-check('seven baseline file hashes match manifest',len(files)==7 and all((root/k).is_file() and hashlib.sha256((root/k).read_bytes()).hexdigest()==v for k,v in files.items()))
+required_common={f'common/{name}.md' for name in ['ACCEPTANCE','BASELINE','CURRENT-FRD','DECISIONS','OPEN-GAPS','SHARED-LIMITS','SOURCE-INDEX','SHEETS-FEASIBILITY']}
+check('required common files and exact manifest hashes match',required_common<=set(files) and set(files)=={str(k.relative_to(root)) for k in (root/'common').glob('*.md')} and all((root/k).is_file() and hashlib.sha256((root/k).read_bytes()).hexdigest()==v for k,v in files.items()))
 check('baseline version appears in starter prompt',manifest['baseline'] in text('prompts/STARTER-PROMPT.md'))
 if a.peer:
  peer=a.peer.resolve()
@@ -71,6 +73,11 @@ else:
  check('trace tasks test tasks and QF IDs exist',all(x['task'] in taskids and x['test_task'] in taskids and x['test']=='QF-'+x['fr'][3:] and x['test'] in qf for x in trace))
  check('trace sources include stories',all('US-' in x['source_story'] for x in trace))
  check('original 75 task IDs retained and all task IDs unique',{f'T{n:03}' for n in range(1,76)}<=set(taskids) and len(set(taskids))==len(taskids))
+ revised_tasks={f'T{n:03}' for n in range(1,78)}
+ check('Sheets revision retains original and new task IDs',revised_tasks<=set(taskids) and fmap.get('revision')=='SHEETS-FEASIBILITY-r1')
+ original_task_labels={'T001': 'FOUNDATION', 'T002': 'FOUNDATION', 'T003': 'FOUNDATION', 'T004': 'FOUNDATION', 'T005': 'FOUNDATION', 'T006': 'FOUNDATION', 'T007': 'FOUNDATION', 'T008': 'FOUNDATION', 'T009': 'FOUNDATION', 'T010': 'FOUNDATION', 'T011': None, 'T012': 'P0（含FR內明示P1條件時另測）', 'T013': 'P0（含FR內明示P1條件時另測）', 'T014': 'P0（含FR內明示P1條件時另測）', 'T015': 'P0（含FR內明示P1條件時另測）', 'T016': 'P0（含FR內明示P1條件時另測）', 'T017': 'P0（含FR內明示P1條件時另測）', 'T018': 'P0（含FR內明示P1條件時另測）', 'T019': 'P0（含FR內明示P1條件時另測）', 'T020': None, 'T021': 'P0（含FR內明示P1條件時另測）', 'T022': 'P0（含FR內明示P1條件時另測）', 'T023': 'P0（含FR內明示P1條件時另測）', 'T024': 'P0（含FR內明示P1條件時另測）', 'T025': 'P0（含FR內明示P1條件時另測）', 'T026': 'P0（含FR內明示P1條件時另測）', 'T027': 'P0（含FR內明示P1條件時另測）', 'T028': 'P0（含FR內明示P1條件時另測）', 'T029': 'P0（含FR內明示P1條件時另測）', 'T030': 'P0（含FR內明示P1條件時另測）', 'T031': None, 'T032': 'P0（含FR內明示P1條件時另測）', 'T033': 'P0（含FR內明示P1條件時另測）', 'T034': 'P1', 'T035': 'P0（含FR內明示P1條件時另測）', 'T036': 'P0（含FR內明示P1條件時另測）', 'T037': 'P0（含FR內明示P1條件時另測）', 'T038': 'P0（含FR內明示P1條件時另測）', 'T039': None, 'T040': 'P0（含FR內明示P1條件時另測）', 'T041': 'P0（含FR內明示P1條件時另測）', 'T042': 'P0（含FR內明示P1條件時另測）', 'T043': 'P0（含FR內明示P1條件時另測）', 'T044': 'P0（含FR內明示P1條件時另測）', 'T045': None, 'T046': 'P0（含FR內明示P1條件時另測）', 'T047': 'P0（含FR內明示P1條件時另測）', 'T048': 'P0（含FR內明示P1條件時另測）', 'T049': 'P0（含FR內明示P1條件時另測）', 'T050': 'P0（含FR內明示P1條件時另測）', 'T051': None, 'T052': 'P0（含FR內明示P1條件時另測）', 'T053': 'P0（含FR內明示P1條件時另測）', 'T054': 'P0（含FR內明示P1條件時另測）', 'T055': 'P0（含FR內明示P1條件時另測）', 'T056': 'P0（含FR內明示P1條件時另測）', 'T057': None, 'T058': 'P0（含FR內明示P1條件時另測）', 'T059': 'P0（含FR內明示P1條件時另測）', 'T060': 'P0（含FR內明示P1條件時另測）', 'T061': 'P0（含FR內明示P1條件時另測）', 'T062': 'P1', 'T063': 'P1', 'T064': 'P1', 'T065': None, 'T066': 'P1', 'T067': 'SECURITY', 'T068': 'RACE', 'T069': 'RECOVERY', 'T070': 'LIMITS', 'T071': 'MANUAL', 'T072': 'DIAGRAM', 'T073': 'PARITY', 'T074': 'DELIVERY', 'T075': 'RELEASE'}
+ actual_task_labels={m.group(1):m.group(2) for m in re.finditer(r'^- \[[ xX]\] (T\d{3})(?: \[([^\]]+)\])?',tasks,re.M)}
+ check('original T001-T075 labels preserve their semantic stage',all(actual_task_labels.get(t)==label for t,label in original_task_labels.items()))
  # No hidden second task body outside the declared task documents.
  extra=[]
  for file in (root/'specs').rglob('*.md'):
@@ -122,6 +129,11 @@ else:
  fr_execution_tasks={x[k] for x in trace for k in ['task','test_task']}
  valid_preparation={t for t,stage in stage_metadata.items() if t in taskids and t not in original_tasks and stage in {'PREPARATION','DOCUMENTATION'} and stage_tags.get(t)==stage and taskowner.get(t)=='_shared' and t not in fr_execution_tasks and 'T001' in task_prereqs(t)}
  check('new preparation tasks are explicit while original execution IDs cannot be relabeled',stage_metadata==stage_tags and set(stage_metadata)==valid_preparation)
+ check('T076 remains shared document/read-only preparation, not product evidence',taskowner.get('T076')=='_shared' and stage_metadata.get('T076')=='PREPARATION' and deps.get('T076')==['T001'] and not any('T076' in ts for ts in fmap['supplementary_acceptance_tasks'].values()))
+ check('T077 remains shared execution behind T010 T009 T076',taskowner.get('T077')=='_shared' and {'T010','T009','T076'}<=set(deps.get('T077',[])) and 'T077' not in stage_metadata and 'T077' not in stage_tags)
+ check('T065 keeps feature 002 and F002_P0 plus Sheets spike prerequisite',taskowner.get('T065')=='002-guided-notes' and {'F002_P0','T077'}<=set(deps.get('T065',[])))
+ check('GS-F08 retains both real integration and manual E2E task coverage',{'T066','T071'}<=set(fmap['supplementary_acceptance_tasks'].get('GS-F08',[])) and all(any(re.match(r'^- \[ \] '+t+r'\b|^- \[[xX]\] '+t+r'\b',line) and 'GS-F08' in line for line in text('specs/_shared/tasks.md').splitlines()) for t in ['T066','T071']))
+
  phase_bypasses={t:sorted((planning_prerequisites|{'T010'})-task_prereqs(t)) for t in set(taskids)-preparation_tasks-valid_preparation if not (planning_prerequisites|{'T010'})<=task_prereqs(t)}
  check('implementation and downstream tasks retain Diagram First and G2 ancestry',not phase_bypasses,json.dumps(phase_bypasses,sort_keys=True))
  incompatible=[]
@@ -134,7 +146,7 @@ else:
  check('cross-feature test task ownership is explicit and valid',all(taskowner.get(x['test_task']) in prior(x['feature'])|{x['feature'],'_shared'} for x in trace))
  check('FR implementation tasks retain their exact FR and QF references',all(any(re.match(r'^- \[[ xX]\] '+x['task']+r'\b',line) and x['fr'] in line and x['test'] in line for line in text(x['tasks_file']).splitlines()) for x in trace))
  if a.initial:
-  check('initial snapshot exactly 75 tasks and four features',len(taskids)==75 and len(features)==4)
+  check('revised unimplemented snapshot has exactly its 77 task IDs and four features',set(taskids)==revised_tasks and len(taskids)==len(revised_tasks) and len(features)==4)
   check('p22 scripts templates honestly remain uninitialized',not(root/'.specify/scripts').exists() and not(root/'.specify/templates').exists() and '尚未初始化' in text('README.md'))
  const=text('.specify/memory/constitution.md')
  check('Diagram First appendix names QuizFlow and stages','原則 VII：QuizFlow' in const and 'XX' not in const and all(x in const for x in ['Specification Phase','Artifact Generation','Planning Phase','Implementation Phase']))
@@ -165,9 +177,18 @@ else:
    if path not in allowed or not pure_shared_pointer(path,canonical):
     shared_docs_ok=False;bad_shared_docs.append(str(path.relative_to(root)))
  check('single canonical model and API body, optional feature files are pure pointers',shared_docs_ok,','.join(bad_shared_docs))
+ # Static invariant clauses only: they reject known document regressions, not runtime bugs.
+ integrity_model=text('specs/_shared/data-model.md')
+ check('source fingerprint contract includes every answer-target original value type and formula','SOURCE_FINGERPRINT：來源canonical fingerprint包含全部tabs所有格的值／型別／公式，包括所有答案目標格的原值；不以mapping targets遮罩排除任何來源格。' in integrity_model)
+ check('completed comparison exempts only actual written winner cells and protects unanswered targets','COMPLETED_DIFF：完成版比較只豁免本次真正有winner且實際寫入的cells；未作答格不豁免且須與snapshot一致，不得豁免所有mapping targets。' in integrity_model)
+ check('runtime machine verification stays separate from GS-F04 GS-F08 human acceptance','RUNTIME_VERIFIED：每次匯出COMPLETE／verified由機器讀回核對決定；GS-F04／GS-F08人工驗收另行記錄，不是每次匯出runtime人工gate。' in integrity_model)
+
  supplementary=fmap['supplementary_acceptance_tasks']
- check('all 82 ledger cases map to existing tasks',set(supplementary)|{x['test'] for x in trace}=={r['test_id'] for r in rows} and not(set(supplementary)&{x['test'] for x in trace}) and all(ts and set(ts)<=set(taskids) for ts in supplementary.values()))
- expected_rows=82
+ check('all ledger cases map to existing tasks',set(supplementary)|{x['test'] for x in trace}=={r['test_id'] for r in rows} and not(set(supplementary)&{x['test'] for x in trace}) and all(ts and set(ts)<=set(taskids) for ts in supplementary.values()))
+ required_sk={'SK-AUTH01','SK-PRIV01','SK-RACE01','SK-RACE02','SK-RACE03','SK-IDEM01','SK-FMT01','SK-URL01','SK-URL02','SK-URL03','SK-REC01','SK-REC02','SK-REC03','SK-FAIL01','SK-FAIL02','SK-FAIL03','SK-FAIL04','SK-FAIL05','SK-UX01','SK-PERF01'}
+ required_gs={f'GS-F{n:02}' for n in range(1,9)}
+ check('original SK cases and all eight GS cases remain in ledger and task mapping',required_sk|required_gs<=set(supplementary) and required_sk|required_gs<={r['test_id'] for r in rows})
+ expected_rows=90
 ids=[x['test_id'] for x in rows]
 check('planned ledger IDs are unique and retain required coverage',len(ids)>=expected_rows and len(set(ids))==len(ids) and qf<=set(ids))
 check('ledger uses valid status values',all(x['status'] in {'NOT_RUN','PASS','FAIL','BLOCKED'} for x in rows))

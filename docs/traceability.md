@@ -93,3 +93,20 @@
 | SK-FAIL05 | T030, T061, T069 |
 | SK-UX01 | T051, T056, T064, T071 |
 | SK-PERF01 | T070 |
+
+## Sheets工程驗證附錄（未新增FR）
+
+驗收正文見[共同Sheets計畫](../common/SHEETS-FEASIBILITY.md)。T076僅文件／唯讀盤點，不能充當GS產品執行；GS-F01～08全部NOT_RUN。
+
+| GS | 執行任務 |
+|---|---|
+| GS-F01 | T077 |
+| GS-F02 | T077, T065 |
+| GS-F03 | T077, T065 |
+| GS-F04 | T077, T065 |
+| GS-F05 | T077, T065 |
+| GS-F06 | T077, T065 |
+| GS-F07 | T077, T065 |
+| GS-F08 | T066, T071 |
+
+T077依T010/T009/T076，不標PREPARATION，保留CLI PNG／人工看圖／G2。T065仍owner002且依F002_P0與T077；GS-F08必須教師＋至少兩組真實產品E2E，不能以固定winner fixture代替。全部47FR既有追溯與原82案例不變，新增8案後90例。

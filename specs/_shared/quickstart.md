@@ -41,3 +41,7 @@ T003–T009應產出真實且在乾淨環境驗證的下列資料，不得把猜
 ## 工具要求 feature-local 模型／契約時
 
 可以建立純指標，不複製規範正文。格式僅允許一行 `# 標題`、空行及一個完整相對 Markdown 連結。例：feature 根的 data-model.md 使用 「連結文字：共用模型；相對目標：../_shared/data-model.md」；feature 的 contracts/api-contract.md 使用 「連結文字：共用契約；相對目標：../../_shared/contracts/api-contract.md」。這兩個是格式範例，連結相對於各自的新檔案，不是相對於本頁。除此之外不要加入欄位／payload／需求正文，也不能指向另一個 feature。validator 會解析實際目標，確保只回到本 repo 唯一共享正文。
+
+## 本修訂的未實作快照
+
+`python3 tools/validate_documents.py --initial`適用SHEETS-FEASIBILITY-r1的77任務與90例NOT_RUN，並非只限原75任務。T076可做文件／唯讀來源盤點；T077真Sheets spike仍須T010/T009/T076與真PNG／人工看圖／G2及操作授權，現在不要執行。細節見[共同Sheets計畫](../../common/SHEETS-FEASIBILITY.md)。

@@ -14,7 +14,34 @@ actor Teacher
 participant ProjectionService as Projection
 database PostgreSQL as DB
 participant ExportService as Export
-collections "Immutable originals" as Originals
+collections "Immutable originals (xlsx)" as Originals
+participant MappingService as Mapping
+participant SheetsAdapter as Sheets
+participant "Google Drive / Sheets" as Google
+
+== Native import feasibility: after PNG / human review / G2 and authorization ==
+Teacher -> Mapping : P1 validated source / operationId
+Mapping -> Auth : owning teacher, WAITING and permitted file operation
+Mapping -> Sheets : read authorized originalId and all tabs
+Sheets -> Google : complete native workbook copy(originalId)
+alt copy timeout or response lost
+  Sheets -> Google : reconcile operation and known copy ID
+  Sheets --> Mapping : UNKNOWN unless actual outcome is established
+  Mapping --> Teacher : not confirmed; no blind retry / deletion / permission change
+else confirmed whole snapshotId (different from originalId)
+  Sheets -> Google : read all snapshot tabs, values, formulas, merge ranges and required format
+  Sheets -> Sheets : fingerprint ALL cells: values/types/formulas incl. answer originals; worksheet identity
+  Sheets --> Mapping : immutable snapshotId + dynamic question/part/anchor candidates
+  Mapping --> Teacher : preview / correct / confirm mapping
+  Teacher -> Mapping : confirm valid mapping version
+  Mapping -> DB : persist frozen source binding; start later freezes mapping
+end
+note over Mapping,Google
+  Do not write answers to original or snapshot.
+  No new OAuth, service account or saved token is authorized by this diagram.
+  T076 is document/read-only preparation; T077 remains an implementation spike.
+  GS-F01 product execution is not satisfied by assistant read-only source review.
+end note
 
 == Join versus end: AuthService serializes new identities (FR-M01-07 / QF-S04) ==
 StudentUI -> Auth : join with activity code + group password
@@ -154,14 +181,47 @@ Teacher -> Export : request completed workbook copy
 Export -> Auth : validate owning teacher
 Export -> DB : require ENDED; read frozen mapping and submissions
 DB --> Export : minimum accepted_event_seq per question, all winner parts
-Export -> Originals : read original bytes; verify stored hash
-Originals --> Export : unchanged workbook
-Export -> Export : clone workbook; write winner answers as TEXT at
-Export -> Export : mapped sheet + merged anchor; preserve other content/layout
-Export --> Teacher : independent completed workbook (or explicit export error)
+alt xlsx fallback
+  Export -> Originals : read immutable bytes; verify stored SHA
+  Originals --> Export : unchanged workbook
+  Export -> Export : clone; write mapped winner answers as literal TEXT
+  Export -> Export : reopen and verify all sheets / non-targets / required format
+  Export --> Teacher : verified independent xlsx or explicit error
+else authorized native Sheets route
+  Export -> Sheets : same frozen snapshotId + map + result fingerprint + operationId
+  Sheets -> Google : verify snapshot canonical structure fingerprint; whole copy(snapshotId)
+  alt copy timeout or outcome unknown
+    Sheets -> Google : reconcile operation / known completedId first
+    Sheets --> Export : UNKNOWN until confirmed; no blind duplicate copy
+  else confirmed completedId distinct from originalId and snapshotId
+    Sheets -> Google : reread copied tabs and merges; bind worksheet identity to sheetId
+    Sheets -> Sheets : verify FULL fingerprint incl. answer originals; mapping / worksheet / anchors
+    Sheets -> Sheets : derive expected_write_set E from actual winner complete parts
+    Sheets -> Google : completedId only: RAW or stringValue; minimal userEnteredValue mask
+    alt write timeout or outcome unknown
+      Sheets -> Google : read back actual values and reconcile before any safe retry
+      Sheets --> Export : UNKNOWN unless actual write outcome is established
+    else response received
+      Sheets -> Google : read ALL tabs; establish actual written_cells W; require W = E
+      Sheets -> Sheets : W equals expected raw STRING (no formulas); all other cells match snapshot
+      Sheets -> Sheets : unanswered targets included; required formats never exempt
+      alt all required verification passes
+        Sheets --> Export : MACHINE verified completedId
+        Export --> Teacher : COMPLETE and authorized completed-copy link
+      else mismatch / drift / missing tab / stale map
+        Sheets --> Export : VERIFY_FAILED; preserve evidence, no auto deletion or expansion
+        Export --> Teacher : not completed; actionable failure
+      end
+    end
+  end
+end
 note over Export,Originals
   No valid submission: leave target unchanged.
-  Preserve source; no upload/overwrite to Google Sheets is assumed.
+  Preserve source and frozen snapshot; write only authorized completed copy.
+  Native copy/write are NOT atomic; UNKNOWN never means success.
+  Fixed winner fixture checks adapter only; GS-F08 requires real product E2E.
+  GS-F04/08 human acceptance is separate from per-export machine verification.
+  Never exempt all mapped targets; unanswered targets must match snapshot.
   Treat =,+,-,@ prefixes as answer text, not executable formulas.
   A grouped-question winner supplies every part; never mix groups.
 end note

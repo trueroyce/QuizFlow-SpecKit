@@ -12,8 +12,8 @@ PASS: supplementary QF coverage loss rejected | expected=1, actual=1
 PASS: PASS without evidence rejected | expected=1, actual=1
 PASS: real task progress allowed by default | expected=0, actual=0
 PASS: real task progress rejected by initial only | expected=1, actual=1
-PASS: new unique mapped T076 allowed by default | expected=0, actual=0
-PASS: new unique mapped T076 rejected by initial only | expected=1, actual=1
+PASS: new unique mapped T078 allowed by default | expected=0, actual=0
+PASS: new unique mapped T078 rejected by initial only | expected=1, actual=1
 PASS: map plus Markdown T004 bypass rejected | expected=1, actual=1
 PASS: map plus Markdown T010 drops PNG rejected | expected=1, actual=1
 PASS: map plus Markdown feature implementation bypass rejected | expected=1, actual=1
@@ -28,4 +28,20 @@ PASS: new pre-gate task needs matching map metadata | expected=1, actual=1
 PASS: new pre-gate task needs matching Markdown tag | expected=1, actual=1
 PASS: new preparation task must retain baseline prerequisite | expected=1, actual=1
 PASS: original implementation cannot relabel to bypass gates | expected=1, actual=1
-SUMMARY: 30/30 validator regression cases passed.
+PASS: T076 preparation cannot skip T001 | expected=1, actual=1
+PASS: T077 cannot bypass G2 by map plus Markdown edit | expected=1, actual=1
+PASS: T077 cannot drop storage prerequisite | expected=1, actual=1
+PASS: T077 cannot drop preparation prerequisite | expected=1, actual=1
+PASS: T077 cannot become pre-gate preparation | expected=1, actual=1
+PASS: T065 cannot drop F002_P0 | expected=1, actual=1
+PASS: T065 cannot drop T077 | expected=1, actual=1
+PASS: GS-F08 cannot drop manual E2E coverage | expected=1, actual=1
+PASS: T076 cannot count as product GS evidence | expected=1, actual=1
+PASS: GS case cannot disappear by coordinated ledger/map edits | expected=1, actual=1
+PASS: original SK case cannot disappear by coordinated ledger/map edits | expected=1, actual=1
+PASS: original non-preparation label cannot be changed | expected=1, actual=1
+PASS: source fingerprint cannot omit answer original values | expected=1, actual=1
+PASS: source fingerprint cannot omit cell types and formulas | expected=1, actual=1
+PASS: completed comparison cannot exempt all mapped targets | expected=1, actual=1
+PASS: human GS acceptance cannot become each export runtime gate | expected=1, actual=1
+SUMMARY: 46/46 validator regression cases passed.

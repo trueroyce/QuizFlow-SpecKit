@@ -81,3 +81,11 @@ SK-FAIL04,CURRENT-FRD v1.3,,,,,See manual-acceptance.md / baseline/ACCEPTANCE.md
 SK-FAIL05,CURRENT-FRD v1.3,,,,,See manual-acceptance.md / baseline/ACCEPTANCE.md,,,NOT_RUN,
 SK-UX01,CURRENT-FRD v1.3,,,,,See manual-acceptance.md / baseline/ACCEPTANCE.md,,,NOT_RUN,
 SK-PERF01,CURRENT-FRD v1.3,,,,,See manual-acceptance.md / baseline/ACCEPTANCE.md,,,NOT_RUN,
+GS-F01,CURRENT-FRD v1.3,,,,,以產品受控測試身分讀兩官方來源，核對可讀／可copy／目的可寫權限與完整snapshot，記ID、全部tabs／merge及限制；不以助理唯讀盤點替代產品執行。,,,NOT_RUN,工程驗證尚未執行；本次僅文件整理，未建立授權或操作真實Sheets。
+GS-F02,CURRENT-FRD v1.3,,,,,實測單題6題6格、題組4題6格及移位／多tab動態變體；核對實際merge anchor，小題標記不覆寫，fixture座標不得寫死。,,,NOT_RUN,工程驗證尚未執行；本次僅文件整理，未建立授權或操作真實Sheets。
+GS-F03,CURRENT-FRD v1.3,,,,,整份native原件copy為frozen snapshot，再由同一snapshot產completed copy；三ID分離，原件與snapshot均未被答案寫入。,,,NOT_RUN,工程驗證尚未執行；本次僅文件整理，未建立授權或操作真實Sheets。
+GS-F04,CURRENT-FRD v1.3,,,,,讀回全部tabs，比對非目標值／公式／merge與必要格式；只改有winner的核准答案anchor，不能重建摘要表。,,,NOT_RUN,工程驗證尚未執行；本次僅文件整理，未建立授權或操作真實Sheets。
+GS-F05,CURRENT-FRD v1.3,,,,,RAW或stringValue及最小field mask保留公式前綴／apostrophe／TAB／空白／換行原文為文字，無公式執行或非目標格式覆寫。,,,NOT_RUN,工程驗證尚未執行；本次僅文件整理，未建立授權或操作真實Sheets。
+GS-F06,CURRENT-FRD v1.3,,,,,實測權限不足／撤銷／429／逾時；不擴權或假成功，遵retry-after且先查先前結果；UNKNOWN保留去敏證據。,,,NOT_RUN,工程驗證尚未執行；本次僅文件整理，未建立授權或操作真實Sheets。
+GS-F07,CURRENT-FRD v1.3,,,,,來源後改不改frozen snapshot；copy/write非原子，timeout先查已知副本與寫入結果再安全接續，不盲重試／自動刪除。,,,NOT_RUN,工程驗證尚未執行；本次僅文件整理，未建立授權或操作真實Sheets。
+GS-F08,CURRENT-FRD v1.3,,,,,教師與至少兩組經真實產品匯入→校正確認→start→完整提交→end→結果→native completed copy讀回；真winner及全部parts一致，不以固定winner fixture取代E2E。,,,NOT_RUN,工程驗證尚未執行；本次僅文件整理，未建立授權或操作真實Sheets。

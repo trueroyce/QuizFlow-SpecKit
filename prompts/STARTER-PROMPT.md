@@ -19,3 +19,11 @@
 共同需求／DEC 已定部分不重問。EXT-01/02 的 .xlsx 與完成版課程認定、EXT-03 的截止時區／提交入口及共同限制仍未決，以 common/OPEN-GAPS.md 和 SHARED-LIMITS.md 為準。兩組需求不得暗改；P1 是共同目標，不是默默刪掉。
 
 請回報：本 feature 成果與前置、找到的具體問題、必要變更 diff、`python3 tools/validate_documents.py` 實際結果、還沒執行的項目，以及下一個最小可驗收步驟。不要把文件檢查 PASS 當產品 PASS。
+
+## 本輪Sheets工程驗證前移
+
+讀common/SHEETS-FEASIBILITY.md。原T001～T075不重編／改標籤；新增共享T076 [PREPARATION]只文件／唯讀盤點且依T001，T077真fixture spike依T010/T009/T076且不准標PREPARATION。T077仍須Diagram First、三張真CLI PNG／人工看圖與G2；目前只修文件，禁止操作真實Sheets、OAuth／服務帳號／token保存／持續存取或產品實作。T065保留002 owner及F002_P0並加T077，URL UI仍P1。
+
+完整native原件→frozen snapshot→completed copy三ID分離；mapping含worksheet identity、canonical merge anchor、question-part ID、version與canonical structure fingerprint，不假定copy後sheetId相同。RAW或stringValue與最小field mask，全部tabs讀回。copy/write非原子，timeout先查結果，UNKNOWN不宣稱成功，不盲重試／自動刪除／擴權。GS-F01～08都NOT_RUN，T066/T071的GS-F08須真教師＋兩組產品E2E，固定winner fixture不能替代；.xlsx及EXT-01/02保留，47FR與DEC-010不變。
+
+`--initial`驗本修訂版77任務、90例未實作快照；不再硬限75，也不允許已勾選任務或假PASS。完成產品實作後用日常模式保留真實進度。

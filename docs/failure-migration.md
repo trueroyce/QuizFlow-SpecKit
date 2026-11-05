@@ -34,3 +34,7 @@
 結構化log：correlationId、operation、activityId（內部受控）、結果code、latency、retry/lock等待；禁止password、cookie、authorization、raw answer、OAuth token、可識別學生資料。匿名group UUID也只限必要除錯。權威evidence可使用已去敏識別與event_seq，但學生endpoint永不提供。
 
 服務ready需DB連通、schema相容、source目錄可讀寫及key存在；不把health endpoint洩漏設定。debug與真實資料分開。修復每次必須保存實際failed→fixed→retested紀錄，不能改原失敗證據為Pass。
+
+## 原生Sheets故障分支（GS-F06／07，NOT_RUN）
+
+僅對專用、可復原且授權的測試副本注入來源變動、snapshot改動、權限撤銷或回覆遺失，不修改官方原表。403/404／無讀取、copy或目的寫入權限時停止；429有界退避；copy或write逾時先查operationId與已知ID及真實讀回。無法判斷副本是否建立或寫入是否完成就保持UNKNOWN，不回成功、不盲重複copy、不自動刪除或擴權。查明可安全接續才使用同一frozen mapping與snapshot重試；snapshot指紋改變或mapping stale則拒絕，不能回退到可變原件猜格位。

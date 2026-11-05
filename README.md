@@ -2,7 +2,7 @@
 
 教師匯入 Guided Notes，學生分組搶答，結束後將最快有效答案回填完成版。
 
-**目前是規格與交接稿，不是可啟動產品。** 47 條 FR、75 項任務及 10 個 DEC 都保留；產品測試全為 NOT_RUN。三張 PlantUML 原始圖已有，PNG／人工看圖未完成，各 plan 仍為 provisional。
+**目前是規格與交接稿，不是可啟動產品。** 47 條 FR、77 項任務（原75項＋T076/T077）及 10 個 DEC 都保留；產品測試全為 NOT_RUN。三張 PlantUML 原始圖已有，PNG／人工看圖未完成，各 plan 仍為 provisional。
 
 ## 新手只走這三步
 
@@ -19,7 +19,7 @@
 | 003 | 首次有效提交、同步、教師監控與學生作答 | 20 / 24 | [spec → plan → tasks](specs/003-live-quiz/spec.md) |
 | 004 | 結束確認、結果、完成版串接與報表 | 9 / 10 | [spec → plan → tasks](specs/004-results-export/spec.md) |
 
-另外 20 項[共用任務](specs/_shared/tasks.md)處理基礎、跨功能測試與交付。所有 T 編號全專案唯一且未重編；[FR/T/QF 對照](docs/traceability.md)可查每條需求歸誰負責。002 用指定勝出 fixture 測回填，004 接真實結果，不形成循環依賴。
+另外 22 項[共用任務](specs/_shared/tasks.md)處理基礎、跨功能測試與交付。所有 T 編號全專案唯一且未重編；[FR/T/QF 對照](docs/traceability.md)可查每條需求歸誰負責。002可用指定勝出fixture隔離回填，004接真實結果；GS-F08仍須教師＋兩組真實產品E2E，不可被fixture取代，也不形成循環依賴。
 
 ## 對照課堂 p22–28
 
@@ -49,6 +49,12 @@ diagrams/                         component / class / sequence .puml
 - [目前狀態](docs/STATUS.md)、[結構遷移決策](docs/FEATURE-MIGRATION.md)、[文件檢查](VALIDATION.md)
 - [人工驗收](docs/manual-acceptance.md)、[圖碼審查](docs/diagram-code-review.md)、[交付清單](docs/handoff/demo-and-submission.md)
 
-執行 `python3 tools/validate_documents.py` 檢查文件；首次未開發快照加 `--initial`；比較另一組加 `--peer ../quizflow-openspec`。這不是官方 CLI、PNG 或產品驗收。
+執行 `python3 tools/validate_documents.py` 檢查文件；檢查本修訂版未實作快照加 `--initial`（77任務／90案例皆未執行）；比較另一組加 `--peer ../quizflow-openspec`。這不是官方 CLI、PNG 或產品驗收。
 
-共同需求版本仍為 CURRENT-FRD v1.3，來源基線為 QF-STARTER-2026-11-05-v1；本次只改結構為 QF-FEATURES-v2，不代表 Git tag。課程截止為 2026-11-30 00:00（當日開始），時區／提交入口及 .xlsx／完成版認定仍未確認。
+共同需求版本仍為 CURRENT-FRD v1.3，來源基線為 QF-STARTER-2026-11-05-v1；四feature結構仍為 QF-FEATURES-v2，本次追加Sheets工程文件修訂，不代表 Git tag。課程截止為 2026-11-30 00:00（當日開始），時區／提交入口及 .xlsx／完成版認定仍未確認。
+
+## 先驗證Sheets工程風險
+
+[共同Sheets可行性計畫](common/SHEETS-FEASIBILITY.md)：T076只整理文件、唯讀來源與現有權限盤點；T077實際fixture spike仍要T010/T009/T076、三張CLI PNG／人工看圖與G2，不能搶跑。T065仍屬002並依F002_P0＋T077；Sheets URL教師UI保持P1。
+
+原生完整workbook需原件→frozen snapshot→完成副本，三ID分離、動態mapping、只寫安全文字並讀回全部tabs。GS-F01～08全NOT_RUN，三圖修改後PNG仍未跑、plan仍provisional；沒有建立OAuth、服務帳號、token保存或持續存取，.xlsx保留，EXT-01/02仍OPEN。本修訂標記SHEETS-FEASIBILITY-r1，不是產品完成、正式核准或Git tag。

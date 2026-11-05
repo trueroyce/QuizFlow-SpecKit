@@ -26,7 +26,7 @@
 
 ## 整合、品質與交付
 
-- [ ] T066 [P1] 補tests/e2e/extensions.spec.ts：題組所有part同筆、四題六格、CSV安全匯出、win/participation摘要、可skip動畫、URLadapter；兩組對齊啟用清單。 依賴：F001_P0,F002_P0,F003_P0,F004_P0,T034,T062,T063,T064,T065。
+- [ ] T066 [P1] 補tests/e2e/extensions.spec.ts：題組所有part同筆、四題六格、CSV安全匯出、win/participation摘要、可skip動畫、URLadapter及GS-F08教師＋至少兩組的真實產品E2E（匯入／確認／start／submit／end／完成版讀回）；禁止固定winner fixture代替；兩組對齊啟用清單。 依賴：F001_P0,F002_P0,F003_P0,F004_P0,T034,T062,T063,T064,T065。
 
 - [ ] T067 [SECURITY] 在backend/tests/integration/test_authorization_matrix.py逐endpoint測匿名/member/別活動teacher/owner；檢查snapshot/ETag無跨組洩漏、CSRF、cookie、logs無秘密。 依賴：F001_P0,F002_P0,F003_P0,F004_P0。
 
@@ -36,7 +36,7 @@
 
 - [ ] T070 [LIMITS] 執行tests/e2e/limits-and-latency.spec.ts，QF-S10邊界與至少100事件sync p95，記硬體/實際人數/版本；未核定數值不得Pass。 依賴：T008,F003_P0。
 
-- [ ] T071 [MANUAL] 由非該模組作者依docs/manual-acceptance.md跑教師＋A1/A2＋B1完整流程，官方兩範本/移位變體/人工格式檢查，逐項留證據。 依賴：T066,T067,T068,T069,T070。
+- [ ] T071 [MANUAL] 由非該模組作者依docs/manual-acceptance.md跑教師＋A1/A2＋B1完整流程，官方兩範本/移位變體/人工格式檢查，並執行GS-F08真實產品E2E與native completed copy人工比對，不能以spike或固定winner fixture代替；逐項留證據。 依賴：T066,T067,T068,T069,T070。
 
 - [ ] T072 [DIAGRAM] 實作後逐列完成docs/diagram-code-review.md，code↔3圖雙向查核、必要修改圖、CLI重新渲染PNG、版本hash與人工簽核。 依賴：F001_P0,F002_P0,F003_P0,F004_P0,T066。
 
@@ -53,3 +53,11 @@
 ## 新增前置文件任務
 
 原 T001～T075 的階段語意固定，不能靠改標籤略過產品 gate。新增的共用純文件／準備工作可用新全域 T 編號，在 Markdown 任務開頭加 `[DOCUMENTATION]` 或 `[PREPARATION]`，並在 specs/feature-map.json 的 task_stages 記同一 ID／值；至少依賴 T001，且不能被 FR trace 當作實作或產品測試任務。例：圖前術語釐清可依 T001，無須等 PNG／T010。未明確分類的新任務預設保留產品 gate。這是工作性質聲明，人工仍須確認任務確實不寫產品程式或跑產品測試。
+
+## Sheets 可行性前移（不改產品優先級）
+
+- [ ] T076 [PREPARATION] 依common/SHEETS-FEASIBILITY.md整理Sheets文件契約、官方兩來源的唯讀盤點與現有權限能力清單、GS-F01～08待驗證清單；只文件／唯讀，不寫產品程式、不建立fixture副本、不操作OAuth／服務帳號／token保存／持續存取、不擴權；無法讀取記錄原因而不宣稱通過。 依賴：T001。
+
+- [ ] T077 建立與執行真實Sheets fixture spike，先有明確實作及目標副本操作授權，且Diagram First的三圖CLI PNG／人工看圖及G2完整通過；驗GS-F01～07：整份native workbook原件→frozen snapshot→completed copy、動態mapping與merge核對、讀回所有tabs非目標值／公式／必要格式、RAW或stringValue文字安全、權限／撤銷／429／逾時reconcile及凍結重試；固定winner僅隔離adapter，不取代T066/T071的GS-F08真產品E2E，未跑維持NOT_RUN；缺授權即停在相依動作，不能偷換成PREPARATION繞gate。 依賴：T010,T009,T076。
+
+T076可在PNG前整理文件；T077不可。T065仍屬002並保留F002_P0前置再加T077，URL教師UI仍P1；.xlsx保留，EXT-01/02仍OPEN。三份圖源改動後需重新CLI渲染與人工檢視，本修訂不聲稱已完成。

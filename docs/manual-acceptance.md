@@ -63,3 +63,24 @@ QF-S01～S10及QF-DEL01～DEL05照`common/ACCEPTANCE.md`逐條執行。尤其QF-
 `evidence/results.csv`是空白執行ledger，不是報告。每案填baseline、commit、runner、UTC time+當地tz、fixture hashes、步驟、expected/actual、artifact paths、status、issue。驗收status只允許NOT_RUN/PASS/FAIL/BLOCKED。功能未實作或P1未啟用且尚未執行測試時，status保持NOT_RUN，並在issue或actual寫明「未實作／未啟用」；已排定執行但被缺件阻擋時可標BLOCKED並記錄原因。實作進度與驗收status分開，沒有實際執行證據不可標PASS。failure保留歷史，修復另列retest，不抹除原結果。
 
 自動測試記命令/exit code/原始log，人工驗收記畫面與實際開啟xlsx比較。兩組用相同input與可見結果，不要求內部框架或API路徑相同。範本真實內容未檢視前不得說已支援。
+
+## GS-F01～08 原生Sheets必跑證據
+
+完整規則見[共同Sheets計畫](../common/SHEETS-FEASIBILITY.md)。本次八案全部NOT_RUN，不把文件／唯讀來源檢查／xlsx能力當native copy/write已通過。
+
+1. GS-F01以產品受控測試身分讀官方兩來源並核對完整snapshot、所有tabs、merge、來源ID及可讀／可copy／目的可寫權限；T076／助理唯讀盤點不替代此測試。未取得副本寫入或OAuth授權就不做相依動作。
+2. GS-F02單題6/6、題組4/6，加移位、多tab與merge變體；G5/G6/G8/G9是小題標記不可覆寫，H5/H6/H8/H9與G11/G13只作fixture oracle並須實際merge核對。不得在產品寫死座標。
+3. GS-F03驗整份native original→frozen snapshot→completed copy，三ID分離、原件與snapshot不變；GS-F04逐tab比非目標值／公式／merge／必要格式，禁止只copy一tab或重建摘要表。
+4. GS-F05驗RAW或stringValue及最小field mask，含=,+,-,@、apostrophe、TAB、前後空白與換行；原文是文字而非公式。
+5. GS-F06驗權限不足、撤銷、429與timeout；GS-F07驗來源凍結、source改動與copy/write不確定結果。先查結果、不盲重試、不自動刪除副本或擴權；UNKNOWN不宣稱成功。
+6. GS-F08由非模組作者，以教師T、A1/A2同組及B1另一組，從真實產品UI／API匯入到確認、開始、真實有效提交、結束、結果、完成副本，逐題核對真winner及全parts，讀回全部tabs並人工檢視。T077固定winner fixture只驗adapter，不能替代T066/T071這項E2E。
+
+native證據記originalId／snapshotId／completedId、mapping version、worksheet identity對照、canonical structure fingerprint的版本與範圍、operationId及去敏讀回差異。Google原生不是xlsx SHA；xlsx仍另記binary hash。三張PNG／人工看圖未跑，plan保持provisional；新OAuth／服務帳號／token保存／持續存取須當次授權，現階段不做。.xlsx fallback不能關閉EXT-01/02。
+
+故障／來源變動注入僅限另建且已授權的專用可復原測試副本，不能修改官方原表；修改授權、撤銷或持續存取的動作仍須適用當次授權。
+
+### GS-F03／04／07差異遮罩反例（全部NOT_RUN）
+
+在已授權專用測試副本修改一個mapping答案格的原值／型別／公式，即使沒有winner，完整snapshot fingerprint也必須偵測差異。完成版對未作答mapped target注入差異必須拒絕；不得以「在mapping內」為由略過。另測有winner卻少寫一part、額外寫另一格或只改已寫格格式，均不能verified。保存expected_write_set／written_cells及全部tabs比較證據。
+
+每次匯出runtime由機器比較決定COMPLETE／verified；GS-F04／GS-F08需另外人工開啟Sheets檢查才可標該驗收案例PASS，但人工步驟不是每次產品匯出的runtime gate。

@@ -1,6 +1,7 @@
 # QuizFlow 共同交接基線
 
 - 交接版號：QF-STARTER-2026-11-05-v1
+- 工程文件修訂：SHEETS-FEASIBILITY-r1（不另建Git tag、不變需求版本）
 - 需求版本：CURRENT-FRD v1.3 補完稿（47 條 FR；第 1–16 節）
 - 匯出日期：2026-11-05 UTC
 - 狀態：規格與交接草案已準備。不是產品驗收，也不是已建立的 Git tag。
@@ -9,7 +10,7 @@
 
 ## 使用順序
 
-讀 CURRENT-FRD.md 全文、ACCEPTANCE.md、DECISIONS.md、OPEN-GAPS.md、SHARED-LIMITS.md，再讀該組工具文件及 prompts/STARTER-PROMPT.md。既有文件要沿用、對照與補齊，不從零重新初始化。
+讀 CURRENT-FRD.md 全文、ACCEPTANCE.md、DECISIONS.md、OPEN-GAPS.md、SHARED-LIMITS.md與SHEETS-FEASIBILITY.md，再讀該組工具文件及 prompts/STARTER-PROMPT.md。既有文件要沿用、對照與補齊，不從零重新初始化。
 
 ACCEPTANCE.md 只抽出 Notion 的「現行逐條驗收清單」，包括 47 條 QF-M 對照及 QF-S01～10、QF-DEL01～05，共 62 項現行檢查。歷史 M01-T／INT 等測試仍可從來源查閱，但不把早期待決敘述當成現況。正式 FRD 中歷史測試 ID 的引用由現行 QF 對照解釋。
 
@@ -30,3 +31,7 @@ ACCEPTANCE.md 只抽出 Notion 的「現行逐條驗收清單」，包括 47 條
 外部待確認：.xlsx 中介、完成版副本的課程認定；2026-11-30 00:00 的時區及提交入口。內部待核定：SHARED-LIMITS.md 的共同提案值、選定 P1 的排程。已確認 DEC 不重問。
 
 兩組各交付一部 ≤5 分鐘 Demo 影片，包含教師＋至少兩組學生及所選共同 P1。完整教學另見各組教材，不用本檔代替操作教學。
+
+## 本輪共同文件清單
+
+common/共八檔：BASELINE、CURRENT-FRD、ACCEPTANCE、DECISIONS、OPEN-GAPS、SHARED-LIMITS、SOURCE-INDEX、SHEETS-FEASIBILITY（皆.md）。新增8項GS工程驗證不取代既有62項QF；前移驗證順序、不變業務需求。DECISIONS與SHARED-LIMITS正文沿用，核定狀態不變。

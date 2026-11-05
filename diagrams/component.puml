@@ -17,10 +17,15 @@ package "Server-side authorization boundary" {
   component SubmissionService
   component ProjectionService
   component ExportService
+  component SheetsAdapter
 }
 database "PostgreSQL\ntransaction authority" as DB
 folder "Immutable workbook storage\noriginal bytes + hash" as Originals
 artifact "Completed workbook COPY\nstudent answers stored as text" as Copy
+cloud "Google Drive / Sheets APIs\nauthorized access only" as Google
+artifact "Native ORIGINAL\noriginalId / never write" as NativeOriginal
+artifact "Frozen whole-workbook SNAPSHOT\nsnapshotId / never write answers" as Snapshot
+artifact "Native completed COPY\ncompletedId / only answer anchors" as NativeCompleted
 Teacher --> TeacherUI
 Student --> StudentUI
 TeacherUI --> AuthService : teacher session
@@ -44,7 +49,14 @@ SubmissionService --> DB : activity row lock + atomic answers\nunique (activity,
 ProjectionService --> DB : read-only REPEATABLE READ\nauthorized snapshot
 ExportService --> DB : frozen map + per-question first valid submission
 ExportService --> Originals : read and verify source hash
-ExportService --> Copy : preserve worksheet layout\nwrite mapped winner answers as text
+ExportService --> Copy : xlsx: preserve worksheet layout\nwrite mapped winner answers as text
+MappingService --> SheetsAdapter : authorized source -> complete snapshot\nread all tabs / dynamic map / canonical fingerprint
+ExportService --> SheetsAdapter : frozen snapshot + mapping + actual winner\noperationId; check before retry
+SheetsAdapter --> Google : whole-workbook copy / RAW or stringValue\nminimal field mask / all-tabs readback
+Google --> NativeOriginal : read only
+NativeOriginal --> Snapshot : whole-workbook copy before mapping freeze
+Snapshot --> NativeCompleted : copy SAME frozen snapshot at export
+SheetsAdapter --> NativeCompleted : rebind worksheet identity to copied sheetId\nwrite only mapped canonical anchors; verify
 
 note bottom of ProjectionService
   Proposed polling, not broadcasts.
@@ -62,6 +74,21 @@ note bottom of DB
   Rank is derived per question from accepted_event_seq.
   Invalid/duplicate attempts consume no sequence number.
   Ordering is database serialization, not network-arrival FIFO.
+end note
+note bottom of SheetsAdapter
+  originalId, snapshotId and completedId are distinct.
+  Never write answers to original or snapshot.
+  Copy/write are NOT atomic; timeout -> UNKNOWN.
+  Reconcile known IDs and readback before retry; no blind copy,
+  automatic deletion, permission expansion or false success.
+  Source fingerprint includes ALL cell values/types/formulas, even target originals.
+  Completed comparison exempts only actually written winner values.
+  Unanswered targets match snapshot; no all-mapping-target exemption.
+  COMPLETE is machine verified; GS-F04/08 human acceptance is separate.
+  Native canonical structure fingerprint is not an xlsx byte hash.
+  No new OAuth/service account/token persistence in this draft.
+  T077 requires PNG + human visual review + G2.
+  GS-F08 uses real teacher + 2 groups, not a fixed winner fixture.
 end note
 note bottom of Originals
   .xlsx intermediate route is an engineering draft.

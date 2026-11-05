@@ -45,3 +45,7 @@
 | 待填 | 待分派 | 尚無 | 尚無 |
 
 未填欄位是待完成證據，不代表缺少規格草案；提交前必須實際填妥。
+
+## Sheets工程驗證交付補充
+
+SHEETS-FEASIBILITY-r1新增GS-F01～08，當前全NOT_RUN。展示前仍須三圖CLI PNG／人工看圖與G2、T077原生fixture及T066/T071真產品E2E。證據區分originalId／frozen snapshotId／completedId、canonical structure fingerprint與xlsx hash；全部tabs非目標內容與必要格式讀回。固定winner fixture不能冒充教師＋兩組完整流程。新OAuth／服務帳號／token保存／持續存取必須當次授權；.xlsx及EXT-01/02保留，工程成功不等同助教認可。

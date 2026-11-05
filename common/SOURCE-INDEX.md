@@ -32,3 +32,9 @@ SHARED-LIMITS.md 沿用已交付規格包中的 L-draft-1 與 Spec Kit v0.1 共�
 
 - v0.2～v1.1：https://app.notion.com/p/40ea2834bd4e81c5af17d5b62752bb2b
 - v1.2：https://app.notion.com/p/40ea2834bd4e81da8936db2fd24fa9f5
+
+## Sheets工程文件修訂來源
+
+SHEETS-FEASIBILITY-r1為本輪已授權的工程順序調整；正文見[SHEETS-FEASIBILITY.md](SHEETS-FEASIBILITY.md)。2026-11-05透過既有連線唯讀檢視兩份官方樣本metadata與限定範圍的值（不是完整工作簿或完整merge資料），可另記READ_ONLY_REVIEWED；未取得完整merge／copy／write／產品OAuth或E2E證據，所有GS案例仍NOT_RUN。題組G5/G6/G8/G9是小題標記，僅作人工oracle提示，不是寫入目標。
+
+技術依據：Google Sheets scopes、Drive files.copy、ValueInputOption RAW官方文件（連結見附錄）。本修訂不冒稱Notion已同步或助教已核准；正式採用時以兩repo相同文件、實際commit及Notion同步紀錄追溯。

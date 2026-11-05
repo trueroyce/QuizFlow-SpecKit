@@ -9,13 +9,14 @@
     "sha256": "65f1818b9fd6a96a0857a5d09a25583b824290a9825a9048341a683edb8bd44b"
   },
   "common_files": {
-    "common/ACCEPTANCE.md": "2b461a37dcd8ec4a023fb1fe3b8e3f306c154110f546315c7d735d58cbc37805",
-    "common/BASELINE.md": "34bf10a6869ba4b10e60d86dd67bf041085d155e99b23a90e3d9f01ee3404cc1",
-    "common/CURRENT-FRD.md": "5e7314537c7b29c0cade2e23b89841c268f020009c982dd57bd8cd4b79af1704",
+    "common/ACCEPTANCE.md": "82137755583be6806cdbdc62b8d3e6b4e4f6ed25a4241f28532877364732f2f0",
+    "common/BASELINE.md": "343156c83fa7cb2e99ee49559d736fba2a05de5311bb63d73b28a6c95c1fa12b",
+    "common/CURRENT-FRD.md": "4ca516f8df41beb8d00c3e17fd9de2c7eda2b42987d2e6aa752b83f7a7f36a2c",
     "common/DECISIONS.md": "ab0ea4a7442240c1be33475de3174ce0295a5e35958adcee56ec229d4bb2946c",
-    "common/OPEN-GAPS.md": "6093527ede9e4c46039624b9706dec9f92d30e51d4d9850a8fcb1da1f65c6035",
+    "common/OPEN-GAPS.md": "6b47b9437373cd8b0af1c0f19705bcaa525c5eac361a90be1e86d822407fc738",
     "common/SHARED-LIMITS.md": "4ac5759665d82a930a9b756cb3e144958057041500aef8d1529197a146defbdd",
-    "common/SOURCE-INDEX.md": "dbe539da6d967133d5b7c878bcb5a07e589541ca256d2c6d27994b7263d63705"
+    "common/SHEETS-FEASIBILITY.md": "52496b250b09a3565a0dcef577a16f28a08a5a40a8436cb0dabea31df3e9c016",
+    "common/SOURCE-INDEX.md": "b11b346812dc8ae0dce4bf58c777e580e1d74d80fed007578bfe650cc7dc2a7a"
   },
   "counts": {
     "functional_requirements": 47,
@@ -23,7 +24,11 @@
     "common_acceptance_cases": 62,
     "product_features": 4,
     "retained_tasks": 75,
-    "spec_kit_acceptance_ledger_rows": 82
+    "spec_kit_acceptance_ledger_rows": 90,
+    "planned_test_cases": 90,
+    "snapshot_tasks": 77,
+    "sheets_feasibility_cases": 8,
+    "original_spec_kit_acceptance_ledger_rows": 82
   },
   "unverified": [
     "product behavior",
@@ -33,5 +38,7 @@
     "deadline timezone and submission entry",
     "shared limits joint approval"
   ],
-  "structure_revision": "QF-FEATURES-v2"
+  "structure_revision": "QF-FEATURES-v2",
+  "documentation_revision": "SHEETS-FEASIBILITY-r1",
+  "source_repository_commit": "02c8013be7bcbcbf4c978ea5a7a8d6a682af5b65"
 }

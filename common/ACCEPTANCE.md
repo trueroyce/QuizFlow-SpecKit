@@ -111,3 +111,7 @@
 - 4:30–5:00：快速展示已選 P1 與 Repo 文件；SpecKit 指出三圖與一致性檢查證據。
 
 此為排演建議，非作業指定秒數。若功能較多，縮短解說，不犧牲核心流程證據或超過 5 分鐘。
+
+## Sheets工程驗證補充（不重編既有案例）
+
+現行62項QF保留。新增ENG-06的GS-F01～08見[SHEETS-FEASIBILITY.md](SHEETS-FEASIBILITY.md)，分開記錄產品證據；GS-F08必須完整產品教師＋兩組流程，早期固定winner fixture不算通過。全部GS初始為NOT_RUN，EXT-01／02仍待課程答覆。

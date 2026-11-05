@@ -77,3 +77,11 @@ c6ead6b722e30d1397941dbef2e7c284da382804e2d201f66308b4b397944114  diagrams/class
 - P0 single questions and P1 grouped questions use the same submission model; grouped answers are accepted atomically with one winning group.
 - Workbook copies preserve original non-answer content and supported layout; student answers are text values, not formulas. Unsupported workbook features must be reported.
 - `.xlsx` intermediate workflow acceptance remains unresolved (EXT-01). Diagram preparation does not settle this external requirement.
+
+## SHEETS-FEASIBILITY-r1圖源修訂
+
+2026-11-05：component/class/sequence新增原生Sheets整份snapshot／completed copy、三ID／worksheet identity／canonical fingerprint、最小文字寫入與非原子UNKNOWN/reconcile路徑。只有.puml來源修改；CLI渲染、PNG與人工看圖本輪未執行，仍BLOCKED，所有plan保持PROVISIONAL。不可沿用舊圖檢查作本修訂已通過證據。
+
+### 指紋與輸出差異遮罩修正
+
+2026-11-05獨立審查後：三份圖源補完整來源所有格值／型別／公式（含答案原值）、實際winner write set及未作答格保護，並分開runtime機器verified與GS-F04/08人工驗收。只有來源文件修正，未執行PlantUML CLI、PNG或人工看圖，plan仍PROVISIONAL。

@@ -12,8 +12,8 @@
 |---|---|
 | 前端 | TypeScript、React、Vite；教師與學生分開route及資料契約 |
 | 後端 | Python、FastAPI、Pydantic；同步DB transaction service |
-| 儲存 | PostgreSQL、SQLAlchemy、Alembic；原始xlsx保存在持久化data volume |
-| 工作簿 | openpyxl支援已驗證格式子集；unsupported features必須擋下或明示 |
+| 儲存 | PostgreSQL、SQLAlchemy、Alembic；原始xlsx在持久化data volume，native Sheets原件／snapshot／完成副本分離且記血緣 |
+| 工作簿 | T077先驗原生Sheets完整copy及最小文字回填；xlsx保留openpyxl已驗證子集；unsupported必須擋下或明示 |
 | 身分 | 伺服器端opaque session；教師管理密碼驗證與學生群組密碼分流 |
 | 測試 | pytest、真PostgreSQL integration、Playwright、人工工作簿比較 |
 | 部署 | 本機單一origin，前端開發proxy；正式示範可同origin build，毋須外部server |
@@ -31,7 +31,7 @@
 | III 授權 | 三種scoped DTO、every request auth、deny by default | 設計已描述；實測NOT_RUN |
 | IV 原件保護 | source hash、frozen map、literal text export | 設計已描述；真範本NOT_RUN |
 | V 證據 | 47逐條QF＋邊界/人工evidence ledger | 計畫完成；無Pass紀錄 |
-| VI 可恢復 | durable DB+source、reconcile、atomic export | 未實作 |
+| VI 可恢復 | durable DB+source、reconcile；xlsx atomic rename／native非原子copy-write | 未實作 |
 | VII Diagram First | .puml存在並作本plan主藍圖 | BLOCKED：缺真正CLI PNG及視覺檢查 |
 
 **不允許把BLOCKED轉為Pass。** 以下是先行準備的工程草案；補齊CLI與PNG後，重查圖→plan→tasks再人工核准implementation gate。沒有批准的架構例外。
@@ -49,13 +49,14 @@
 | ProjectionService | backend/app/services/projection.py | 同一snapshot狀態/資料、教師/組別/最終結果分流 |
 | ExportService | backend/app/services/export.py | frozen map與winner來源唯一、文字回填副本/CSV |
 | PostgreSQL | backend/app/models.py + migrations/ | 外鍵、unique constraints、權威狀態及持久化 |
-| Immutable originals | backend/app/storage/workbooks.py | hash-addressed原檔、安全路徑、atomic completion |
+| Immutable originals | backend/app/storage/workbooks.py | xlsx hash-addressed原檔、安全路徑、atomic rename |
+| SheetsAdapter | backend/app/services/sheets_import.py + workbook storage boundary | native完整snapshot／completed copy、worksheet identity、最小文字寫入、全tabs驗證及UNKNOWN reconcile |
 
 `../../docs/diagram-code-review.md`是實作後逐項對照表。檔案目前是預定位置，不代表已存在。
 
 ## Phase 0：研究與風險先行
 
-1. 用實際官方兩份Sheets與移位副本確認openpyxl round-trip能力；偵測可能遺失的shapes/charts等物件。若不符合必要版面，改採保留OOXML套件的目標格修改或別的已驗證adapter，更新圖與ADR；不能靜默丟物件。
+1. T076先做文件、官方兩份Sheets唯讀來源及既有權限盤點；T077在T010/T009/T076、真CLI PNG／人工看圖與G2後做GS-F01～07真fixture spike，先驗完整原生workbook copy，不把公開xlsx讀取當native round-trip。另驗xlsx保留路線的openpyxl保真子集；必要格式／物件不符就拒絕或改已驗證adapter，不能靜默遺失。
 2. 課程聯絡人確認EXT-01/02/03；只能保存真實回覆，不替助教接受xlsx。
 3. 先作為測試計畫設計同組/跨組/submit-vs-end同步屏障，實作時用真資料庫測。
 4. 確認工具/依賴可用與版本，使用lockfile；完成PlantUML CLI真正渲染後才解除G1。
@@ -103,15 +104,15 @@ Projection使用read-only REPEATABLE READ交易，在同一snapshot取得授權s
 ### 動態解析與映射
 
 - 上傳先檢查xlsx ZIP結構、壓縮/展開限制、路徑穿越、惡意XML、外部連結/宏；不接受.xlsm與未知可執行內容。限制是一致顯示的產品訊息。
-- 建立immutable source snapshot及hash。掃所有workbook sheets與merge ranges，不假定第一張。題號/小題標記、格式與鄰近結構形成候選與理由；空白本身不足以成為答案格。
+- xlsx建立immutable bytes及SHA；native先完整copy為immutable snapshot並記canonical structure fingerprint（非xlsx SHA）。掃所有workbook sheets與merge ranges，不假定第一張。題號/小題標記、格式與鄰近結構形成候選與理由；空白本身不足以成為答案格。
 - 優先辨識教師可選用的明確標記，例如`[[Q:1]]`、`[[A:1.a]]`；這是附加的來源資料規範，不是固定座標，不強迫官方未修改範本已有標記。無標記則用題號/區塊結構候選；歧義必須校正。
 - 教師可選用哪些有題目的來源工作表，逐題檢視display_number、part label、sheet/anchor/merge range。多表同號需加sheet qualifier確認，不能靜默合併題目或忽略sheet。
-- 所有合併格normalize到左上anchor；mapping唯一鍵為(version,sheet,anchor)。缺漏/衝突/超出來源範圍/公式/非允許答案區一律拒絕確認。
+- 所有合併格normalize到左上anchor；mapping唯一鍵為(version,worksheet identity,anchor)，另綁question-part ID與canonical structure fingerprint；copy後sheetId須實際對照。缺漏/衝突/超出來源範圍/公式/非允許答案區一律拒絕確認。
 - WAITING可另建mapping version，採expected_revision避免兩教師頁互相覆蓋。ACTIVE後禁止匯入/更換/校正，所有submission外鍵綁freeze版本。
 
 ### 回填、CSV、摘要
 
-ENDED以同一frozen map及每題minimum accepted_event_seq winner，取該筆全部parts，永不混組。來源hash確認後load原工作簿副本，使用mapping指定sheet與canonical anchor，設定儲存格literal string，保留raw answer；未答不動。先寫臨時檔，重新打開核對目標及非目標，完成才atomic rename並提供download；不能覆蓋原件路徑。
+以下atomic rename僅指xlsx檔案路線，不適用Google copy/write。ENDED以同一frozen map及每題minimum accepted_event_seq winner，取該筆全部parts，永不混組。來源hash確認後load原工作簿副本，使用mapping指定sheet與canonical anchor，設定儲存格literal string，保留raw answer；未答不動。先寫臨時檔，重新打開核對目標及非目標，完成才atomic rename並提供download；不能覆蓋原件路徑。
 
 openpyxl不是全Excel格式保證，尤其未知物件可能在round-trip遺失。必須對必要格式清單（values/formulas/merge/row height/column width/font/fill/border/alignment/number format/print settings/所有sheet）作比對；失敗不標成功。官方[openpyxl教學](https://openpyxl.readthedocs.io/en/stable/tutorial.html)說明複製/儲存限制，這是選型風險而非已驗證相容性。
 
@@ -119,11 +120,11 @@ CSV是P1，每筆submission-part一列，含題號、part、組別、answer_text
 
 ### P1 URL adapter
 
-URL只接受HTTPS的docs.google.com/spreadsheets合法ID格式；server從驗證後ID建官方端點，不抓任意URL、不跟隨至內網/任意host。權限不足明示，不要求公開分享，不自動變更permissions。若需OAuth，僅最小讀取權限，需實際設定/用戶同意；目前未建立grant。取得來源後仍以同樣snapshot→preview→confirm，不另開特例跳過mapping gate。平台權限路線未定前不能假稱已完成。
+URL只接受HTTPS的docs.google.com/spreadsheets合法ID格式；server從驗證後ID建官方端點，不抓任意URL、不跟隨至內網/任意host。權限不足明示，不要求公開分享，不自動變更permissions。只盤點來源讀取、整檔複製與完成副本寫入所需的各別最小權限；不能把唯讀access當可寫授權。新的OAuth、服務帳號、token保存或持續存取需當次明確授權，現階段未建立也不得建立。取得來源後仍以同樣snapshot→preview→confirm，不另開特例跳過mapping gate。平台權限路線未定前不能假稱已完成。
 
 ## Phase 2：實作與驗證順序
 
-依 specs/feature-map.json 與各 tasks.md：共享基礎 → 001 活動加入 → 002 學習單 → 003 核心提交與同步/UI → 004 結算報表 → 共用 P1／安全／人工／圖碼一致／兩組 parity。002 的回填使用固定勝出 fixture，004 才接入真實結果；URL adapter 留在 002。同一檔案不可兩人同時改；可平行的只有明確標[P]且依賴完成的任務。三圖先review再改code；改圖須重render且記理由。
+依 specs/feature-map.json 與各 tasks.md：共享基礎 → 001 活動加入 → 002 學習單 → 003 核心提交與同步/UI → 004 結算報表 → 共用 P1／安全／人工／圖碼一致／兩組 parity。T076文件盤點可在圖前；T077真Sheets spike仍在Diagram First/G2後、T065前。002可用指定勝出fixture隔離adapter，004再接真實結果，但GS-F08一定由T066/T071走教師＋兩組真實產品E2E，不能以fixture宣稱完成；URL adapter與教師UI仍留在002的P1。同一檔案不可兩人同時改；可平行的只有明確標[P]且依賴完成的任務。三圖先review再改code；改圖須重render且記理由。
 
 ## Project Structure（規劃路徑；非現有程式）
 
@@ -152,3 +153,13 @@ docs/{baseline/,evidence/,handoff/}
 ## Complexity Tracking
 
 沒有架構例外申請。選PostgreSQL而非只用記憶體是為了多請求交易與重啟持久化；選每活動單鎖是為了submit/end同一順序，代價是同活動序列化，須在共同規模實測。前端poll是減少broadcast洩漏和重連複雜度；若實測延遲不足再評估SSE，須維持相同scope與snapshot契約。加密display副本僅為教師重新開啟分發資訊，不代替密碼hash。
+
+## 原生Sheets snapshot／完成版協定
+
+依[共同Sheets可行性計畫](../../common/SHEETS-FEASIBILITY.md)、[唯一資料模型](data-model.md)與[API契約](contracts/api-contract.md)執行。originalId→完整native snapshotId→completedId三者分離，mapping確認後鎖snapshot，匯出不可再讀可變原件並改綁；禁止寫原件或snapshot，禁止只copy單tab或重建摘要表。
+
+SheetsAdapter為MappingService／ExportService共享技術邊界，負責整檔copy、canonical structure fingerprint、worksheet identity對照、RAW或stringValue最小field mask寫入、全部tabs讀回與故障reconcile。copy/write非原子；已知ID與operationId先記錄，timeout為UNKNOWN並查結果，不盲重試、不自動刪除／擴權。原生不是.xlsx binary SHA；來源指紋涵蓋全部tabs所有格的值／型別／公式（含答案目標原值）、merge與必要格式。完成版以本次真winner推導expected_write_set，要求實際寫入並讀回的written_cells恰等於它；只對該集合的答案值套預期文字比較，其他所有格（含未作答目標）及全部必要格式須與snapshot一致，不能把全部mapping targets排除。題組G5/G6/G8/G9是小題標記不可覆寫；H5/H6/H8/H9與G11/G13只是fixture oracle，須核對merge且不能寫死。
+
+GS-F01～08全部NOT_RUN；T077不能標為PREPARATION繞圖／G2，T076不能偷偷執行spike。P0/P1、47FR及DEC-010不變，.xlsx保留且EXT-01/02持續OPEN。
+
+每次匯出COMPLETE／verified是機器核對：重新核對完整snapshot指紋、確認本次winner完整parts的expected_write_set等於實際written_cells、所有答案讀回為預期字串、其餘格與格式不變。GS-F04／GS-F08另有測試執行者在Google Sheets開啟的人工驗收，是驗收案例PASS所需證據，不是每次匯出的runtime人工核准條件。

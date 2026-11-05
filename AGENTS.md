@@ -19,3 +19,5 @@ This file guides future authorized implementation; it does not authorize any ext
 15. If blocked, report exact operation/target/reason/completed work and whether outcome is denied, pending or uncertain. Do not bypass permissions, install tools or overwrite source to hide a blocker.
 
 16. .specify/scripts and .specify/templates have not been initialized. Do not create placeholders or claim tool-managed output. Verify the installed integration and selected active feature before every framework command; never force-overwrite existing docs.
+
+17. 本修訂新增T076純文件／唯讀盤點與T077真Sheets fixture spike；T077仍須T010/T009/T076、Diagram First真PNG／人工看圖及G2。依common/SHEETS-FEASIBILITY.md，native完整原件→frozen snapshot→completed copy三ID分離，禁止寫原件／snapshot；copy/write超時先reconcile，UNKNOWN不當成功，不盲重試／刪除／擴權。GS-F08須T066/T071真教師＋兩組E2E，不能用固定winner fixture代替。P1 URL UI、.xlsx與EXT-01/02不變；新增OAuth／服務帳號／token保存／持續存取須當次授權，現階段不做。

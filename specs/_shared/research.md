@@ -33,3 +33,7 @@ EXT-01/02：xlsx與副本是否符合課程原Guided Notes要求。EXT-03：期�
 - [PlantUML CLI](https://plantuml.com/command-line)
 
 以上連結提供工具結構及技術依據，47條需求來自本專題使用者提供來源。未從工具網站推定課程允許xlsx，亦未從計畫推定工程測試通過。
+
+## Sheets可行性前移（2026-11-05修訂，未實測）
+
+[共同計畫](../../common/SHEETS-FEASIBILITY.md)把原生Sheets整檔copy、frozen snapshot與安全寫回風險放到T077，不把URL教師UI升P0。T076只文件／唯讀盤點；T077保留三圖CLI PNG／人工看圖與G2，GS-F01～08全NOT_RUN。原件與snapshot禁止回填，completed copy從同一snapshot取得；Google原生不等同xlsx bytes或openpyxl round-trip，兩路各自驗證。.xlsx與EXT-01/02保留。

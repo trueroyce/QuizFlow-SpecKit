@@ -22,10 +22,10 @@
 | GET /api/teacher/activities/{id}/snapshot | owner | — | 200 phase+所有組別答案/順位/題提交數 |
 | POST /api/teacher/activities/{id}/end | owner,ACTIVE | confirmed:true | 200 ENDED；重送既有ENDED不增加序列 |
 | GET /api/activities/{id}/results | existing member/owner | — | member ENDED才200；teacher可讀相應狀態全部結果 |
-| POST /api/teacher/activities/{id}/exports | owner,ENDED | kind:xlsx或csv | 201完整artifact，或202 job；結果必須可查狀態 |
-| GET /api/teacher/activities/{id}/exports/{eid} | owner | — | 200狀態；COMPLETE才附同origin授權下載路徑 |
+| POST /api/teacher/activities/{id}/exports | owner,ENDED | kind:xlsx、csv或已授權sheets；operationId | 201已驗證artifact，或202 job；UNKNOWN只回待核對，不給成功或完成連結 |
+| GET /api/teacher/activities/{id}/exports/{eid} | owner | — | 200狀態；COMPLETE才附授權下載路徑或核實可存取的completed copy連結；不自動擴權 |
 | GET /api/teacher/activities/{id}/exports/{eid}/download | owner,COMPLETE | — | 200 binary；不可藉eid跨活動下載 |
-| POST /api/teacher/activities/{id}/sheets-import | owner,WAITING,P1 | validatedSheetsUrl | 同xlsx candidate流程；權限不足明示 |
+| POST /api/teacher/activities/{id}/sheets-import | owner,WAITING,P1 | validatedSheetsUrl,operationId | 完整native workbook snapshot後同candidate→preview→confirm流程；權限不足明示，不退回宣稱成功 |
 
 共同限流提案：每(輸入活動碼,目標組別,來源)的rolling60秒內10次failed join；第10次失敗本身回JOIN_INVALID，之後拒絕後續join60秒並附retry-after，拒絕請求不重設期限；成功驗證不累積失敗。值仍待實際兩組核定。
 
@@ -79,3 +79,15 @@ requestId去重scope為(activity,經驗證group,requestId)，不包含question�
 ## 狀態與傳輸安全測試
 
 每個teacher endpoint用匿名/member/他活動teacher/正確owner四種身分；member endpoint用跨activity與竄改group；results在三phase；download用別人的eid；CSRF與Origin錯誤不得有副作用。輸入字串用React文字節點，禁止dangerouslySetInnerHTML。URL adapter不得SSRF任意下載，規則見plan；實際OAuthgrant建立另走明確授權流程。
+
+## 原生Sheets adapter與復原契約（工程驗證前移，URL UI仍P1）
+
+- 原件→完整native workbook snapshot→completed copy，禁止只複製單一tab、重建摘要表或將.xlsx轉回Google檔冒充保真。originalId／snapshotId／completedId分離，原件與snapshot不接受學生答案寫入。完成版必須出自活動已凍結的同一snapshot。
+- mapping含worksheet identity、canonical merge anchor、question-part ID、mapping version與canonical structure fingerprint；來源fingerprint包含全部tabs所有格的值／型別／公式及必要格式，包括所有答案目標格的原值，不得用目標遮罩省略。snapshot與completed的sheetId須重新對照，不能假定相同。
+- 寫入只限已核准答案anchor。values寫入使用valueInputOption=RAW，或updateCells的userEnteredValue.stringValue配最小fields（只寫userEnteredValue）；不得USER_ENTERED、公式值或廣泛field mask覆蓋格式。必須核對本次真winner完整parts的expected_write_set與實際written_cells完全一致並讀回預期文字；完成版只對此實際寫入集合允許答案值差異，其他全部格（含未作答mapping targets）的值／型別／公式與空白狀態須等於snapshot，全部必要格式即使在已寫格也不豁免。保留前後空白、換行與以=,+,-,@、apostrophe、TAB開頭的原文。
+- copy與write不是跨服務原子交易。用operationId與持久化稽核記錄已知snapshotId／completedId及步驟，timeout／斷線先查現有副本與目標讀回；不能由超時推斷沒有執行，UNKNOWN不得宣稱成功、盲目重試、擅刪副本或擴權。429依服務retry-after與有界backoff，仍先辨識先前operation結果。
+- 錯誤需區別SOURCE_FORBIDDEN、ACCESS_REVOKED、RATE_LIMITED、SOURCE_CHANGED、COPY_UNKNOWN、WRITE_UNKNOWN、VERIFY_FAILED；權限或撤銷不得以公開分享繞過。原始response去敏，秘密、token、學生資料不得進日誌。
+- T076僅文件與唯讀來源／權限盤點。T077須T010/T009/T076及完整Diagram First/G2；新的OAuth grant、服務帳號、token保存或持續存取必須當次明確授權，現階段不得做。.xlsx仍為保留替代路線；任一工程驗證成功不能關閉EXT-01/02或當助教認可。
+- GS-F01～07 spike的指定winner只驗adapter；GS-F08須教師＋至少兩組經真實產品匯入、確認、開始、完整提交、結束、結果與完成副本讀回，不能以fixture直接注入winner替代。
+
+COMPLETE／verified回應代表runtime機器讀回與保真核對完成，不需要每次匯出等待人工簽核。GS-F04／GS-F08的人工Sheets開啟檢視另屬產品驗收證據，不能以runtime verified取代案例人工PASS，也不能把人工驗收反加成每次匯出gate。
