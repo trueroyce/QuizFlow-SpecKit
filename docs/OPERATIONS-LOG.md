@@ -26,7 +26,7 @@
 4. **不虛構**：沒跑的指令、測試、PNG、review 不得寫成完成。失敗紀錄保留，不刪除。
 5. **不洩漏機敏資料**：密碼、金鑰、token、`.env`、真實學生資料不進 repo、不進本檔、不進 AI 紀錄截圖。
 6. **不靜態座標**：Guided Notes 匯入／回填必須動態解析，不可寫死儲存格（助教會換另一份 Guided Notes 測試）。
-7. **Git 協作**：所有工作在 `feature/claude-p0`（或其子分支）進行，完成後開 PR 給 trueroyce review；不直接推 `main`。
+7. **Git 協作**：所有工作在 `work/claude-p0`（或其子分支）進行，完成後開 PR 給 trueroyce review；不直接推 `main`。
 8. **AI 用量**：小任務先用一般等級模型，複雜的競態／交易問題才升級，並在日誌記錄所用模型。
 
 ## 1.1 助教對 SpecKit 組的三項重點要求（每個階段都要對照）
@@ -58,10 +58,10 @@
 |---|---|---|---|
 | A0 | 開分支、安裝前置工具 | — | PASS（quizflow DB 使用者待建立） |
 | A1 | Spec Kit 正式初始化（claude + codex），保護既有文件 | T003 | PASS（specify 1.3.0；claude＋codex；既有文件未變更；未 commit） |
-| A2 | 安裝 Java＋Graphviz＋PlantUML，三圖產 PNG 並人工看圖 | T002 | IN_PROGRESS（上游 6bb7042 改圖源，需重新產圖與人工看圖） |
-| A3 | 核對共同基線、共同限制、文件檢查 | T001, T008 | NOT_RUN |
+| A2 | 安裝 Java＋Graphviz＋PlantUML，三圖產 PNG 並人工看圖 | T002 | PASS（依上游基線 827f7bd 的圖源重新產圖並人工看圖） |
+| A3 | 核對共同基線、共同限制、文件檢查、Sheets 文件與唯讀盤點 | T001, T008, T076 | NOT_RUN |
 | B | constitution 審查 → clarify → plan 由 provisional 轉正 → analyze | T010 | NOT_RUN |
-| C | 基礎建設：後端／前端骨架、DB models＋migration、fixtures、測試環境、檔案儲存 | T004～T007, T009 | NOT_RUN |
+| C | 基礎建設：後端／前端骨架、DB models＋migration、fixtures、測試環境、檔案儲存、真實 Sheets fixture spike | T004～T007, T009, T077（組長手冊順序 T010→T004→T005→T009→T077） | NOT_RUN |
 | D | Feature 001 活動、建組與安全加入（P0） | T011～T019 | NOT_RUN |
 | E | Feature 002 Guided Notes 動態匯入、校正、回填（P0，不含 URL） | T020～T030 | NOT_RUN |
 | F | Feature 003 即時搶答、同步、教師監控、學生作答（P0） | T031～T055 中 P0 | NOT_RUN |
@@ -77,7 +77,7 @@
 cd D:\BA\Competition\finalproject\QuizFlow-SpecKit
 git checkout main
 git pull
-git checkout -b feature/claude-p0
+git checkout -b work/claude-p0
 
 # 版本確認（結果貼到操作日誌）
 python --version      # 需 3.11+
@@ -142,7 +142,7 @@ python tools/validate_documents.py
 先在 Claude Code 開啟此 repo 資料夾，**每次對話開頭貼「通用前言」**：
 
 ```text
-你是 QuizFlow Spec Kit 組的 Claude 實作代理，工作分支 feature/claude-p0。
+你是 QuizFlow Spec Kit 組的 Claude 實作代理，工作分支 work/claude-p0。
 先讀 README.md、AGENTS.md、.specify/memory/constitution.md、common/DECISIONS.md、
 common/CURRENT-FRD.md、common/ACCEPTANCE.md、specs/feature-map.json。
 規則：
@@ -191,7 +191,7 @@ common/CURRENT-FRD.md、common/ACCEPTANCE.md、specs/feature-map.json。
 
 | 階段 | Feature | 本輪做 | 本輪不做（P1） |
 |---|---|---|---|
-| C | 基礎 T004～T007, T009 | 全部 | — |
+| C | 基礎 T004～T007, T009, T077 | 全部 | — |
 | D | 001-activity-access | T011～T019 | — |
 | E | 002-guided-notes | T020～T030 | T065（Sheets URL） |
 | F | 003-live-quiz | tasks.md 中標 P0 的任務 | 題組、動畫等 P1 |
@@ -210,7 +210,7 @@ common/CURRENT-FRD.md、common/ACCEPTANCE.md、specs/feature-map.json。
 ### I｜Push 與 PR
 
 ```powershell
-git push -u origin feature/claude-p0
+git push -u origin work/claude-p0
 ```
 
 在 GitHub 開 PR → base `main`，描述列出：完成的 FR/T/QF、圖表影響、測試結果、未完成項目。請 trueroyce review 後合併。
@@ -231,7 +231,8 @@ git push -u origin feature/claude-p0
 | 2026-11-05 | Java 為 1.8.0_45（2015 年版），過舊 | A2 | 安裝 Temurin 21 JDK，確認 `java -version` 顯示 21 | 已處理：改裝 Temurin 25.0.5 LTS（高於 21，可用） |
 | 2026-11-05 | 電腦沒有 `winget`，無法用指令安裝 | A0 | 改用官方網站安裝檔手動安裝（Temurin 21、Graphviz、PostgreSQL）；或從 Microsoft Store 安裝「應用程式安裝程式」取得 winget | 已處理：全部改用官方安裝檔 |
 | 2026-11-05 | `sequence.png` 高度超過 `PLANTUML_LIMIT_SIZE` 預設 4096，exit 0 但圖在第 38 則訊息被截斷，缺第 39～81 則（提交、結束、輪詢、匯出）與圖例 | A2 | 未改 `.puml`；scratchpad 測試 `-DPLANTUML_LIMIT_SIZE=16384` 可完整輸出（1652×8360）；使用者決定採此方案，14:19 重新產圖，第 1～81 則與圖例完整 | 已處理（人工看圖待確認） |
-| 2026-11-05 | 上游 6bb7042 修改三份 .puml，舊 PNG 與人工看圖作廢，需重做 | A2 | 使用者決定 rebase 到 origin/main（827f7bd）後重新產圖、代理逐段檢視，再由使用者人工看圖 | 處理中 |
+| 2026-11-05 | 上游 6bb7042 修改三份 .puml，舊 PNG 與人工看圖作廢，需重做 | A2 | 使用者決定 rebase 到 origin/main（827f7bd）後重新產圖、代理逐段檢視，再由使用者人工看圖 | 已處理：rebase 後重新產圖（9c80230 為 rebase 後的產圖 commit），人工看圖完成 |
+| 2026-11-05 | `component.png` 的 `teacher session` 標籤壓到 package 標題，不易閱讀 | A2／I | 屬排版問題，使用者決定不改上游 `.puml`，於 PR 說明中告知組長 | 待開 PR 時告知 |
 
 ## 7. 操作日誌（依時間追加，不刪除舊紀錄）
 
@@ -271,3 +272,6 @@ git push -u origin feature/claude-p0
 | 2026-11-05 23:57 | A2 | 代理逐段檢視三張圖（component 2 段、class 2 段、sequence 8 段）；更新 `diagram-render-log.md`：最上方新增本次紀錄，保留上游修訂紀錄與舊紀錄 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（代理檢視，不等於人工看圖）：無錯誤圖、無裁切；sequence 第 1～111 則連續，圖例完整。component 的 `teacher session` 標籤與 package 標題重疊，不易閱讀 | — | A2 維持 IN_PROGRESS，等使用者人工看圖；舊紀錄內容未刪，只把標題由「目前有效版本」改為「已被上方取代」、狀態標成「當時」 |
 | 2026-11-05 23:57 | 基線同步 | 把現行說明的任務數改為 77（T001～T077），並註明上游基線 827f7bd：更新 0. 基本資訊的工作分支與需求基線、B 階段 `/speckit-tasks` 說明 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：`specs/*/tasks.md` 實際統計 77 個不重複 ID（T001～T077）；feature-map revision 為 SHEETS-FEASIBILITY-r1 | — | 13:20 舊日誌的「75 T」是當時事實，依「不刪除舊紀錄」保留，由本列更正 |
 | 2026-11-05 23:57 | A2 | `git commit`：docs: re-render diagrams after upstream sheets revision (T002)，含三張 PNG、`diagram-render-log.md`、本檔 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 本列隨 commit 提交，hash 見 `git log` | 本 commit | 未 push；未開始 A3；`SHA256SUMS.txt` 未更新 |
+| 2026-11-05 23:59 | A2 | 補記新版三圖人工看圖（使用者回報）；更新 `diagram-render-log.md` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：人工看圖完成（使用者開啟三張新 PNG，claude.ai 實際檢視並協助解讀）。component：SheetsAdapter、Google Drive/Sheets API、原件→快照→完成版三份 Native 檔案皆有呈現，符合 6bb7042 修訂；class：Workbook 的 source_kind／snapshot_id／fingerprint、ExportArtifact 的 UNKNOWN 狀態皆有呈現；sequence：12085px 未達上限，第 1～111 則訊息、底部參與者與註解完整，xlsx 與原生 Sheets 兩條匯出路線皆可見 | 本列隨 commit 提交 | 看圖內容依使用者回報記錄，本代理未親見 claude.ai 檢視過程；A2 狀態改為 PASS；`teacher session` 標籤重疊不改上游 `.puml`，於 PR 說明告知組長 |
+| 2026-11-05 23:59 | 基線同步 | 現行說明的 `feature/claude-p0` 改為 `work/claude-p0`（1. 必守規則、A0、B 通用前言、I） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 本列隨 commit 提交 | 更正說明：13:30、13:49 舊日誌列的 `feature/claude-p0` 是當時的分支名，保留原文，該分支已於 23:55 改名；0. 基本資訊的「原名」註記也保留 |
+| 2026-11-05 23:59 | 基線同步 | 第 3 節階段總覽：T076 排入 A3；T077 排入 C，位於 T009 之後（組長手冊順序 T010→T004→T005→T009→T077）；第 4 節 C～G 順序表同步加入 T077 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；兩階段狀態維持 NOT_RUN | 本列隨 commit 提交 | `specs/feature-map.json` 相依核對：T076←T001；T077←T010、T009、T076；T009←T005、T006，所以 T006 也須在 T009 之前完成。未開始 A3 |

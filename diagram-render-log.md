@@ -1,6 +1,14 @@
 # 2026-11-05 上游圖源修訂後重新產圖紀錄（A2，目前有效版本）
 
-**狀態：IN_PROGRESS。** 三張 PNG 已依上游基線 `827f7bd` 的圖源重新產生，代理已逐段檢視；**人工看圖：尚未進行，等使用者確認**。下方舊版 PNG 的人工看圖不適用於本次圖源。
+**狀態：PASS。** 三張 PNG 已依上游基線 `827f7bd` 的圖源重新產生，代理已逐段檢視；**人工看圖：完成（使用者，claude.ai 協助解讀）**。下方舊版 PNG 的人工看圖不適用於本次圖源。
+
+## 人工看圖紀錄（本次，依使用者回報）
+
+- 使用者已開啟三張新 PNG；claude.ai 已實際檢視三張圖並協助解讀。本代理未親見 claude.ai 檢視過程。
+- `component.png`：SheetsAdapter、Google Drive/Sheets API、原件→快照→完成版三份 Native 檔案皆有呈現，符合 `6bb7042` 修訂。
+- `class.png`：Workbook 的 source_kind／snapshot_id／fingerprint、ExportArtifact 的 UNKNOWN 狀態皆有呈現。
+- `sequence.png`：12085px 未達上限，第 1～111 則訊息、底部參與者與註解完整，xlsx 與原生 Sheets 兩條匯出路線皆可見。
+- `teacher session` 標籤壓到 package 標題：屬排版問題，不改上游 `.puml`，於 PR 說明中告知組長。
 
 | 項目 | 實際內容 |
 | --- | --- |
