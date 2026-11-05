@@ -13,6 +13,15 @@
 - 預定程式：backend/app/services/auth.py；backend/app/services/activity.py；教師與學生頁的加入區塊。以上路徑尚無產品程式。
 - 預定測試：backend/tests/integration/test_identity.py。先寫失敗測試，再依 [tasks](tasks.md) 實作。
 
+## Clarify 決定落實
+
+完整問答在 [spec](spec.md)；標「待核定」者是本線立場，待兩組代表核定並告知 OpenSpec 組。對照總表在 [共享設計](../_shared/plan.md) 的「Clarify決定落實」。
+
+- ActivityService：組數 2～20 的整數（待核定）；活動碼 6 碼、隨機且不重複（待核定）；組別名稱「第 N 組」。
+- AuthService：組別密碼 12 碼，字集為大寫英文與數字並排除 `0 O 1 I L`，輸入轉大寫並去前後空白（待核定）；工作階段閒置 8 小時、最長 24 小時，加入失敗 60 秒 10 次（待核定）；單一教師身分。
+- 學生流程：以活動碼查 `join-options`，選組後驗證密碼。
+- 測試：`test_identity.py` 含組數與字集邊界、輸入正規化、限流第 9／10／11 次，並用測試資料驗證「其他教師的活動」被拒。
+
 ## 驗證與整合
 
 Given 隔離的教師、A1/A2 同組與 B1 另一組，When 建立兩組並以正確、錯誤與跨活動憑證加入，Then 只有授權身分取得原組權限；ENDED 拒絕新身分，既有成員恢復不重設首答。

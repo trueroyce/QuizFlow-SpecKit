@@ -13,6 +13,16 @@
 - 預定程式：backend/app/services/submission.py；projection.py；activity.py；frontend/src/state/sync.ts；TeacherPage.tsx；StudentPage.tsx；AnswerForm.tsx。以上路徑尚無產品程式。
 - 預定測試：backend/tests/integration/test_submission.py；test_sync.py；tests/e2e/teacher.spec.ts；student.spec.ts。先寫失敗測試，再依 [tasks](tasks.md) 實作。
 
+## Clarify 決定落實
+
+完整問答在 [spec](spec.md)；標「待核定」者是本線立場，待兩組代表核定並告知 OpenSpec 組。對照總表在 [共享設計](../_shared/plan.md) 的「Clarify決定落實」。
+
+- SubmissionService：答案 1～2000 code points（待核定）。
+- ProjectionService：WAITING 只回階段與本組，不回傳題目（待核定）；ACTIVE 才回題號，同號跨工作表時加工作表名稱（待核定）；API 契約已更新。
+- AnswerForm：按一次就送出，送出中停用按鈕並顯示傳送狀態，Enter 只換行（待核定）；組員先送出時轉唯讀，提示「組員已送出」，未送出草稿可複製但不能送出（待核定）。
+- TeacherPage：FR-M05-02 的同步狀態為活動階段、連線狀態、最後更新時間。
+- 測試：直接呼叫 API 驗證 WAITING 無題目；`test_sync.py` 記錄本機 p95 目標 ≤2 秒的實測值（待核定）。
+
 ## 驗證與整合
 
 Given 已授權 A1/A2/B1 與確認映射，When 同組、跨組及 submit/end 競態、遺失回覆和重連發生，Then 每組每題最多一筆、順位唯一、結束後無新增，學生在 WAITING/ACTIVE 永遠看不到他組資訊。

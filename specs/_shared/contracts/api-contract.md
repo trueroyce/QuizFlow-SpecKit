@@ -8,28 +8,29 @@
 |---|---|---|---|
 | POST /api/teacher/session | 管理密碼驗證；限流 | password | 200，HttpOnly teacher cookie；不回secret |
 | DELETE /api/teacher/session | 教師session | CSRF | 204，撤銷自己session |
-| POST /api/teacher/activities | 教師 | groupCount | 201，activity＋恰N組；密碼分發資料僅owner |
+| POST /api/teacher/activities | 教師 | groupCount（2～20的整數，本線立場待核定） | 201，activity＋恰N組；密碼分發資料僅owner；組別名稱「第 N 組」 |
 | GET /api/teacher/activities/{id}/join-info | owning teacher | — | 200，活動碼與各組密碼；無公共cache |
-| POST /api/member/session | WAITING/ACTIVE | activityCode,groupId,groupPassword | 201，member cookie；group由驗證結果固定 |
+| GET /api/join-options | 匿名；統一限流 | activityCode | 200，活動基本狀態與組別label/id；不含密碼、成員數或進度 |
+| POST /api/member/session | WAITING/ACTIVE | activityCode,groupId,groupPassword（活動碼與密碼先轉大寫並去前後空白） | 201，member cookie；group由驗證結果固定 |
 | DELETE /api/member/session | member | CSRF | 204，撤銷自己session但不刪group提交 |
 | GET /api/activities/{id}/self | member/owner | — | 200，自己的role-scoped snapshot |
-| POST /api/teacher/activities/{id}/workbooks | owner,WAITING | multipart xlsx | 201 sourceId+candidate map/warnings；不自動確認 |
-| GET /api/teacher/activities/{id}/mapping | owner | — | 200 preview，sheet/anchor/merge/confidence/reason |
-| PATCH /api/teacher/activities/{id}/mapping | owner,WAITING | expectedRevision,targets,selectedSheets | 200新revision；409 stale；不越過確認 |
-| POST /api/teacher/activities/{id}/mapping/confirm | owner,WAITING | expectedRevision | 200 confirmed version或422 mapping errors |
+| POST /api/teacher/activities/{id}/workbooks | owner,WAITING | multipart xlsx | 201 sourceId+candidate map/warnings（含不支援物件清單）；不自動確認；P0遇題組標歧義 |
+| GET /api/teacher/activities/{id}/mapping | owner | — | 200 preview，sheet/anchor/merge/previewText/confidence/reason |
+| PATCH /api/teacher/activities/{id}/mapping | owner,WAITING | expectedRevision,targets,selectedSheets（可改答案格、增刪題目；有文字的格子須overwriteConfirmed） | 200新revision；409 stale；不越過確認；公式、題目文字、小題標記一律拒絕 |
+| POST /api/teacher/activities/{id}/mapping/confirm | owner,WAITING | expectedRevision,acknowledgedWarnings | 200 confirmed version或422 mapping errors；有未確認的不支援物件警告時422 |
 | POST /api/teacher/activities/{id}/start | owner,WAITING | mappingVersionId | 200 ACTIVE、凍結版本；不接受未確認或不完整映射 |
 | POST /api/activities/{id}/questions/{qid}/submissions | verified member | requestId,mappingVersionId,answers[{partId,text}] | 201只回本組receipt；重播200；新答案只能ACTIVE |
 | GET /api/teacher/activities/{id}/snapshot | owner | — | 200 phase+所有組別答案/順位/題提交數 |
 | POST /api/teacher/activities/{id}/end | owner,ACTIVE | confirmed:true | 200 ENDED；重送既有ENDED不增加序列 |
 | GET /api/activities/{id}/results | existing member/owner | — | member ENDED才200；teacher可讀相應狀態全部結果 |
 | POST /api/teacher/activities/{id}/exports | owner,ENDED | kind:xlsx、csv或已授權sheets；operationId | 201已驗證artifact，或202 job；UNKNOWN只回待核對，不給成功或完成連結 |
-| GET /api/teacher/activities/{id}/exports/{eid} | owner | — | 200狀態；COMPLETE才附授權下載路徑或核實可存取的completed copy連結；不自動擴權 |
-| GET /api/teacher/activities/{id}/exports/{eid}/download | owner,COMPLETE | — | 200 binary；不可藉eid跨活動下載 |
+| GET /api/teacher/activities/{id}/exports/{eid} | owner | — | 200狀態；COMPLETE才附授權下載路徑或核實可存取的completed copy連結，並附unpreservedObjects與noWinners提示；不自動擴權 |
+| GET /api/teacher/activities/{id}/exports/{eid}/download | owner,COMPLETE | — | 200 binary，檔名「原檔名_完成版.xlsx」且經安全處理；不可藉eid跨活動下載 |
 | POST /api/teacher/activities/{id}/sheets-import | owner,WAITING,P1 | validatedSheetsUrl,operationId | 完整native workbook snapshot後同candidate→preview→confirm流程；權限不足明示，不退回宣稱成功 |
 
 共同限流提案：每(輸入活動碼,目標組別,來源)的rolling60秒內10次failed join；第10次失敗本身回JOIN_INVALID，之後拒絕後續join60秒並附retry-after，拒絕請求不重設期限；成功驗證不累積失敗。值仍待實際兩組核定。
 
-加入前可查活動的組別顯示名稱清單供選組，但不得暴露密碼、成員數、已提交題數、答案或順位；建議 `GET /api/join-options?activityCode=...` 僅回活動基本狀態與組別label/id，統一限流。活動碼不是私密授權，組別密碼才是加入驗證一部分。若想不公開清單，可使用老師分發groupId的加入連結，但不得在link帶密碼/token。
+加入前可查活動的組別顯示名稱清單供選組，但不得暴露密碼、成員數、已提交題數、答案或順位；本線採 `GET /api/join-options?activityCode=...`，僅回活動基本狀態與組別label/id，統一限流；不採加入連結。活動碼不是私密授權，組別密碼才是加入驗證一部分。
 
 ## 加入交易與end競態
 
@@ -40,7 +41,7 @@ POST /api/member/session先在交易外驗證password hash；通過後鎖與end�
 ## 三種response projection
 
 1. TeacherSnapshot：activity/state, question display IDs, group display IDs,全部有效提交raw text、accepted_event_seq、per-question rank、counts。只有owning teacher。
-2. MemberSnapshot（WAITING/ACTIVE）：activity/state, questions/required parts, ownGroup id/name, ownSubmissions[qid,answers,status,receiptId,requestId]。**不得包含rank（即使本組）、他組submitCount、他組memberCount、全域event_seq、全域updatedAt或由他組內容造成的ETag。** 跨組事件不應改變同phase下此回應的業務payload。
+2. MemberSnapshot：WAITING只含activity/state、ownGroup id/name，**不回傳題目、required parts或mappingVersionId**（clarify 003第5題，本線立場待核定）。ACTIVE另含mappingVersionId、questions/required parts（題號，同號跨工作表時加工作表名稱）、ownSubmissions[qid,answers,status,receiptId,requestId]。**不得包含rank（即使本組）、他組submitCount、他組memberCount、全域event_seq、全域updatedAt或由他組內容造成的ETag。** 跨組事件不應改變同phase下此回應的業務payload。
 3. FinalSnapshot（ENDED）：題號、逐題各組有效答案與rank/winner、未答明示、選用summary。密碼/session/internal source path仍永不公開。
 
 Response在read-only REPEATABLE READ交易的一致snapshot讀session、state及rows，再以該state判權限，不能先回ACTIVE header卻附ENDED公開資料。Teacher、Member session cookie名稱分開且role不可由body選；驗收用完全隔離browser contexts。
@@ -70,7 +71,7 @@ requestId去重scope為(activity,經驗證group,requestId)，不包含question�
 | 404 | RESOURCE_NOT_FOUND | 不揭露跨活動敏感存在性 |
 | 409 | NOT_STARTED / ACTIVITY_ENDED / ALREADY_SUBMITTED / MAPPING_FROZEN / REVISION_CONFLICT / REQUEST_ID_CONFLICT | 不新增提交、不覆寫；回可理解狀態 |
 | 413 | FILE_TOO_LARGE / EXPANSION_TOO_LARGE | 不持久化可用workbook |
-| 422 | INCOMPLETE_ANSWER / INVALID_PART_SET / INVALID_MAPPING / UNSUPPORTED_WORKBOOK | 錯誤定位到自己的part或教師mapping |
+| 422 | INCOMPLETE_ANSWER / INVALID_PART_SET / INVALID_MAPPING / UNSUPPORTED_WORKBOOK / GROUP_QUESTION_UNSUPPORTED / WARNINGS_NOT_ACKNOWLEDGED | 錯誤定位到自己的part或教師mapping |
 | 429 | RATE_LIMITED | retry-after；不回密碼有效性 |
 | 503 | TEMPORARILY_UNAVAILABLE / EXPORT_UNAVAILABLE | 顯示未確認；先重查accepted狀態 |
 

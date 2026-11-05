@@ -13,6 +13,17 @@
 - 預定程式：backend/app/services/export.py；projection.py；frontend/src/components/Results.tsx；教師結束與學生結果區塊。以上路徑尚無產品程式。
 - 預定測試：backend/tests/integration/test_results_export.py；tests/e2e/teacher.spec.ts；student.spec.ts。先寫失敗測試，再依 [tasks](tasks.md) 實作。
 
+## Clarify 決定落實
+
+完整問答在 [spec](spec.md)；標「待核定」者是本線立場，待兩組代表核定並告知 OpenSpec 組。對照總表在 [共享設計](../_shared/plan.md) 的「Clarify決定落實」。
+
+- 本輪只做 xlsx 完成版；CSV、組別摘要、揭曉動畫（P1）與原生 Sheets 匯出延後。
+- ExportService：透過 xlsx adapter 寫入，不直接使用 openpyxl；不調整列高、欄寬或換行（待核定）。
+- 已知遺失物件：必要內容核對通過才可下載，並標示「以下物件未保留」和清單；核對失敗不提供檔案（待核定）。
+- 全無有效提交：可匯出，提示「本次沒有勝出答案，內容與原學習單相同」（待核定）。
+- 學生端：偵測到 ENDED 自動切結果頁並提示「活動已結束」；未送出草稿可複製，並標明未送出、不計入（待核定）。
+- 教師端：結束確認框顯示已提交題數與總題數並提示不可復原；下載檔名「原檔名_完成版.xlsx」；結果頁用「最快有效提交」，不用「正確」。
+
 ## 驗證與整合
 
 Given A 第一、B 第二且另一題未答的活動，When 取消／確認結束、查結果與重複匯出，Then 取消不改 phase，確認後 winner 及順位同源、未答無假答案、原件不變；學生只在 ENDED 取得他組結果。
