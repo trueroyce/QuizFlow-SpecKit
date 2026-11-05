@@ -219,7 +219,8 @@ git push -u origin work/claude-p0
 
 | 日期 | 變更內容 | 影響 FR/QF | 原因 | OpenSpec 組確認人 | 狀態 |
 |---|---|---|---|---|---|
-| — | （目前無） | — | — | — | — |
+| 2026-11-06 | 001 本線立場：組數 2～20；組別密碼 12 碼大寫英數、排除 `0 O 1 I L`、輸入自動轉大寫並去前後空白；活動碼 6 碼同字集；工作階段閒置 8 小時、最長 24 小時；加入失敗 60 秒 10 次 | FR-M01-01、02、05；QF-S10 | clarify 001 第 1～4 題 | 未指派 | 待兩組代表核定 SHARED-LIMITS |
+| 2026-11-06 | 002 本線立場：檔案 ≤10 MiB、解壓 ≤50 MiB、≤50 題、≤100 格；不支援物件先警告、匯出核對失敗不產出；佔位符可覆寫、其他有文字格須確認；校正可改格、增刪題目 | FR-M02-05、06、09；QF-S07、QF-S10 | clarify 002 第 1～4 題 | 未指派 | 待兩組核定並告知 OpenSpec 組 |
 
 **備註（2026-11-06，開發順序決定，不是需求變更）：** 本線 P0 基礎版先採 xlsx 路線：老師從 Google Sheets 下載 .xlsx 匯入，系統輸出填好答案的 .xlsx 副本。原生 Google Sheets 路線（T076／T077）延後，等助教回覆 EXT-01／02，不刪除任何相關任務、FR 或 P1。實作規則：xlsx 讀寫只能出現在匯入／匯出 adapter 內；對應、搶答、結果等其他模組只能使用與格式無關的資料（工作表識別、錨點格、答案文字），不得直接使用 openpyxl 物件，以便日後加接 SheetsAdapter。使用者判定不改 `common/` 需求、不需同步 OpenSpec；需提醒組長本線的開發順序（待告知）。
 
@@ -240,6 +241,8 @@ git push -u origin work/claude-p0
 | 2026-11-06 | 本線開發順序與 `common/CURRENT-FRD.md` §5、`specs/_shared/plan.md` 的 T077 先驗順序不同：本線 P0 先做 xlsx 路線，T077 延後至助教回覆 EXT-01／02 | B～I | 不改 `common/` 與 plan 的順序文字，待告知組長 | 待組長決定 |
 | 2026-11-06 | 回歸測試在 Windows 預設編碼（cp950）下結果不可靠：`tools/test_validate_documents.py` 第 15 行啟動子程序時不帶 UTF-8，子程序讀檔當機。exit 1 也會讓「預期拒絕」的案例通過，所以該次 38 個 PASS 不足採信 | A3 | 未改測試檔；Windows 上應設 `PYTHONUTF8=1` 執行，結果 45/46 | 待使用者決定是否修改 |
 | 2026-11-06 | 回歸案例 `current initial snapshot` 在本分支必定 FAIL：`--initial` 要求 `.specify/scripts`、`.specify/templates` 尚未初始化，而本分支已初始化（A1）。依文件 `--initial` 不適用開發開始後的分支 | A3 | 未改測試檔，也未為通過測試而倒改狀態 | 待使用者決定是否修改或告知組長 |
+| 2026-11-06 | T006 缺官方兩範本 `.xlsx`：`tests/fixtures/workbooks/` 尚無檔案 | C／E | 使用者會下載並放入 | **BLOCKED**（檔案放好前） |
+| 2026-11-06 | （1）（2）的性質不一致：使用者提供的題組範本 CSV 顯示它們位於「作答」欄（第 G 欄），可能是答案格佔位符；`common/SHEETS-FEASIBILITY.md` §4、`common/SOURCE-INDEX.md`、`docs/manual-acceptance.md` 寫 G5/G6/G8/G9 是小題標記、不得覆寫 | E／共同文件 | 不把 G5/G6 寫死為禁止目標；官方 `.xlsx` 放入後依真實檔案（含合併範圍）判定。若 `common/` 有誤，須兩組同步更正 | 待判定 |
 
 ## 7. 操作日誌（依時間追加，不刪除舊紀錄）
 
@@ -304,6 +307,9 @@ git push -u origin work/claude-p0
 | 2026-11-06 00:33 | B | `/speckit-clarify` 001 前置：`check-prerequisites.ps1 -Json -PathsOnly` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 無設定時 FAIL（exit 1，`Feature directory not found`）；只設 `SPECIFY_FEATURE` 仍 FAIL；設 `SPECIFY_FEATURE_DIRECTORY=specs/001-activity-access` 後 PASS（exit 0），FEATURE_SPEC 指向 001 的 spec.md | — | 只用當次環境變數，未建立 `.specify/feature.json`；無 `.specify/extensions.yml`，無 hook；無 `checklists/requirements.md`，略過 checklist 步驟 |
 | 2026-11-06 00:35 | B | `/speckit-clarify` 001 覆蓋掃描：讀 spec、plan、constitution、OPEN-GAPS、SHARED-LIMITS、DECISIONS、CURRENT-FRD、共享 plan／API／資料模型、ACCEPTANCE | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 待使用者回答 5 題。Clear：DEC-006／007／008 範圍、WAITING／ACTIVE 可加入與 ENDED 拒絕、加入與結束的鎖、session 恢復、教師重新查看密碼、本版不做密碼重設、xlsx 不影響 001。Partial（已提問）：組數上下限、組別密碼字集與大小寫、活動碼格式、session 與加入限流核定值、教師身分數量 | — | 使用者要求一次列清單，所以未照 skill 逐題提問；回答前未寫入 spec。未提問的預設：依 CURRENT-FRD 學生流程「輸入活動碼→選組別→驗證密碼」，用 `join-options` 清單選組；組別名稱自動為「第 N 組」，教師不自訂。需同步 OpenSpec 的數值，本線回答後仍為 PROPOSED，須兩組代表核定（`common/SHARED-LIMITS.md`、QF-S10）。Deferred（plan 細節）：教師登入限流值。發現 001 的 spec.md、plan.md 狀態列仍寫 Diagram First BLOCKED、PNG 未完成，待整合回答時一併更新 |
 | 2026-11-06 00:40 | B | `/speckit-clarify` 001 整合：使用者回答「全部照建議」；寫入 `specs/001-activity-access/spec.md` 的 Clarifications（5 題與未提問預設），更新 spec、plan 狀態列 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；commit 前驗證工具結果見下列 commit | 見 `git log`：docs: record clarifications for 001-activity-access (B) | 第 1～4 題記為本線立場，待兩組代表核定 SHARED-LIMITS；`common/` 未改 |
+| 2026-11-06 00:41 | B | commit 001 clarify：commit 前驗證工具 `python -X utf8 tools/validate_documents.py` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：56/56 | 09b39b3 | 未 push |
+| 2026-11-06 00:42 | B | `/speckit-clarify` 002 前置與覆蓋掃描：`check-prerequisites.ps1 -Json -PathsOnly`（`SPECIFY_FEATURE_DIRECTORY=specs/002-guided-notes`）；讀 spec、plan、CURRENT-FRD §5、共享 plan／資料模型、ACCEPTANCE、manual-acceptance、SHARED-LIMITS、OPEN-GAPS | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 前置 PASS（exit 0）；待使用者回答 5 題。Clear：動態解析、合併格 anchor、衝突阻擋、映射凍結、公式目標拒絕、拒收 .xlsm、原件不變、xlsx 回填流程、多表同號須加工作表標示。Partial（已提問）：檔案與題數上限、不支援物件的處理、非空白目標格、人工校正範圍、P0 遇到題組範本的行為 | — | 依使用者要求一次列清單，回答前未寫入 spec；未改 `common/`。Deferred（依 xlsx 決定延後）：URL 匯入、OAuth 與權限範圍、snapshot／completedId、canonical 指紋、讀回與 reconcile，以及 GS-F01～08。阻擋：T006 需要官方兩範本的 .xlsx，repo 內沒有，且官方範本實際內容未經本線檢視（T076 BLOCKED），解析設計與 fixture 都依賴它。002 的 spec、plan 狀態列待整合回答時更新；未建立 `.specify/feature.json` |
+| 2026-11-06 00:50 | B | `/speckit-clarify` 002 整合：使用者回答全部照建議，第 3 題補充佔位符規則；寫入 `specs/002-guided-notes/spec.md` 的 Clarifications，更新 spec、plan 狀態列；001 的兩個預設改記為使用者已接受；第 5 節補 001、002 的待同步列；第 6 節補 T006 BLOCKED 與（1）（2）性質不一致 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 見 `git log`：docs: record clarifications for 002-guided-notes (B) | 使用者提供的 CSV 本代理未親見，內容依使用者描述記錄。先前第 3 題建議引用的「G5、G6 是小題標記」來自 `common/`，未經本線以真實檔案驗證。第 5 節原本漏記 001 的待同步項，本次補上 |
 
 ## 8. 開 PR 前檢查清單
 
@@ -318,3 +324,5 @@ git push -u origin work/claude-p0
 - [ ] 請組長決定 T071～T075 依賴 T077 的問題（`specs/feature-map.json` 未改）。
 - [ ] 請組長決定開發順序差異：本線 P0 先做 xlsx，與 `common/CURRENT-FRD.md` §5、`specs/_shared/plan.md` 的 T077 先驗順序不同。
 - [ ] 請兩組代表核定 `common/SHARED-LIMITS.md`：本線 clarify 立場見各 feature spec 的 Clarifications（組數、密碼字集、活動碼格式、工作階段與加入限流），核定前 QF-S10 不得標通過。
+- [ ] 告知 OpenSpec 組 002 第 1～4 題的本線立場（第 5 節）。
+- [ ] 官方 `.xlsx` 判定（1）（2）性質後，若與 `common/SHEETS-FEASIBILITY.md` §4 等文件不符，請組長與 OpenSpec 組同步更正 `common/`。
