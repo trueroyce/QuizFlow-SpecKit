@@ -1,0 +1,146 @@
+commit: 27fc35ad72ec02f68ad80e866c958802f9930d19
+executed_at: 2026-11-06T02:27:08+08:00
+runner: Claude Opus 5.5（自動化測試，未含人工驗收；人工驗收見 T071）
+
+QF-M01-01
+  PASS test_teacher_creates_exactly_n_groups_with_separate_passwords
+  PASS test_group_count_boundaries_accepted[2]
+  PASS test_group_count_boundaries_accepted[20]
+  PASS test_group_count_boundaries_rejected[1]
+  PASS test_group_count_boundaries_rejected[21]
+  PASS test_group_count_boundaries_rejected[0]
+  PASS test_group_count_boundaries_rejected[-1]
+  PASS test_group_count_boundaries_rejected[1.5]
+  PASS test_group_count_boundaries_rejected[2]
+  PASS test_group_count_boundaries_rejected[None]
+  PASS test_group_count_boundaries_rejected[True]
+  PASS test_codes_and_passwords_use_the_agreed_format
+  PASS test_password_is_not_stored_in_plain_text
+QF-M01-02
+  PASS test_only_the_correct_password_joins_the_group
+  PASS test_password_from_another_activity_is_rejected
+  PASS test_group_from_another_activity_is_rejected
+  PASS test_input_is_normalized_to_upper_case_without_outer_spaces
+  PASS test_join_options_list_groups_only
+QF-M01-03
+  PASS test_two_sessions_in_one_group_stay_separate_identities
+  PASS test_body_cannot_add_unknown_fields_to_join
+  PASS test_group_cannot_be_changed_with_an_existing_session
+  PASS test_member_cannot_read_another_activity
+QF-M01-04
+  PASS test_group_password_cannot_open_a_teacher_session
+  PASS test_member_and_anonymous_cannot_use_teacher_endpoints
+  PASS test_teacher_cannot_read_an_activity_owned_by_someone_else
+  PASS test_wrong_teacher_password_gets_no_session
+QF-M01-05
+  PASS test_cookies_are_http_only_and_strict
+  PASS test_passwords_never_reach_logs_or_member_responses
+  PASS test_ninth_and_tenth_failures_are_invalid_then_blocked
+  PASS test_block_lasts_sixty_seconds_and_rejections_do_not_extend_it
+  PASS test_block_is_per_group_and_success_does_not_count
+  PASS test_unknown_activity_and_group_use_the_same_error_and_counting
+  PASS test_teacher_login_and_join_options_are_rate_limited
+QF-M01-06
+  PASS test_refresh_keeps_the_same_group
+  PASS test_session_expires_after_idle_limit_then_can_verify_again
+  PASS test_session_expires_after_absolute_limit_even_when_active
+  PASS test_logout_revokes_only_this_session
+QF-M01-07
+  PASS test_new_member_can_join_while_active
+  PASS test_new_identity_is_rejected_after_end_but_existing_member_stays
+  PASS test_end_committing_during_password_check_blocks_the_join
+  PASS test_join_committing_before_end_keeps_the_member
+QF-M01-08
+  PASS test_invalid_code_and_wrong_password_have_the_same_clear_message
+  PASS test_unknown_activity_in_join_options_is_clear
+  PASS test_service_failure_is_reported_and_creates_no_identity
+QF-M02-01
+  PASS test_official_single_template_has_six_questions_and_cells
+  PASS test_official_group_template_is_detected_as_four_questions_six_cells
+  PASS test_group_question_blocks_confirmation_in_p0_and_is_never_split
+QF-M02-02
+  PASS test_question_numbers_stay_as_on_the_worksheet_after_layout_changes
+QF-M02-03
+  PASS test_moved_rows_columns_and_renamed_sheet_are_found_again[variants/single_shifted.xlsx]
+  PASS test_moved_rows_columns_and_renamed_sheet_are_found_again[variants/group_shifted.xlsx]
+  PASS test_sub_question_labels_are_not_answer_cells
+QF-M02-04
+  PASS test_merged_answer_cell_keeps_sheet_anchor_and_range
+  PASS test_selecting_inside_a_merged_cell_normalizes_to_its_anchor
+  PASS test_confirmed_mapping_has_stable_ids_and_targets
+  PASS test_source_is_stored_unchanged
+QF-M02-05
+  PASS test_preview_shows_preview_text_and_reason
+  PASS test_teacher_corrects_an_ambiguous_question_and_the_warning_clears
+  PASS test_teacher_can_add_and_delete_questions
+QF-M02-06
+  PASS test_missing_target_blocks_confirmation
+  PASS test_forbidden_targets_are_rejected[ZZ999-OUT_OF_RANGE]
+  PASS test_forbidden_targets_are_rejected[not-a-cell-OUT_OF_RANGE]
+  PASS test_forbidden_targets_are_rejected[C5-QUESTION_TEXT]
+  PASS test_forbidden_targets_are_rejected[B5-QUESTION_TEXT]
+  PASS test_forbidden_targets_are_rejected[G4-QUESTION_TEXT]
+  PASS test_question_number_cannot_be_blank
+  PASS test_sub_question_label_cannot_be_selected
+  PASS test_two_questions_cannot_share_a_cell_even_through_a_merged_range
+  PASS test_activity_cannot_start_without_a_confirmed_mapping
+  PASS test_cell_with_text_requires_overwrite_confirmation
+QF-M02-07
+  PASS test_mapping_is_frozen_after_start
+  PASS test_editing_a_confirmed_mapping_needs_confirming_again
+QF-M02-08
+  PASS test_only_winner_cells_are_written_and_unanswered_stay_untouched
+QF-M02-09
+  PASS test_output_keeps_questions_and_format_and_the_source_is_unchanged
+  PASS test_group_template_output_passes_full_comparison
+  PASS test_variants_round_trip_through_the_writer[variants/single_shifted.xlsx]
+  PASS test_variants_round_trip_through_the_writer[variants/single_merged_answer.xlsx]
+  PASS test_variants_round_trip_through_the_writer[variants/malicious_text.xlsx]
+QF-M02-10
+  PASS test_corrupt_file_is_rejected_with_a_clear_message
+  PASS test_workbook_without_question_numbers_is_rejected
+  PASS test_export_comparison_failure_is_reported_not_hidden
+QF-S04
+  PASS test_new_identity_is_rejected_after_end_but_existing_member_stays
+  PASS test_end_committing_during_password_check_blocks_the_join
+  PASS test_join_committing_before_end_keeps_the_member
+QF-S05
+  PASS test_same_numbers_on_two_sheets_are_flagged_not_defaulted
+  PASS test_choosing_one_sheet_clears_the_ambiguity
+  PASS test_both_sheets_can_be_kept_when_the_teacher_confirms_the_sheet_names
+QF-S06
+  PASS test_two_questions_cannot_share_a_cell_even_through_a_merged_range
+QF-S07
+  PASS test_formula_in_answer_position_is_rejected_and_outside_formula_is_kept
+  PASS test_unsupported_objects_are_listed_and_must_be_acknowledged
+QF-S08
+  PASS test_answers_are_written_as_literal_text[=1+1]
+  PASS test_answers_are_written_as_literal_text[+1]
+  PASS test_answers_are_written_as_literal_text[-1]
+  PASS test_answers_are_written_as_literal_text[@SUM(A1:A2)]
+  PASS test_answers_are_written_as_literal_text[<script>alert(1)</script>]
+  PASS test_answers_are_written_as_literal_text[  \u524d\u5f8c\u7a7a\u767d  ]
+  PASS test_answers_are_written_as_literal_text[\u7b2c\u4e00\u884c\n\u7b2c\u4e8c\u884c]
+  PASS test_answers_are_written_as_literal_text[\U0001f600 \u7d44\u5408\u5b57 \xe9]
+  PASS test_answers_are_written_as_literal_text[007]
+  PASS test_answers_are_written_as_literal_text['apostrophe]
+  PASS test_answers_are_written_as_literal_text[answer10]
+  PASS test_untrusted_question_text_stays_literal_in_preview
+SK-FAIL01
+  PASS test_corrupt_file_is_rejected_with_a_clear_message
+  PASS test_zip_bomb_is_rejected_by_actual_expanded_size
+  PASS test_file_over_the_size_limit_is_rejected
+  PASS test_dangerous_archive_contents_are_rejected[macro]
+  PASS test_dangerous_archive_contents_are_rejected[external-link]
+  PASS test_dangerous_archive_contents_are_rejected[path-traversal]
+  PASS test_dangerous_archive_contents_are_rejected[xml-entity]
+  PASS test_only_xlsx_files_are_accepted[macro.xlsm]
+  PASS test_only_xlsx_files_are_accepted[plain.csv]
+  PASS test_only_xlsx_files_are_accepted[noext]
+SK-FAIL02
+  PASS test_stale_revision_cannot_overwrite_a_newer_edit
+SK-FMT01
+  PASS test_group_template_output_passes_full_comparison
+  PASS test_comparison_detects_changes_outside_the_written_cells
+  PASS test_comparison_detects_real_format_changes
+  PASS test_comparison_detects_a_missing_or_wrong_written_cell
