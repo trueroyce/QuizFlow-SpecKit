@@ -16,7 +16,7 @@
 
 - [x] T006 [FOUNDATION] 建立tests/fixtures/workbooks/的官方兩範本及移位/合併/多表/公式/惡意文字資料，記來源hash，敏感資料不入repo。 依賴：T003。
 
-- [ ] T007 [FOUNDATION] 建立backend/tests/conftest.py隔離DB與多session fixtures，race barrier及lost-response injection；不以sleep猜同時。 依賴：T005。
+- [x] T007 [FOUNDATION] 建立backend/tests/conftest.py隔離DB與多session fixtures，race barrier及lost-response injection；不以sleep猜同時。 依賴：T005。
 
 - [x] T008 [FOUNDATION] 在docs/shared-limits-proposal.md記錄共同核定值與邊界fixture設計，不先寫程式；T004與各FR任務再落實config/前後端驗證。未核定維持QF-S10 pending。 依賴：T001。
 

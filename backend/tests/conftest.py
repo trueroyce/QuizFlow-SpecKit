@@ -5,6 +5,7 @@ or password. Each test gets its own database copied from a migrated template.
 """
 from __future__ import annotations
 
+import secrets
 import shutil
 import socket
 import subprocess
@@ -15,13 +16,20 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from argon2 import PasswordHasher
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
+from app.config import Settings
+from app.main import create_app
+
 BACKEND = Path(__file__).resolve().parents[1]
 USER = "quizflow_test"
 TEMPLATE = "quizflow_template"
+ORIGIN = "http://127.0.0.1:5173"
+TEACHER_PASSWORD = secrets.token_urlsafe(24)
 
 
 def _free_port() -> int:
@@ -110,3 +118,45 @@ def session(engine: Engine):
     with Session(engine) as db:
         yield db
         db.rollback()
+
+
+@pytest.fixture(scope="session")
+def teacher_verifier() -> str:
+    return PasswordHasher().hash(TEACHER_PASSWORD)
+
+
+@pytest.fixture
+def settings(db_url, tmp_path, teacher_verifier) -> Settings:
+    return Settings(
+        database_url=db_url,
+        secret_key=secrets.token_urlsafe(48),
+        teacher_password_verifier=teacher_verifier,
+        workbook_dir=str(tmp_path / "volume"),
+        allowed_origins=(ORIGIN,),
+        cookie_secure=False,
+    )
+
+
+@pytest.fixture
+def app(settings):
+    return create_app(settings)
+
+
+@pytest.fixture
+def clients(app):
+    """Factory of named clients, one cookie jar each, like isolated browser contexts."""
+    created: dict[str, TestClient] = {}
+
+    def get(name: str) -> TestClient:
+        if name not in created:
+            created[name] = TestClient(
+                app,
+                base_url="http://127.0.0.1",
+                headers={"Origin": ORIGIN, "X-QuizFlow-CSRF": "1"},
+                raise_server_exceptions=False,
+            )
+        return created[name]
+
+    yield get
+    for client in created.values():
+        client.close()
