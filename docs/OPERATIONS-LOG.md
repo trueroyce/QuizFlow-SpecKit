@@ -9,11 +9,11 @@
 | 項目 | 內容 |
 |---|---|
 | Repo | https://github.com/trueroyce/QuizFlow-SpecKit （owner：trueroyce） |
-| 工作分支 | `feature/claude-p0`（由 `main` @ `02c8013` 分出） |
+| 工作分支 | `work/claude-p0`（原名 `feature/claude-p0`，由 `main` @ `02c8013` 分出；2026-11-05 已 rebase 到上游基線 `827f7bd`） |
 | 本機路徑 | `D:\BA\Competition\finalproject\QuizFlow-SpecKit` |
 | 作業系統／Shell | Windows／PowerShell（Spec Kit `--script ps`） |
 | AI 代理 | Claude Code（Spec Kit integration：`claude`）；另一位組員使用 GPT／Codex（integration：`codex`） |
-| 需求基線 | CURRENT-FRD v1.3、DEC-001～010、QF-STARTER-2026-11-05-v1、結構 QF-FEATURES-v2 |
+| 需求基線 | CURRENT-FRD v1.3、DEC-001～010、QF-STARTER-2026-11-05-v1、結構 QF-FEATURES-v2；文件修訂 SHEETS-FEASIBILITY-r1；任務 77 項（T001～T077）；上游基線 commit `827f7bd` |
 | 技術棧（不簡化，依 specs/_shared/plan.md） | 前端 TypeScript + React + Vite；後端 Python + FastAPI + Pydantic；資料庫 PostgreSQL + SQLAlchemy + Alembic |
 | 本輪目標 | **只完成核心功能（P0）**；P1（題組、CSV、摘要、動畫、URL 匯入）延後 |
 | 截止 | 2026-11-30 00:00（時區待 EXT-03 確認） |
@@ -160,7 +160,7 @@ common/CURRENT-FRD.md、common/ACCEPTANCE.md、specs/feature-map.json。
 1. `/speckit-constitution`：「審查現有 constitution，保留原則 I～VII 與品質門檻，只修正與官方範本結構不符之處，不改原則語意。」
 2. `/speckit-clarify`：逐一處理 feature 001～004，只釐清 OPEN-GAPS 與技術選擇，不重開 DEC。
 3. `/speckit-plan`：以三張 PNG 圖為主要藍圖，把各 feature plan 由 provisional 轉為正式；共享內容只維護於 `specs/_shared/`。
-4. `/speckit-tasks`：保留 T001～T075 編號，不重編、不覆寫其他 feature。
+4. `/speckit-tasks`：保留 T001～T077 編號，不重編、不覆寫其他 feature。
 5. `/speckit-analyze`：唯讀檢查 spec/plan/tasks 一致性，問題修正後再跑一次直到無衝突。
 
 ### C～G｜實作（每個 feature 重複同一套流程）
@@ -264,3 +264,10 @@ git push -u origin feature/claude-p0
 | 2026-11-05 14:26 | A2 | 補記人工看圖（使用者回報）；更新 `diagram-render-log.md` 看圖狀態 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：人工看圖完成（使用者，claude.ai 協助解讀）。使用者已在本機開啟檢視三張圖；claude.ai 已實際檢視三張圖（component／class 為原始檔，sequence 為使用者提供的截圖），確認三圖完整無截斷、無錯誤圖；內容對應核心需求（教師／學生角色、首次有效提交決定名次、結束前不揭露他組、結束後回填學習單副本、原件不修改）；僅有連線穿過標籤等輕微排版問題，不影響閱讀 | — | 使用者表示不熟 UML，由 claude.ai 協助解讀後確認；看圖內容依使用者回報記錄，本代理未親見 claude.ai 檢視過程；A2 狀態改為 PASS |
 | 2026-11-05 23:53 | 基線檢查 | 組長手冊 v2.2 核對基線 6bb7042 比分支起點 02c8013 新，執行唯讀檢查：`git fetch origin`；`git log --oneline 02c8013..origin/main`；`git diff --stat 02c8013 origin/main`；重點路徑與各 commit 分拆；`git merge-tree --write-tree HEAD origin/main` 試算 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（檢查完成，exit 0）：origin/main 已到 827f7bd，比手冊基線多 1 個 commit；02c8013..origin/main 共 2 個 commit（6bb7042、827f7bd）、50 檔、+1960/-145。重點路徑：三份 `diagrams/*.puml`、`diagram-render-log.md`、`AGENTS.md`、`tools/validate_documents.py` **皆被 6bb7042 改動**（6 檔 +173/-19），827f7bd 未碰；`.specify/` 上游無變更。merge-tree 試算無文字衝突，兩邊同改的檔只有 `diagram-render-log.md` | — | 未 rebase、未 merge、未 commit、未 push，等使用者決定。風險：現有三張 PNG 與 A2 人工看圖對應舊 `.puml`，併入後不適用新圖源；試算合併無衝突不代表內容一致。A2 狀態暫不更動，待使用者決定；A3 文件檢查未跑（NOT_RUN） |
 | 2026-11-05 23:55 | A2 | 依使用者決定把 A2 狀態由 PASS 改回 IN_PROGRESS；問題紀錄新增「上游 6bb7042 修改三份 .puml，舊 PNG 與人工看圖作廢，需重做」 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 本列隨 commit 提交 | 使用者決定併入 origin/main 最新 827f7bd，方式為 rebase；舊紀錄保留不刪 |
+| 2026-11-05 23:55 | 基線同步 | `git branch -m work/claude-p0`（配合組長手冊 work/... 命名）；`git commit`（OPERATIONS-LOG 紀錄與 A2 狀態） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：分支 work/claude-p0；commit 793ca4d（rebase 前的 hash） | 793ca4d（rebase 前） | 第一次 `git commit -F -` 因 PowerShell 5.1 不支援該傳入方式而 FAIL（exit 1，未產生 commit），同一串指令未設條件，所以改名先於 commit 執行，順序與指示相反；內容無影響，改用訊息檔重新 commit。未推遠端，遠端無此分支 |
+| 2026-11-05 23:55 | 基線同步 | 準備 `git rebase origin/main`；rebase 前 HEAD 793ca4d（`git reflog` 可回復） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | NOT_RUN（準備中） | — | 本檔的即時日誌會讓工作目錄不乾淨，rebase 加 `--autostash` 暫存本檔修改；不改動其他內容 |
+| 2026-11-05 23:55 | 基線同步 | `git rebase --autostash origin/main` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：5 個 commit 全部重放、無衝突，未用 --skip；上游基線 827f7bd；HEAD cfb5c97；autostash 已還原 | cfb5c97 | 本機 commit hash 全部改變：d5ec76e→c6db583、d58d2bb→62494e1、9b2d40b→e7c42f1、ca47783→9f94ae0、793ca4d→cfb5c97 |
+| 2026-11-05 23:56 | A2 | `java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/*.puml"`（PlantUML 1.2026.9 / 18d0aae；Temurin 25.0.5） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | exit 0，無錯誤輸出；component.png 3857×1572、class.png 2041×2015、sequence.png 2085×12085（低於 16384 上限）；未修改 .puml，三份 hash 與上游 SHA256SUMS.txt 相同 | — | PNG hash：class 0ba16053…、component 47637ff5…、sequence 9f53c1cb…，完整值記於 `diagram-render-log.md` |
+| 2026-11-05 23:57 | A2 | 代理逐段檢視三張圖（component 2 段、class 2 段、sequence 8 段）；更新 `diagram-render-log.md`：最上方新增本次紀錄，保留上游修訂紀錄與舊紀錄 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（代理檢視，不等於人工看圖）：無錯誤圖、無裁切；sequence 第 1～111 則連續，圖例完整。component 的 `teacher session` 標籤與 package 標題重疊，不易閱讀 | — | A2 維持 IN_PROGRESS，等使用者人工看圖；舊紀錄內容未刪，只把標題由「目前有效版本」改為「已被上方取代」、狀態標成「當時」 |
+| 2026-11-05 23:57 | 基線同步 | 把現行說明的任務數改為 77（T001～T077），並註明上游基線 827f7bd：更新 0. 基本資訊的工作分支與需求基線、B 階段 `/speckit-tasks` 說明 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：`specs/*/tasks.md` 實際統計 77 個不重複 ID（T001～T077）；feature-map revision 為 SHEETS-FEASIBILITY-r1 | — | 13:20 舊日誌的「75 T」是當時事實，依「不刪除舊紀錄」保留，由本列更正 |
+| 2026-11-05 23:57 | A2 | `git commit`：docs: re-render diagrams after upstream sheets revision (T002)，含三張 PNG、`diagram-render-log.md`、本檔 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 本列隨 commit 提交，hash 見 `git log` | 本 commit | 未 push；未開始 A3；`SHA256SUMS.txt` 未更新 |

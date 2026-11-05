@@ -1,6 +1,44 @@
-# 2026-11-05 PlantUML CLI 重新產圖紀錄（A2，目前有效版本）
+# 2026-11-05 上游圖源修訂後重新產圖紀錄（A2，目前有效版本）
 
-**狀態：PASS。** 三張 PNG 已完整產生，代理檢視完成；**人工看圖：完成（使用者，claude.ai 協助解讀）**。
+**狀態：IN_PROGRESS。** 三張 PNG 已依上游基線 `827f7bd` 的圖源重新產生，代理已逐段檢視；**人工看圖：尚未進行，等使用者確認**。下方舊版 PNG 的人工看圖不適用於本次圖源。
+
+| 項目 | 實際內容 |
+| --- | --- |
+| 時間 | 2026-11-05 23:56 +08:00 |
+| 工作目錄 | repo root（分支 `work/claude-p0`，已 rebase 到 `origin/main` `827f7bd`） |
+| 圖源修訂 | 上游 `6bb7042`（SHEETS-FEASIBILITY-r1）修改三份 `.puml`；`827f7bd` 未改圖源。本次未修改任何 `.puml` |
+| 命令 | `java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/*.puml"` |
+| Exit code | 0；無錯誤輸出 |
+| 工具版本 | PlantUML 1.2026.9 / 18d0aae；OpenJDK Temurin 25.0.5+8 LTS |
+
+## SHA-256（本次）
+
+```text
+3517ba694a60dac0455d48e7beb637619bec6bbb7c611238038097304d26fdad  diagrams/class.puml
+e3503cf7cb9a8e2ac9e74456d250ec13cbee5d41d869766e0f353c0fa309f6bc  diagrams/component.puml
+15392dab814b7e78d0d8c4e7672f1b677c4318c2ce86b832c41cb4a12e84f624  diagrams/sequence.puml
+0ba1605307f495acfb993a225224c41b83a298773508c498db86a1646a08beb5  diagrams/class.png
+47637ff5110c3a2f65969a187c71b4308bb4a83abf78665295e92c553309ac73  diagrams/component.png
+9f53c1cb1e3bf4d03ab20e3e5c3d19b9cdb757c022abdae33135caa302021def  diagrams/sequence.png
+```
+
+三份 `.puml` 的 hash 與上游 `SHA256SUMS.txt` 相同。
+
+## 代理看圖結果（本次，Claude 代理檢視，不等於人工看圖）
+
+檢視方式：component 分 2 段、class 分 2 段、sequence 分 8 段，以接近原尺寸裁切檢視（僅看排版與完整性，未核對圖與程式碼一致性）。
+
+| 圖 | 尺寸 | 錯誤圖 | 裁切 | 文字重疊／可讀性 |
+| --- | --- | --- | --- | --- |
+| `component.png` | 3857×1572 | 無 | 無；標題、圖例與新增的 SheetsAdapter、Google API、原件／快照／完成版皆可見 | **`teacher session` 標籤與 package 標題「Server-side authorization boundary」重疊，兩者都不易閱讀**；`activity row lock + atomic answers` 標籤被 package 下框線穿過，仍可讀。圖很寬，右半部留白多，需放大檢視 |
+| `class.png` | 2041×2015 | 無 | 無；所有類別、註解與圖例完整 | 輕微：線條穿過部分多重性數字（如 `1`、`0..1`），仍可讀 |
+| `sequence.png` | 2085×12085 | 無 | 無；低於 16384 上限，第 1～111 則連續可見，底部參與者與圖例完整 | 100% 尺寸可讀。訊息換行窄，alt 條件文字跨過生命線，未遮蔽文字。圖很長，需捲動，整張縮到一頁時文字會過小 |
+
+---
+
+# 2026-11-05 PlantUML CLI 重新產圖紀錄（A2，已被上方取代：對應上游修訂前的舊圖源）
+
+**狀態（當時）：PASS。** 三張 PNG 已完整產生，代理檢視完成；**人工看圖：完成（使用者，claude.ai 協助解讀）**。
 
 ## 人工看圖紀錄（依使用者回報）
 
