@@ -58,7 +58,7 @@
 |---|---|---|---|
 | A0 | 開分支、安裝前置工具 | — | PASS（quizflow DB 使用者待建立） |
 | A1 | Spec Kit 正式初始化（claude + codex），保護既有文件 | T003 | PASS（specify 1.3.0；claude＋codex；既有文件未變更；未 commit） |
-| A2 | 安裝 Java＋Graphviz＋PlantUML，三圖產 PNG 並人工看圖 | T002 | PASS |
+| A2 | 安裝 Java＋Graphviz＋PlantUML，三圖產 PNG 並人工看圖 | T002 | IN_PROGRESS（上游 6bb7042 改圖源，需重新產圖與人工看圖） |
 | A3 | 核對共同基線、共同限制、文件檢查 | T001, T008 | NOT_RUN |
 | B | constitution 審查 → clarify → plan 由 provisional 轉正 → analyze | T010 | NOT_RUN |
 | C | 基礎建設：後端／前端骨架、DB models＋migration、fixtures、測試環境、檔案儲存 | T004～T007, T009 | NOT_RUN |
@@ -231,6 +231,7 @@ git push -u origin feature/claude-p0
 | 2026-11-05 | Java 為 1.8.0_45（2015 年版），過舊 | A2 | 安裝 Temurin 21 JDK，確認 `java -version` 顯示 21 | 已處理：改裝 Temurin 25.0.5 LTS（高於 21，可用） |
 | 2026-11-05 | 電腦沒有 `winget`，無法用指令安裝 | A0 | 改用官方網站安裝檔手動安裝（Temurin 21、Graphviz、PostgreSQL）；或從 Microsoft Store 安裝「應用程式安裝程式」取得 winget | 已處理：全部改用官方安裝檔 |
 | 2026-11-05 | `sequence.png` 高度超過 `PLANTUML_LIMIT_SIZE` 預設 4096，exit 0 但圖在第 38 則訊息被截斷，缺第 39～81 則（提交、結束、輪詢、匯出）與圖例 | A2 | 未改 `.puml`；scratchpad 測試 `-DPLANTUML_LIMIT_SIZE=16384` 可完整輸出（1652×8360）；使用者決定採此方案，14:19 重新產圖，第 1～81 則與圖例完整 | 已處理（人工看圖待確認） |
+| 2026-11-05 | 上游 6bb7042 修改三份 .puml，舊 PNG 與人工看圖作廢，需重做 | A2 | 使用者決定 rebase 到 origin/main（827f7bd）後重新產圖、代理逐段檢視，再由使用者人工看圖 | 處理中 |
 
 ## 7. 操作日誌（依時間追加，不刪除舊紀錄）
 
@@ -261,3 +262,5 @@ git push -u origin feature/claude-p0
 | 2026-11-05 14:20 | A2 | 更正日誌：14:03 列「人工看圖」實為 Claude 代理看圖；14:20 兩列時間原誤寫為 UTC 06:20，已改為 +08:00 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅更正紀錄） | — | 人工看圖尚未發生，等使用者確認 |
 | 2026-11-05 14:23 | A2 | A2 收尾紀錄（使用者因電腦快沒電要求先收尾） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | A2 PNG 產生 PASS；看圖：Claude Code 已逐段檢視、claude.ai 已輔助檢視 component/class 無截斷可讀；使用者人工看圖：待補 | — | claude.ai 輔助檢視由使用者告知，本代理未親見；建立 CLAUDE.md；分兩個 commit，不 push |
 | 2026-11-05 14:26 | A2 | 補記人工看圖（使用者回報）；更新 `diagram-render-log.md` 看圖狀態 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：人工看圖完成（使用者，claude.ai 協助解讀）。使用者已在本機開啟檢視三張圖；claude.ai 已實際檢視三張圖（component／class 為原始檔，sequence 為使用者提供的截圖），確認三圖完整無截斷、無錯誤圖；內容對應核心需求（教師／學生角色、首次有效提交決定名次、結束前不揭露他組、結束後回填學習單副本、原件不修改）；僅有連線穿過標籤等輕微排版問題，不影響閱讀 | — | 使用者表示不熟 UML，由 claude.ai 協助解讀後確認；看圖內容依使用者回報記錄，本代理未親見 claude.ai 檢視過程；A2 狀態改為 PASS |
+| 2026-11-05 23:53 | 基線檢查 | 組長手冊 v2.2 核對基線 6bb7042 比分支起點 02c8013 新，執行唯讀檢查：`git fetch origin`；`git log --oneline 02c8013..origin/main`；`git diff --stat 02c8013 origin/main`；重點路徑與各 commit 分拆；`git merge-tree --write-tree HEAD origin/main` 試算 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（檢查完成，exit 0）：origin/main 已到 827f7bd，比手冊基線多 1 個 commit；02c8013..origin/main 共 2 個 commit（6bb7042、827f7bd）、50 檔、+1960/-145。重點路徑：三份 `diagrams/*.puml`、`diagram-render-log.md`、`AGENTS.md`、`tools/validate_documents.py` **皆被 6bb7042 改動**（6 檔 +173/-19），827f7bd 未碰；`.specify/` 上游無變更。merge-tree 試算無文字衝突，兩邊同改的檔只有 `diagram-render-log.md` | — | 未 rebase、未 merge、未 commit、未 push，等使用者決定。風險：現有三張 PNG 與 A2 人工看圖對應舊 `.puml`，併入後不適用新圖源；試算合併無衝突不代表內容一致。A2 狀態暫不更動，待使用者決定；A3 文件檢查未跑（NOT_RUN） |
+| 2026-11-05 23:55 | A2 | 依使用者決定把 A2 狀態由 PASS 改回 IN_PROGRESS；問題紀錄新增「上游 6bb7042 修改三份 .puml，舊 PNG 與人工看圖作廢，需重做」 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 本列隨 commit 提交 | 使用者決定併入 origin/main 最新 827f7bd，方式為 rebase；舊紀錄保留不刪 |
