@@ -15,7 +15,7 @@
 
 ## 外部與工程待決
 
-EXT-01/02：xlsx與副本是否符合課程原Guided Notes要求。EXT-03：期限時區與表單。ENG-05：共同數值限制的實際團隊簽核。P1 OAuth權限路線尚未建立，不暗示直接URL已可用。PlantUML CLI渲染與人工看圖已完成（commit 9c80230、80fb068）；G1待T010人工核准。
+EXT-01/02：xlsx與副本是否符合課程原Guided Notes要求。EXT-03：期限時區與表單。ENG-05：共同數值限制的實際團隊簽核。P1 OAuth權限路線尚未建立，不暗示直接URL已可用。PlantUML CLI渲染與人工看圖已完成（commit 9c80230、80fb068）。
 
 ## Spec Kit版本相容性查核
 

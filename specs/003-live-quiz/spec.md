@@ -1,6 +1,6 @@
 # 003-live-quiz｜即時搶答與課堂流程
 
-狀態：Draft；產品測試 NOT_RUN；三張 CLI PNG 已產生並人工看圖（commit 9c80230、80fb068），G1 正式過關待 T010 審查。建議 feature branch 為 `003-live-quiz`，尚未建立，也未執行官方 specify。
+狀態：Draft；產品測試 NOT_RUN；三張 CLI PNG 已產生並人工看圖（commit 9c80230、80fb068），G1 由使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核。建議 feature branch 為 `003-live-quiz`，尚未建立，也未執行官方 specify。
 
 ## Clarifications
 

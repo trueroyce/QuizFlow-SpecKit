@@ -60,7 +60,7 @@
 | A1 | Spec Kit 正式初始化（claude + codex），保護既有文件 | T003 | PASS（specify 1.3.0；claude＋codex；既有文件未變更；未 commit） |
 | A2 | 安裝 Java＋Graphviz＋PlantUML，三圖產 PNG 並人工看圖 | T002 | PASS（依上游基線 827f7bd 的圖源重新產圖並人工看圖） |
 | A3 | 核對共同基線、共同限制、文件檢查、Sheets 文件與唯讀盤點 | T001, T008, T076（已做本機部分，Google 部分 BLOCKED，見 2026-11-06 決定） | IN_PROGRESS（文件檢查 PASS 56/56；T001 待兩組核准、T008 未做） |
-| B | constitution 審查 → clarify → plan 由 provisional 轉正 → analyze | T010 | IN_PROGRESS |
+| B | constitution 審查 → clarify → plan 由 provisional 轉正 → analyze | T010 | PASS（使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核） |
 | C | 基礎建設：後端／前端骨架、DB models＋migration、fixtures、測試環境、檔案儲存、真實 Sheets fixture spike | T004～T007, T009；T077 BLOCKED，跳過（見 2026-11-06 決定；使用者指定順序 T010→T004→T005→T006→T007→T009） | IN_PROGRESS（T006 已完成） |
 | D | Feature 001 活動、建組與安全加入（P0） | T011～T019 | NOT_RUN |
 | E | Feature 002 Guided Notes 動態匯入、校正、回填（P0，不含 URL） | T020～T030 | NOT_RUN |
@@ -343,6 +343,7 @@ git push -u origin work/claude-p0
 | 2026-11-06 01:27 | C／T003 | 新增 Python／Node／PostgreSQL 版本提案到 docs/evidence/toolchain.txt；勾選 T003 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 見 git log | 套件版本由 T004 的 lockfile 鎖定 |
 | 2026-11-06 01:27 | C／T008 | docs/shared-limits-proposal.md 新增邊界測試設計與核定狀態；勾選 T008 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；QF-S10 維持 pending | 見 git log | 未複製 SHARED-LIMITS 數值；兩組核定未取得，屬 EX-001。T003、T008 只動文件，併一個 commit，見下一列說明 |
 | 2026-11-06 01:28 | C／T006 | 以 build_variants.py 由官方範本產生 8 個變體（移位 2、合併、多表、公式、惡意文字、無題號、毀損）與 manifest.json（來源、SHA256、人工 oracle）；核對 oracle 與檔案實際內容 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：9 個可開啟檔案的答案位置與合併範圍都符合 oracle，毀損檔被拒（BadZipFile）；官方兩範本未改 | 見 git log | ZIP bomb 與超限檔在測試時動態產生，不進 repo。T003、T008 只動文件，已併入同一 commit（0c08f48），與「每任務一個 commit」略有出入 |
+| 2026-11-06 01:28 | B／T010 | 依使用者決定記錄 G1／G2 先行核准：更新 checklist 結論、T010、plan／spec 狀態列、constitution G1～G3 事實、第 3 節 B 狀態 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；checklist 勾選未代填；shared-limits 那一項不成立，屬 EX-001 | 見 git log | 作者不能代簽 reviewer，所以只記錄使用者的核准，勾選由使用者或組長複核時填寫 |
 
 ## 8. 開 PR 前檢查清單
 

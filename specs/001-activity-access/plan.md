@@ -1,6 +1,6 @@
 # 001-activity-access｜實作計畫
 
-狀態：PROVISIONAL。根目錄三張 .puml 已有，CLI PNG 與人工看圖已完成（commit 9c80230、80fb068），plan gate 仍待 G1／G2 審查。
+狀態：G1／G2 由使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核。根目錄三張 .puml 已有，CLI PNG 與人工看圖已完成（commit 9c80230、80fb068）。
 
 ## 由圖到責任
 

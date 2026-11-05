@@ -66,9 +66,9 @@ speckit.plan 階段必須將這些圖表作為主要藍圖，用以生成應用�
 ## 品質門檻與例外
 
 - G0 基線：DEC 不變、47 FR 完整、共同 P1 與限制雙組確認；目前為候選基線。
-- G1 Diagram First：三張 .puml、同目錄三張真正 CLI PNG、工具版本、命令與檢查紀錄俱全；目前已依 827f7bd 圖源產生三張 CLI PNG 並完成人工看圖（commit 9c80230、80fb068；紀錄見 diagram-render-log.md），正式過關仍待 T010 審查。
-- G2 Plan：以 G1 圖為藍圖完成資料模型、交易與授權契約；目前只允許 provisional plan，不能假裝 G1 過關。
-- G3 Implement：任務依賴成立，關鍵失敗測試先存在，再分階段實作。此交付不執行程式開發。
+- G1 Diagram First：三張 .puml、同目錄三張真正 CLI PNG、工具版本、命令與檢查紀錄俱全；目前已依 827f7bd 圖源產生三張 CLI PNG 並完成人工看圖（commit 9c80230、80fb068；紀錄見 diagram-render-log.md），由使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核。
+- G2 Plan：以 G1 圖為藍圖完成資料模型、交易與授權契約；目前由使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核。
+- G3 Implement：任務依賴成立，關鍵失敗測試先存在，再分階段實作。原規格交付不含程式開發；本分支依例外 EX-001 開始實作（2026-11-06）。
 - G4 Verify：自動測試、人工流程、兩範本與變體、PNG 可讀性、圖↔碼逐條核對及雙組同功能。
 - G5 Deliver：每組獨立 Repo，雙 YouTube 影片各 ≤5 分鐘，AI 紀錄／方法心得／分工表／表單證據完整。EXT-01/02 與截止時區仍需實際答覆。
 

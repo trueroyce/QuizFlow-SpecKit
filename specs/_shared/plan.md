@@ -1,8 +1,8 @@
 # Implementation Plan: QuizFlow
 
-**適用：全部四個 feature｜日期：2026-11-04，2026-11-06 依三張 PNG 與 clarify 更新｜狀態：PROVISIONAL，待 T010 的 G1／G2 人工核准才轉正**
+**適用：全部四個 feature｜日期：2026-11-04，2026-11-06 依三張 PNG 與 clarify 更新｜狀態：G1／G2 由使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核**
 
-輸入：四個 feature 的 `spec.md` 及 `overview.md`、共同CURRENT-FRD v1.3、`../../diagrams/component.puml`、`class.puml`、`sequence.puml`。三張 CLI PNG 已依 `827f7bd` 圖源產生並人工看圖（commit 9c80230、80fb068），本plan以其為主要藍圖；G1／G2尚未人工核准，不能宣稱plan已轉正。未實作、未執行功能測試、遠端發布另由 Git 紀錄查核。
+輸入：四個 feature 的 `spec.md` 及 `overview.md`、共同CURRENT-FRD v1.3、`../../diagrams/component.puml`、`class.puml`、`sequence.puml`。三張 CLI PNG 已依 `827f7bd` 圖源產生並人工看圖（commit 9c80230、80fb068），本plan以其為主要藍圖；G1／G2由使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核。未實作、未執行功能測試、遠端發布另由 Git 紀錄查核。
 
 ## Summary / Technical Context
 
@@ -33,9 +33,9 @@
 | IV 原件保護 | source hash、frozen map、literal text export | 設計已描述；真範本NOT_RUN |
 | V 證據 | 47逐條QF＋邊界/人工evidence ledger | 計畫完成；無Pass紀錄 |
 | VI 可恢復 | durable DB+source、reconcile；xlsx atomic rename／native非原子copy-write | 未實作 |
-| VII Diagram First | 三張PNG作本plan主藍圖；本次clarify決定都不需改圖 | PNG與人工看圖已完成（commit 9c80230、80fb068）；G1正式過關待T010 |
+| VII Diagram First | 三張PNG作本plan主藍圖；本次clarify決定都不需改圖 | PNG與人工看圖已完成（commit 9c80230、80fb068）；G1由使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核 |
 
-**不允許把未核准的gate轉為Pass。** 設計後重新檢查：原則I～VII皆無新增違反；xlsx隔離不新增服務或元件。G2、T010與implementation gate都要人工核准。沒有批准的架構例外。
+**不允許把未核准的gate轉為Pass。** 設計後重新檢查：xlsx隔離不新增服務或元件；原則I的同步順序依例外EX-001處理，其餘原則無新增違反。沒有批准的架構例外。
 
 ## 由圖到實作責任
 
@@ -61,7 +61,7 @@
 1. T076先做文件、官方兩份Sheets唯讀來源及既有權限盤點；T077在T010/T009/T076、真CLI PNG／人工看圖與G2後做GS-F01～07真fixture spike，先驗完整原生workbook copy，不把公開xlsx讀取當native round-trip。另驗xlsx保留路線的openpyxl保真子集；必要格式／物件不符就拒絕或改已驗證adapter，不能靜默遺失。
 2. 課程聯絡人確認EXT-01/02/03；只能保存真實回覆，不替助教接受xlsx。
 3. 先作為測試計畫設計同組/跨組/submit-vs-end同步屏障，實作時用真資料庫測。
-4. 確認工具/依賴可用與版本，使用lockfile；PlantUML CLI渲染與人工看圖已完成，G1待T010人工核准。
+4. 確認工具/依賴可用與版本，使用lockfile；PlantUML CLI渲染與人工看圖已完成。
 
 研究結論與替代方案見 `research.md`。
 

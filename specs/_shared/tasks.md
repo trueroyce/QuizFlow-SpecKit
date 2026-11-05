@@ -22,7 +22,7 @@
 
 - [ ] T009 [FOUNDATION] 建立backend/app/storage/workbooks.py的immutable source/key/volume策略及backup/restore演練規格；先寫storage故障測試。 依賴：T005,T006。
 
-- [ ] T010 [FOUNDATION] 完成spec/plan/contracts/diagram文件人工checklist並讀only analyze；G1/G2未過不得開始實作功能。 依賴：T002,T003,T006,T008。
+- [x] T010 [FOUNDATION] 完成spec/plan/contracts/diagram文件人工checklist並讀only analyze；G1/G2未過不得開始實作功能。 依賴：T002,T003,T006,T008。
 
 ## 整合、品質與交付
 
@@ -71,6 +71,6 @@ T 編號、標籤與依賴都未變；未核定的數值以 [SHARED-LIMITS](../.
 - T003：已完成。Spec Kit 初始化見 commit 62494e1，版本提案見 `docs/evidence/toolchain.txt`。
 - T006：已完成。官方兩範本見 commit fdac9e6；變體、來源、hash 與人工 oracle 見 `tests/fixtures/workbooks/manifest.json`，由 `build_variants.py` 產生。
 - T008：邊界測試設計已寫入 `docs/shared-limits-proposal.md`；本線立場見各 feature spec。兩組核定未取得，QF-S10 維持 pending（EX-001）。
-- T010：G1／G2 由使用者與組長共同審查。
+- T010：使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核；read-only analyze 見 `docs/evidence/speckit-analyze-2026-11-06-r2.md`。
 - T071～T075：依賴鏈含 T066、T077，本輪如何算完成待組長決定，見 `docs/OPERATIONS-LOG.md` 第 6 節。
 - T072：P0 xlsx 匯入未在 `sequence.puml` 呈現，核對前需與組長決定是否補圖。
