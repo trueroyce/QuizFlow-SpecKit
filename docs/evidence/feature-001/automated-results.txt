@@ -1,0 +1,60 @@
+commit: 7ef9466104f077f454acbd16558b9ebc3426ec2b
+executed_at: 2026-11-06T02:09:05+08:00
+runner: Claude Opus 5.5（自動化測試，未含人工驗收；人工驗收見 T071）
+
+QF-M01-01
+  PASS test_teacher_creates_exactly_n_groups_with_separate_passwords
+  PASS test_group_count_boundaries_accepted[2]
+  PASS test_group_count_boundaries_accepted[20]
+  PASS test_group_count_boundaries_rejected[1]
+  PASS test_group_count_boundaries_rejected[21]
+  PASS test_group_count_boundaries_rejected[0]
+  PASS test_group_count_boundaries_rejected[-1]
+  PASS test_group_count_boundaries_rejected[1.5]
+  PASS test_group_count_boundaries_rejected[2]
+  PASS test_group_count_boundaries_rejected[None]
+  PASS test_group_count_boundaries_rejected[True]
+  PASS test_codes_and_passwords_use_the_agreed_format
+  PASS test_password_is_not_stored_in_plain_text
+QF-M01-02
+  PASS test_only_the_correct_password_joins_the_group
+  PASS test_password_from_another_activity_is_rejected
+  PASS test_group_from_another_activity_is_rejected
+  PASS test_input_is_normalized_to_upper_case_without_outer_spaces
+  PASS test_join_options_list_groups_only
+QF-M01-03
+  PASS test_two_sessions_in_one_group_stay_separate_identities
+  PASS test_body_cannot_add_unknown_fields_to_join
+  PASS test_group_cannot_be_changed_with_an_existing_session
+  PASS test_member_cannot_read_another_activity
+QF-M01-04
+  PASS test_group_password_cannot_open_a_teacher_session
+  PASS test_member_and_anonymous_cannot_use_teacher_endpoints
+  PASS test_teacher_cannot_read_an_activity_owned_by_someone_else
+  PASS test_wrong_teacher_password_gets_no_session
+QF-M01-05
+  PASS test_cookies_are_http_only_and_strict
+  PASS test_passwords_never_reach_logs_or_member_responses
+  PASS test_ninth_and_tenth_failures_are_invalid_then_blocked
+  PASS test_block_lasts_sixty_seconds_and_rejections_do_not_extend_it
+  PASS test_block_is_per_group_and_success_does_not_count
+  PASS test_unknown_activity_and_group_use_the_same_error_and_counting
+  PASS test_teacher_login_and_join_options_are_rate_limited
+QF-M01-06
+  PASS test_refresh_keeps_the_same_group
+  PASS test_session_expires_after_idle_limit_then_can_verify_again
+  PASS test_session_expires_after_absolute_limit_even_when_active
+  PASS test_logout_revokes_only_this_session
+QF-M01-07
+  PASS test_new_member_can_join_while_active
+  PASS test_new_identity_is_rejected_after_end_but_existing_member_stays
+  PASS test_end_committing_during_password_check_blocks_the_join
+  PASS test_join_committing_before_end_keeps_the_member
+QF-M01-08
+  PASS test_invalid_code_and_wrong_password_have_the_same_clear_message
+  PASS test_unknown_activity_in_join_options_is_clear
+  PASS test_service_failure_is_reported_and_creates_no_identity
+QF-S04
+  PASS test_new_identity_is_rejected_after_end_but_existing_member_stays
+  PASS test_end_committing_during_password_check_blocks_the_join
+  PASS test_join_committing_before_end_keeps_the_member
