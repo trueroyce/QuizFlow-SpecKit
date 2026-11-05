@@ -16,3 +16,14 @@
 EXT-01／02（課程接受 .xlsx 中介與完成版副本）、EXT-03（截止時區／提交入口）、共同限制正式核定、所有產品測試、Spec Kit 真實 PNG／人工看圖、圖碼一致性、兩部各 ≤5 分鐘 Demo 均未由本次資料整理完成。
 
 這是文件與資料整合，不是 OpenSpec／Spec Kit 官方 CLI 執行證明，亦不是程式可運作或課堂已驗收的證明。Notion 原文中的狀態是匯出時來源快照，後續進度應以本 Repo 真實 commit 與 evidence 更新，不私改共同快照。
+
+## 獨立審查修正（2026-11-05）
+
+- OpenSpec 的「目前僅規劃」改為明確實作指示與必要審查完成前不實作，不再永久阻止之後 Apply。外部操作仍須對應授權，PASS仍須實測證據。
+- Spec Kit 人工驗收、SF01～SF07與圖碼審查一律以 NOT_RUN／PASS／FAIL／BLOCKED記驗收。尚未實作或未啟用屬進度／原因，不另創驗收status；排定但受阻可記BLOCKED與原因。
+- Spec Kit plan與tasks對齊：T003盤點版本，T004於G2核准後才產出lockfiles。
+- 47 FR、DEC、P0／P1與共同common/七檔未更動。
+
+- 文件validator：恰75任務只限`--initial`；日常模式保留T001～T075且ID唯一，允許追加補救任務。以臨時複本追加T076驗證預設通過、初始模式拒絕，重複T075則預設拒絕；未改動Repo實際任務。
+
+- 共同限制validator改為PROPOSED／APPROVED的合法狀態檢查；APPROVED須雙組代表、含時區核定時間與證據連結。只有`--initial`強制仍為草案。以臨時合成資料驗證合法轉移與缺證據拒絕，未生成實際核准。Spec Kit協作表改為Repo已建立、PR/review證據待補。

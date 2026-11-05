@@ -4,6 +4,8 @@ Default permits real work progress. --initial is only for first snapshot QA.
 """
 from pathlib import Path
 import argparse, csv, hashlib, json, re, sys
+from datetime import datetime
+from urllib.parse import urlparse
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--initial',action='store_true',help='Require the initial all-unchecked, all-NOT_RUN snapshot; do not use after implementation begins.')
 p.add_argument('--peer',type=Path,help='Other QuizFlow repo root for byte-identical common snapshot checks.')
@@ -39,6 +41,7 @@ if osrepo:
  check('each FR appears in its capability spec',all((root/x['spec_file']).is_file() and x['FR'] in text(x['spec_file']) for x in trace))
  check('OpenSpec requirements have scenario headings',all('## ADDED Requirements' in x.read_text() and '#### Scenario:' in x.read_text() for x in specs))
  check('47 requirement texts preserved semantically',len(req:=json.loads(text('quality/requirements.json')))==47 and all(any(line.startswith(x['id']) and line.split('：',1)[1]==x['text'] for line in frlines) for x in req))
+ check('OpenSpec implementation gate permits later explicit instruction','until an explicit implementation instruction is received' in text('openspec/config.yaml') and 'do not implement, create repositories' not in text('openspec/config.yaml'))
  expected_rows=85
 else:
  trace=json.loads(text('docs/traceability.json'))['items']
@@ -48,13 +51,18 @@ else:
  check('47 unique trace rows match baseline',len(trace)==47 and {x['fr'] for x in trace}==set(frids))
  check('trace tasks, test tasks and acceptance cases exist',all(x['task'] in taskids and x['test_task'] in taskids and x['test'] in qf for x in trace))
  check('trace sources include stories',all('US-' in x['source_story'] for x in trace))
- check('75 unique task IDs retained',len(taskids)==75 and len(set(taskids))==75)
+ check('original 75 task IDs retained and all task IDs unique',{f'T{n:03}' for n in range(1,76)}<=set(taskids) and len(set(taskids))==len(taskids))
+ if a.initial:
+  check('initial snapshot: exactly 75 tasks',len(taskids)==75)
  const=text('.specify/memory/constitution.md')
  check('Diagram First appendix names QuizFlow and stages','原則 VII：QuizFlow' in const and 'XX' not in const and all(x in const for x in ['Specification Phase','Artifact Generation','Planning Phase','Implementation Phase']))
  check('seven subfeature specs exist',all((root/f'specs/001-quizflow/subfeatures/SF{n:02}.md').is_file() for n in range(1,8)))
  for n in ['component','class','sequence']:
   path=root/f'diagrams/{n}.puml'; t=path.read_text() if path.exists() else ''
   check(n+' PlantUML source delimiters',t.count('@startuml')==1 and t.count('@enduml')==1,'not syntax compilation or PNG inspection')
+ status_docs=[text('docs/manual-acceptance.md'),text('docs/diagram-code-review.md')]+[text(f'specs/001-quizflow/subfeatures/SF{n:02}.md') for n in range(1,8)]
+ check('acceptance docs use the four ledger statuses',all('NOT_IMPLEMENTED' not in d and 'NOT_RUN' in d and 'BLOCKED' in d for d in status_docs))
+ check('plan aligns T003 inventory and T004 lockfiles','T003盤點並提案Python/JS/DB版本' in text('specs/001-quizflow/plan.md') and 'T004在G2核准後依實際安裝版本產生lockfiles' in text('specs/001-quizflow/plan.md') and bool(re.search(r'^- \[ \] T004 .*lockfiles',tasks,re.M)))
  expected_rows=82
 ids=[x['test_id'] for x in rows]
 check('planned ledger IDs are unique and retain required coverage',len(ids)>=expected_rows and len(set(ids))==len(ids) and qf<=set(ids))
@@ -80,7 +88,31 @@ for path in root.rglob('*.md'):
    count+=1
    if not (path.parent/target).exists():broken.append((str(path.relative_to(root)),target))
 check('live local Markdown links resolve',not broken,json.dumps(broken,ensure_ascii=False) if broken else f'{count} links checked')
-check('common limits explicitly remain proposals','PROPOSED' in text('docs/STATUS.md') and '尚待兩組' in text('common/SHARED-LIMITS.md'))
+# Shared limits may advance after real joint approval; do not freeze draft wording.
+limits=text('common/SHARED-LIMITS.md')
+match=re.search(r'^- 共同限制：(PROPOSED|APPROVED)(?:[，。\s]|$)',text('docs/STATUS.md'),re.M)
+limits_status=match.group(1) if match else None
+check('shared limits use a supported status',limits_status in {'PROPOSED','APPROVED'})
+def has_approval_record():
+ if 'APPROVED' not in limits:return False
+ for line in limits.splitlines():
+  if not line.startswith('|'):continue
+  cells=[c.strip() for c in line.strip('|').split('|')]
+  if len(cells)!=5 or any(not c for c in cells):continue
+  if any(re.search(r'未指派|未確認|待核|未核|草案|^-+$',c) for c in cells[:4]):continue
+  try:
+   stamp=datetime.fromisoformat(cells[3].replace('Z','+00:00'))
+   if stamp.tzinfo is None:continue
+  except ValueError:continue
+  links=re.findall(r'\[[^\]]+\]\(([^)]+)\)',cells[4])
+  for link in links:
+   parsed=urlparse(link)
+   if parsed.scheme=='https' and parsed.netloc:return True
+   if not parsed.scheme and (root/'common'/link.split('#')[0]).is_file():return True
+ return False
+check('approved limits include joint review metadata and evidence link',limits_status!='APPROVED' or has_approval_record(),'document fields only; human review must verify evidence authenticity')
+if a.initial:
+ check('initial snapshot: shared limits remain proposed',limits_status=='PROPOSED' and '尚待兩組' in limits)
 print('NOTE: No application, workbook, database, official framework CLI, PlantUML compilation, PNG visual, browser, remote Git or submission test is performed by this script.')
 print(f'SUMMARY: {sum(checks)}/{len(checks)} document checks passed.')
 sys.exit(0 if all(checks) else 1)

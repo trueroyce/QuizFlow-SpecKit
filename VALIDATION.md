@@ -17,21 +17,26 @@ PASS: 47 exact FR declarations preserved in Spec Kit spec
 PASS: 47 unique trace rows match baseline
 PASS: trace tasks, test tasks and acceptance cases exist
 PASS: trace sources include stories
-PASS: 75 unique task IDs retained
+PASS: original 75 task IDs retained and all task IDs unique
+PASS: initial snapshot: exactly 75 tasks
 PASS: Diagram First appendix names QuizFlow and stages
 PASS: seven subfeature specs exist
 PASS: component PlantUML source delimiters | not syntax compilation or PNG inspection
 PASS: class PlantUML source delimiters | not syntax compilation or PNG inspection
 PASS: sequence PlantUML source delimiters | not syntax compilation or PNG inspection
+PASS: acceptance docs use the four ledger statuses
+PASS: plan aligns T003 inventory and T004 lockfiles
 PASS: planned ledger IDs are unique and retain required coverage
 PASS: ledger uses valid status values
 PASS: executed or blocked cases have required evidence fields
 PASS: initial snapshot: all product cases NOT_RUN
 PASS: initial snapshot: implementation tasks unchecked
 PASS: live local Markdown links resolve | 51 links checked
-PASS: common limits explicitly remain proposals
+PASS: shared limits use a supported status
+PASS: approved limits include joint review metadata and evidence link | document fields only; human review must verify evidence authenticity
+PASS: initial snapshot: shared limits remain proposed
 NOTE: No application, workbook, database, official framework CLI, PlantUML compilation, PNG visual, browser, remote Git or submission test is performed by this script.
-SUMMARY: 23/23 document checks passed.
+SUMMARY: 28/28 document checks passed.
 ```
 
 ## 獨立狀態
@@ -47,3 +52,21 @@ SUMMARY: 23/23 document checks passed.
 ## 如何在開發後使用
 
 日常執行不加 `--initial`，允許有證據的測試結果和合法進度。不要為了讓初始快照檢查通過而取消已完成任務或改回 NOT_RUN。`--peer` 為可選跨組共同快照檢查。
+
+## 獨立審查修正後複驗
+
+2026-11-05：已修正實作授權門檻、驗收狀態契約與T003／T004職責引用，並加入對應文件回歸檢查。以上命令為修正後實際重跑，退出碼0。共同七檔未變、產品測試仍NOT_RUN。
+
+## Validator進度回歸測試（臨時複本）
+
+- 追加唯一T076：預設模式退出0（PASS），保留原始75項並允許補救任務。
+- 同一份76任務複本加`--initial`：退出1，符合首次快照恰75項的預期拒絕。
+- 重複T075：預設模式退出1，符合ID唯一性的預期拒絕。
+- 測試使用臨時複本，不修改Repo實際75任務；原始文件檢查與產品測試仍分開。
+
+## 共同限制狀態回歸測試（臨時合成資料）
+
+- APPROVED但缺雙組核定紀錄／證據：預設退出1，符合預期拒絕。
+- APPROVED且具合成雙組代表、含時區時間、臨時證據檔：預設退出0，證明核定後不因舊草案字串卡住。
+- 同一APPROVED複本加`--initial`：退出1，符合初始草案限定。
+- 全部合成核准資料僅位於已清理的臨時複本，未放入Repo；實際common/、限制提案與所有產品案例未變。

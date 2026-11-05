@@ -18,7 +18,7 @@
 | 測試 | pytest、真PostgreSQL integration、Playwright、人工工作簿比較 |
 | 部署 | 本機單一origin，前端開發proxy；正式示範可同origin build，毋須外部server |
 | 同步 | 每秒取得權限範圍內snapshot；不將教師payload廣播給學生 |
-| 版本 | 尚未安裝/鎖定。T003由實際安裝版本產生lockfiles與版本清單，不在此虛構最新版 |
+| 版本 | 尚未安裝/鎖定。T003盤點並提案Python/JS/DB版本，不產應用程式；T004在G2核准後依實際安裝版本產生lockfiles與版本清單，不在此虛構最新版 |
 
 限制採 `../../docs/shared-limits-proposal.md`；數值待兩組核定。效能目標健康本機p95≤2秒，正確性優先於最短延遲。20組與單活動鎖是有意識的小型教室取捨，不能宣稱大規模容量已驗證。
 

@@ -60,6 +60,6 @@ QF-S01～S10及QF-DEL01～DEL05照`baseline/ACCEPTANCE.md`逐條執行。尤其Q
 
 ## 證據與狀態
 
-`evidence/results.csv`是空白執行ledger，不是報告。每案填baseline、commit、runner、UTC time+當地tz、fixture hashes、步驟、expected/actual、artifact paths、status、issue。允許NOT_RUN/PASS/FAIL/BLOCKED/NOT_IMPLEMENTED；沒有跑過不可Pass。failure保留歷史，修復另列retest，不抹除原結果。
+`evidence/results.csv`是空白執行ledger，不是報告。每案填baseline、commit、runner、UTC time+當地tz、fixture hashes、步驟、expected/actual、artifact paths、status、issue。驗收status只允許NOT_RUN/PASS/FAIL/BLOCKED。功能未實作或P1未啟用且尚未執行測試時，status保持NOT_RUN，並在issue或actual寫明「未實作／未啟用」；已排定執行但被缺件阻擋時可標BLOCKED並記錄原因。實作進度與驗收status分開，沒有實際執行證據不可標PASS。failure保留歷史，修復另列retest，不抹除原結果。
 
 自動測試記命令/exit code/原始log，人工驗收記畫面與實際開啟xlsx比較。兩組用相同input與可見結果，不要求內部框架或API路徑相同。範本真實內容未檢視前不得說已支援。

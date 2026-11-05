@@ -6,6 +6,8 @@
 
 ## 從這裡開始
 
+完整操作手冊由 PM 提供；本 Repo 不另附手冊或課堂 PDF。
+
 1. [共同基線與來源](common/BASELINE.md) → [完整 FRD](common/CURRENT-FRD.md) → [現行驗收](common/ACCEPTANCE.md)。
 2. [已確認決策](common/DECISIONS.md)、[未解事項](common/OPEN-GAPS.md)、[共同限制提案](common/SHARED-LIMITS.md)。
 3. [完整第一版 Prompt](prompts/STARTER-PROMPT.md)：可直接交給開發代理，先審規格再等實作指示。
