@@ -1,0 +1,399 @@
+# QuizFlow Spec Kit｜操作紀錄與技術手冊（Claude 實作線）
+
+> 本檔是 Spec Kit 組使用 **Claude Code** 實作 QuizFlow 的唯一操作紀錄。
+> 每一步（安裝、指令、Spec Kit 階段、AI prompt、測試、commit、遇到的問題）都必須寫進本檔下方的「操作日誌」。
+> 本檔不取代 common/ 的需求正文，也不代表任何測試已通過；未實際執行的項目一律標 NOT_RUN。
+
+## 0. 基本資訊
+
+| 項目 | 內容 |
+|---|---|
+| Repo | https://github.com/trueroyce/QuizFlow-SpecKit （owner：trueroyce） |
+| 工作分支 | `work/claude-p0`（原名 `feature/claude-p0`，由 `main` @ `02c8013` 分出；2026-11-05 已 rebase 到上游基線 `827f7bd`） |
+| 本機路徑 | `D:\BA\Competition\finalproject\QuizFlow-SpecKit` |
+| 作業系統／Shell | Windows／PowerShell（Spec Kit `--script ps`） |
+| AI 代理 | Claude Code（Spec Kit integration：`claude`）；另一位組員使用 GPT／Codex（integration：`codex`） |
+| 需求基線 | CURRENT-FRD v1.3、DEC-001～010、QF-STARTER-2026-11-05-v1、結構 QF-FEATURES-v2；文件修訂 SHEETS-FEASIBILITY-r1；任務 77 項（T001～T077）；上游基線 commit `827f7bd` |
+| 技術棧（不簡化，依 specs/_shared/plan.md） | 前端 TypeScript + React + Vite；後端 Python + FastAPI + Pydantic；資料庫 PostgreSQL + SQLAlchemy + Alembic |
+| 本輪目標 | **只完成核心功能（P0）**；P1（題組、CSV、摘要、動畫、URL 匯入）延後 |
+| 截止 | 2026-11-30 00:00（時區待 EXT-03 確認） |
+
+## 1. 必守規則（每一步都要遵守）
+
+1. **需求唯一正文**是 `common/CURRENT-FRD.md`，驗收是 `common/ACCEPTANCE.md`。不得自行刪改 47 條 FR、DEC-001～010。
+2. **與 OpenSpec 組功能一致**：任何會影響使用者可見行為、需求、限制或 P0/P1 範圍的改動，先記在本檔「需同步 OpenSpec 的變更」表，並與 OpenSpec 組討論，同步更新兩邊 `common/` 後才實作。
+3. **Spec Kit 流程不可跳**：constitution → specify＋三圖 → PlantUML PNG → plan → tasks → analyze → implement → converge → 圖碼一致性檢查。
+4. **不虛構**：沒跑的指令、測試、PNG、review 不得寫成完成。失敗紀錄保留，不刪除。
+5. **不洩漏機敏資料**：密碼、金鑰、token、`.env`、真實學生資料不進 repo、不進本檔、不進 AI 紀錄截圖。
+6. **不靜態座標**：Guided Notes 匯入／回填必須動態解析，不可寫死儲存格（助教會換另一份 Guided Notes 測試）。
+7. **Git 協作**：所有工作在 `work/claude-p0`（或其子分支）進行，完成後開 PR 給 trueroyce review；不直接推 `main`。
+8. **AI 用量**：小任務先用一般等級模型，複雜的競態／交易問題才升級，並在日誌記錄所用模型。
+
+## 1.1 助教對 SpecKit 組的三項重點要求（每個階段都要對照）
+
+| 助教要求 | 本線怎麼落實 | 檢查點 |
+|---|---|---|
+| **導入 Diagram First Development** | constitution 原則 VII；specify 階段產出 component／class／sequence 三張 `.puml` 存在 `./diagrams/`；用 PlantUML CLI 轉成同目錄 PNG；plan 以圖為主要藍圖；implement 後做圖碼一致性驗證 | A2 PNG 產出並人工看圖；B 的 plan 引用圖；H 的 T072 圖碼核對；**圖沒過不得寫 plan 定稿、不得開始 implement** |
+| **檢驗 constitution、spec、plan、tasks、圖表** | 五類文件皆由官方 Spec Kit 流程處理並留在 repo；每次修改都在本檔日誌記錄；程式、文件、Demo 三者一致 | B 階段 analyze 無衝突；每個 feature 完成後 converge；交付前逐檔核對 |
+| **子功能拆分（加分）** | 依 `specs/feature-map.json` 拆成 001 活動加入／002 學習單／003 即時搶答／004 結算，每個 feature 各有 spec.md、plan.md、tasks.md，依序獨立實作與驗收 | 每個 feature 各自跑 analyze → implement → converge → 驗收 → commit；`.specify/feature.json` 每次切換都要確認 |
+
+> 擬定或修改任何 prompt、文件、程式時，都先確認不違反上表三項。
+
+## 2. 評分對照（課堂 PDF → 本線要交的東西）
+
+| 評分項目 | 比重 | 本線必須產出 | 對應步驟 |
+|---|---|---|---|
+| 文件：constitution / spec / plan / tasks / 圖表 | 30% | 官方 Spec Kit 初始化後的文件、三張 `.puml` + CLI 產生的 PNG | 階段 A、B |
+| 程式碼（符合實作規定、上 GitHub、與文件一致） | 25% | 核心功能 P0、動態匯入回填、自動測試＋人工驗證 | 階段 C～G |
+| Demo 影片 ≤5 分鐘（老師＋至少 2 組） | 20% | 完整活動流程錄影 | 階段 H |
+| 組別評量表（說明完整、組員貢獻） | 15% | 本檔日誌、AI 對話紀錄、分工 | 全程 |
+| 加分：GitHub branch / PR 協作 | 加分 | 真實 branch、PR、review | 全程 |
+| 加分：Spec Kit 子功能拆分 | 加分 | 001～004 四個 feature 各自 spec/plan/tasks | 階段 C～F |
+
+## 3. 執行步驟總覽
+
+> 「狀態」欄只能填 NOT_RUN / IN_PROGRESS / PASS / FAIL / BLOCKED。
+
+| 階段 | 內容 | 對應任務 | 狀態 |
+|---|---|---|---|
+| A0 | 開分支、安裝前置工具 | — | PASS（quizflow DB 使用者待建立） |
+| A1 | Spec Kit 正式初始化（claude + codex），保護既有文件 | T003 | PASS（specify 1.3.0；claude＋codex；既有文件未變更；未 commit） |
+| A2 | 安裝 Java＋Graphviz＋PlantUML，三圖產 PNG 並人工看圖 | T002 | PASS（依上游基線 827f7bd 的圖源重新產圖並人工看圖） |
+| A3 | 核對共同基線、共同限制、文件檢查、Sheets 文件與唯讀盤點 | T001, T008, T076（已做本機部分，Google 部分 BLOCKED，見 2026-11-06 決定） | IN_PROGRESS（文件檢查 PASS 56/56；T001 待兩組核准、T008 未做） |
+| B | constitution 審查 → clarify → plan 由 provisional 轉正 → analyze | T010 | PASS（使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核） |
+| C | 基礎建設：後端／前端骨架、DB models＋migration、fixtures、測試環境、檔案儲存、真實 Sheets fixture spike | T004～T007, T009；T077 BLOCKED，跳過（見 2026-11-06 決定；使用者指定順序 T010→T004→T005→T006→T007→T009） | PASS（T004～T007、T009 完成；T077 BLOCKED，跳過） |
+| D | Feature 001 活動、建組與安全加入（P0） | T011～T019 | PASS（P0 自動測試通過；人工驗收 T071 待 H） |
+| E | Feature 002 Guided Notes 動態匯入、校正、回填（P0，不含 URL） | T020～T030 | PASS（P0 自動測試通過；人工驗收 T071 待 H） |
+| F | Feature 003 即時搶答、同步、教師監控、學生作答（P0） | T031～T055 中 P0 | PASS（P0 自動測試通過；人工驗收 T071 待 H） |
+| G | Feature 004 結束、結果、完成版回填（P0，不含 CSV 等 P1） | T049, T056～T061 中 P0 | PASS（P0 自動測試通過；人工驗收 T071 待 H） |
+| H | 整合驗證：權限、競態、復原、人工驗收、圖碼一致、雙組對照、Demo | T067～T069, T071～T074 | NOT_RUN |
+| I | push、開 PR、review、合併 | — | NOT_RUN |
+
+## 4. 各階段詳細操作
+
+### A0｜開分支與前置工具（PowerShell）
+
+```powershell
+cd D:\BA\Competition\finalproject\QuizFlow-SpecKit
+git checkout main
+git pull
+git checkout -b work/claude-p0
+
+# 版本確認（結果貼到操作日誌）
+python --version      # 需 3.11+
+node --version        # 需 LTS
+npm --version
+git --version
+uv --version
+java -version         # 沒有就裝：winget install -e --id EclipseAdoptium.Temurin.21.JDK   (無 winget：https://adoptium.net/ 下載 Temurin 21 JDK .msi)
+dot -V                # Graphviz；沒有就裝：winget install -e --id Graphviz.Graphviz   (無 winget：https://graphviz.org/download/ 下載 Windows 安裝檔)
+psql --version        # PostgreSQL；沒有就用 winget search PostgreSQL 找官方套件安裝
+```
+
+PlantUML：從官方下載 GPL「Compiled jar」，改名為 `plantuml.jar`，放在 repo **外面**：`D:\BA\Competition\finalproject\plantuml.jar`（在 repo 內可用相對路徑 `..\plantuml.jar`），不要 commit 進 repo。
+
+### A1｜Spec Kit 正式初始化（保護既有文件）
+
+```powershell
+uv tool upgrade specify-cli
+specify version
+
+# 初始化前先備份，避免既有 constitution 被範本覆蓋
+Copy-Item .specify\memory\constitution.md $env:TEMP\constitution.backup.md
+
+specify init --here --integration claude --script ps
+specify integration install codex --script ps     # 讓 GPT 組員也能用
+specify integration list
+
+git status
+git diff
+```
+
+- 如果 `constitution.md` 被換成空白範本：`git checkout -- .specify/memory/constitution.md` 還原。
+- 確認 `.specify\scripts\`、`.specify\templates\`、`.claude\skills\`、`.agents\skills\` 都已產生。
+- 把 `specify version` 與 integration 清單寫進 `docs/evidence/toolchain.txt`（README／quickstart 要求的位置）與本檔日誌。
+- commit：`chore: initialize spec kit with claude and codex integrations`
+
+### A2｜Diagram First：產生 PNG
+
+```powershell
+java -jar ..\plantuml.jar -version
+java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/*.puml"
+echo $LASTEXITCODE
+Get-FileHash diagrams\*.puml, diagrams\*.png -Algorithm SHA256
+```
+
+- 預期產生 `diagrams/component.png`、`class.png`、`sequence.png`。
+- **一定要加 `-DPLANTUML_LIMIT_SIZE=16384`**：sequence 圖實際高度 8360px，超過 PlantUML 預設上限 4096px。不加參數時 exit code 仍是 0，但圖會在第 38 則訊息被截斷，所以不能只看 exit code。
+- **人工打開每張圖**，確認沒有錯誤圖、裁切、重疊。
+- 將命令、版本、exit code、hash、看圖結果更新到 `diagram-render-log.md` 與本檔日誌。
+- commit：`docs: render plantuml diagrams to png (T002)`
+
+### A3｜基線與文件檢查
+
+```powershell
+python tools/validate_documents.py
+```
+
+結果（PASS/FAIL 與訊息）貼進日誌。文件檢查 PASS ≠ 產品 PASS。
+
+### B｜Spec Kit 審查階段（在 Claude Code 中執行）
+
+先在 Claude Code 開啟此 repo 資料夾，**每次對話開頭貼「通用前言」**：
+
+```text
+你是 QuizFlow Spec Kit 組的 Claude 實作代理，工作分支 work/claude-p0。
+先讀 README.md、AGENTS.md、.specify/memory/constitution.md、common/DECISIONS.md、
+common/CURRENT-FRD.md、common/ACCEPTANCE.md、specs/feature-map.json。
+規則：
+1. 本輪只做 P0 核心功能；P1 任務保留但不實作，狀態維持 NOT_RUN 並註明原因。
+2. 技術棧依 specs/_shared/plan.md（React+Vite+TS / FastAPI+Pydantic / PostgreSQL+SQLAlchemy+Alembic），不得自行更換。
+3. 不得修改 common/ 的需求或 DEC；若發現需要改，停下來列出建議，等我確認並同步 OpenSpec 組。
+4. 不得虛構任何指令輸出、測試結果或 PNG。
+5. 每完成一個步驟，在 docs/OPERATIONS-LOG.md 的「操作日誌」表末尾新增一列：
+   日期時間(+08:00)｜階段｜做了什麼（指令或 Spec Kit 指令）｜使用模型｜結果（PASS/FAIL/BLOCKED/NOT_RUN 與關鍵輸出）｜commit｜備註。
+6. 會影響使用者可見行為的改動，另外記到「需同步 OpenSpec 的變更」表。
+```
+
+依序執行（指令名稱以 `.claude\skills` 實際名稱為準，可能是 `/speckit-xxx` 或 `/speckit.xxx`）：
+
+1. `/speckit-constitution`：「審查現有 constitution，保留原則 I～VII 與品質門檻，只修正與官方範本結構不符之處，不改原則語意。」
+2. `/speckit-clarify`：逐一處理 feature 001～004，只釐清 OPEN-GAPS 與技術選擇，不重開 DEC。
+3. `/speckit-plan`：以三張 PNG 圖為主要藍圖，把各 feature plan 由 provisional 轉為正式；共享內容只維護於 `specs/_shared/`。
+4. `/speckit-tasks`：保留 T001～T077 編號，不重編、不覆寫其他 feature。
+5. `/speckit-analyze`：唯讀檢查 spec/plan/tasks 一致性，問題修正後再跑一次直到無衝突。
+
+### C～G｜實作（每個 feature 重複同一套流程）
+
+每個 feature 的操作循環：
+
+```text
+1. 確認 .specify/feature.json（或實際 active feature 設定）指向本次 feature
+2. /speckit-analyze                      → 修正後重跑
+3. /speckit-implement 只做 Phase N        → 先寫會失敗的測試，再寫程式
+4. 跑自動測試，結果記入日誌與 docs/evidence/results.csv
+5. 手動操作驗證（老師＋A、B 兩組瀏覽器分頁）
+6. /speckit-converge                     → 有遺漏就補任務、再 implement
+7. git commit（訊息引用 FR/T/QF 編號）
+```
+
+實作 prompt 範例（以 001 為例）：
+
+```text
+/speckit-implement
+處理 feature 001-activity-access，只做 tasks.md 中 P0 任務 T011～T019。
+依賴的基礎任務 T004～T007 必須已完成，否則先停下來告訴我。
+先寫 T011 的失敗測試並執行給我看，再逐一實作 T012～T019，每完成一項就跑測試。
+完成後更新 tasks.md 勾選狀態、docs/evidence/results.csv，以及 docs/OPERATIONS-LOG.md 日誌。
+```
+
+順序（依 feature-map.json 依賴）：
+
+| 階段 | Feature | 本輪做 | 本輪不做（P1） |
+|---|---|---|---|
+| C | 基礎 T004～T007, T009 | 全部 | T077（延後，見 2026-11-06 決定） |
+| D | 001-activity-access | T011～T019 | — |
+| E | 002-guided-notes | T020～T030 | T065（Sheets URL） |
+| F | 003-live-quiz | tasks.md 中標 P0 的任務 | 題組、動畫等 P1 |
+| G | 004-results-export | tasks.md 中標 P0 的任務 | CSV、摘要等 P1（T062～T064 依標籤確認） |
+
+> 每個任務是否為 P1，以該 feature `tasks.md` 中的標籤為準；不確定時先問，不要自行刪除。
+
+### H｜整合驗證與交付
+
+- T067 權限矩陣、T068 競態、T069 復原測試（P0 範圍）
+- T071 人工驗收：由**非該模組作者**依 `docs/manual-acceptance.md` 跑老師＋A1/A2＋B1 完整流程，使用官方兩範本與移位變體
+- T072 圖碼一致性：完成 `docs/diagram-code-review.md`，必要時改圖並重新產 PNG
+- T073 與 OpenSpec 組比對 `docs/handoff/parity-and-rubric.md`
+- T074 錄 Demo（≤5 分鐘，老師＋至少 2 組），整理 AI 對話紀錄（去敏）
+
+### I｜Push 與 PR
+
+```powershell
+git push -u origin work/claude-p0
+```
+
+在 GitHub 開 PR → base `main`，描述列出：完成的 FR/T/QF、圖表影響、測試結果、未完成項目。請 trueroyce review 後合併。
+
+## 5. 需同步 OpenSpec 的變更
+
+| 日期 | 變更內容 | 影響 FR/QF | 原因 | OpenSpec 組確認人 | 狀態 |
+|---|---|---|---|---|---|
+| 2026-11-06 | 001 本線立場：組數 2～20；組別密碼 12 碼大寫英數、排除 `0 O 1 I L`、輸入自動轉大寫並去前後空白；活動碼 6 碼同字集；工作階段閒置 8 小時、最長 24 小時；加入失敗 60 秒 10 次 | FR-M01-01、02、05；QF-S10 | clarify 001 第 1～4 題 | 未指派 | 待兩組代表核定 SHARED-LIMITS |
+| 2026-11-06 | 002 本線立場：檔案 ≤10 MiB、解壓 ≤50 MiB、≤50 題、≤100 格；不支援物件先警告、匯出核對失敗不產出；小題標記不可覆寫、其他有文字格須確認；校正可改格、增刪題目 | FR-M02-05、06、09；QF-S07、QF-S10 | clarify 002 第 1～4 題 | 未指派 | 待兩組核定並告知 OpenSpec 組 |
+| 2026-11-06 | 003 本線立場：答案 1～2000 code points、同步 p95 ≤2 秒；P0 只顯示題號；送出不多加確認、Enter 只換行；組員先送出時轉唯讀並保留可複製草稿；WAITING 不顯示題號 | FR-M02-02、M04-02、M06-02、M06-03；QF-S10 | clarify 003 第 1～5 題 | 未指派 | 待兩組核定並告知 OpenSpec 組 |
+| 2026-11-06 | 004 本線立場：長答案不改版面；已知遺失物件時標示清單後可下載，必要內容核對失敗不提供；全無提交時可匯出並提示；ENDED 時自動切結果頁並保留可複製草稿 | FR-M02-08、M04-05、M06-05、M07-03、M07-04 | clarify 004 第 1～4 題 | 未指派 | 待兩組核定並告知 OpenSpec 組 |
+
+**備註（2026-11-06，開發順序決定，不是需求變更）：** 本線 P0 基礎版先採 xlsx 路線：老師從 Google Sheets 下載 .xlsx 匯入，系統輸出填好答案的 .xlsx 副本。原生 Google Sheets 路線（T076／T077）延後，等助教回覆 EXT-01／02，不刪除任何相關任務、FR 或 P1。實作規則：xlsx 讀寫只能出現在匯入／匯出 adapter 內；對應、搶答、結果等其他模組只能使用與格式無關的資料（工作表識別、錨點格、答案文字），不得直接使用 openpyxl 物件，以便日後加接 SheetsAdapter。使用者判定不改 `common/` 需求、不需同步 OpenSpec；需提醒組長本線的開發順序（待告知）。
+
+## 6. 問題與阻擋紀錄
+
+| 日期 | 問題 | 影響階段 | 處理方式 | 狀態 |
+|---|---|---|---|---|
+| 2026-11-05 | repo 為私人；Claude 雲端 GitHub App 無權限讀取，改由本機 clone 後讀檔 | 準備 | 本機 clone，透過桌面 app 讀取資料夾 | 已處理 |
+| 2026-11-05 | Graphviz 未安裝（`dot` 找不到），PlantUML 的 component／class 圖需要它 | A2 | `winget install -e --id Graphviz.Graphviz`，重開 PowerShell 後 `dot -V` | 已處理：官方安裝檔，Graphviz 16.1.0 |
+| 2026-11-05 | PostgreSQL 未安裝（`psql` 找不到），plan 指定的資料庫 | C | 安裝 PostgreSQL 並把 bin 加入 PATH，重開 PowerShell 後 `psql --version` | 已處理：PostgreSQL 18.6，Stack Builder 未安裝任何套件 |
+| 2026-11-05 | Java 為 1.8.0_45（2015 年版），過舊 | A2 | 安裝 Temurin 21 JDK，確認 `java -version` 顯示 21 | 已處理：改裝 Temurin 25.0.5 LTS（高於 21，可用） |
+| 2026-11-05 | 電腦沒有 `winget`，無法用指令安裝 | A0 | 改用官方網站安裝檔手動安裝（Temurin 21、Graphviz、PostgreSQL）；或從 Microsoft Store 安裝「應用程式安裝程式」取得 winget | 已處理：全部改用官方安裝檔 |
+| 2026-11-05 | `sequence.png` 高度超過 `PLANTUML_LIMIT_SIZE` 預設 4096，exit 0 但圖在第 38 則訊息被截斷，缺第 39～81 則（提交、結束、輪詢、匯出）與圖例 | A2 | 未改 `.puml`；scratchpad 測試 `-DPLANTUML_LIMIT_SIZE=16384` 可完整輸出（1652×8360）；使用者決定採此方案，14:19 重新產圖，第 1～81 則與圖例完整 | 已處理（人工看圖待確認） |
+| 2026-11-05 | 上游 6bb7042 修改三份 .puml，舊 PNG 與人工看圖作廢，需重做 | A2 | 使用者決定 rebase 到 origin/main（827f7bd）後重新產圖、代理逐段檢視，再由使用者人工看圖 | 已處理：rebase 後重新產圖（9c80230 為 rebase 後的產圖 commit），人工看圖完成 |
+| 2026-11-05 | `component.png` 的 `teacher session` 標籤壓到 package 標題，不易閱讀 | A2／I | 屬排版問題，使用者決定不改上游 `.puml`，於 PR 說明中告知組長 | 待開 PR 時告知 |
+| 2026-11-06 | adapter 隔離規則尚未寫入 plan：xlsx 讀寫只限匯入／匯出 adapter，其他模組只用與格式無關的資料（工作表識別、錨點格、合併範圍、儲存格預覽文字、答案文字），不得直接使用 openpyxl 物件 | B／C～G | 使用者決定不寫入 constitution；實作方式為 MappingService／ExportService 內部模組，不新增元件、不改圖 | 已處理（2026-11-06）：寫入 `specs/_shared/plan.md`「工作簿格式隔離」，未 commit |
+| 2026-11-06 | T071～T075 依賴 T077：`specs/feature-map.json` 的相依鏈 T077→T065→T066→T071、T072、T073、T074、T075 含 T077，T077 延後時這些交付任務依現有定義不能算完成 | H／I | 不改 `specs/feature-map.json`；使用者決定 H 階段前再與組長決定 | 待組長決定（H 階段前） |
+| 2026-11-06 | 本線開發順序與 `common/CURRENT-FRD.md` §5、`specs/_shared/plan.md` 的 T077 先驗順序不同：本線 P0 先做 xlsx 路線，T077 延後至助教回覆 EXT-01／02 | B～I | 不改 `common/` 與 plan 的順序文字，待告知組長 | 待組長決定 |
+| 2026-11-06 | 回歸測試在 Windows 預設編碼（cp950）下結果不可靠：`tools/test_validate_documents.py` 第 15 行啟動子程序時不帶 UTF-8，子程序讀檔當機。exit 1 也會讓「預期拒絕」的案例通過，所以該次 38 個 PASS 不足採信 | A3 | 未改測試檔；Windows 上應設 `PYTHONUTF8=1` 執行，結果 45/46 | 待使用者決定是否修改 |
+| 2026-11-06 | 回歸案例 `current initial snapshot` 在本分支必定 FAIL：`--initial` 要求 `.specify/scripts`、`.specify/templates` 尚未初始化，而本分支已初始化（A1）。依文件 `--initial` 不適用開發開始後的分支 | A3 | 未改測試檔，也未為通過測試而倒改狀態 | 待使用者決定是否修改或告知組長 |
+| 2026-11-06 | T006 缺官方兩範本 `.xlsx`：`tests/fixtures/workbooks/` 尚無檔案 | C／E | 使用者已放入官方兩範本（2026-11-06）；移位、合併、多表、公式、惡意文字變體尚未建立 | 已處理：T006 完成（2026-11-06） |
+| 2026-11-06 | （1）（2）的性質不一致：使用者提供的題組範本 CSV 顯示它們位於「作答」欄（第 G 欄），可能是答案格佔位符；`common/SHEETS-FEASIBILITY.md` §4、`common/SOURCE-INDEX.md`、`docs/manual-acceptance.md` 寫 G5/G6/G8/G9 是小題標記、不得覆寫 | E／共同文件 | 不把 G5/G6 寫死為禁止目標；官方 `.xlsx` 放入後依真實檔案（含合併範圍）判定。若 `common/` 有誤，須兩組同步更正 | 已判定（2026-11-06）：是小題標記，與 `common/` 相符，不需更正；CSV 看不出 G4:H4 合併與 G、H 分欄 |
+| 2026-11-06 | API 契約的 MemberSnapshot 於 WAITING 含 questions／required parts，與 clarify 003 第 5 題（WAITING 不回傳題目）不符 | B | 修改 `specs/_shared/contracts/api-contract.md` | 已處理（2026-11-06），未 commit |
+| 2026-11-06 | P0 xlsx 匯入未在 sequence.puml 呈現，T072 前需與組長決定是否補圖 | H | 使用者決定先不補；未改 `.puml` | 待組長決定 |
+| 2026-11-06 | `common/SHARED-LIMITS.md` 核定代表：SpecKit 組由使用者擔任；OpenSpec 組代表待組長協調指派。G1／G2 由使用者與組長在 T010 共同審查 | B／QF-S10 | 核定紀錄表待兩組代表到位後才填，`common/` 未改。G1／G2 由使用者以 SpecKit 組代表身分先行核准，組長於 PR review 複核 | 待組長協調與複核 |
+| 2026-11-06 | 使用者說明 claude.ai 已把「自行決策規則」整段寫入 `CLAUDE.md`，但本機檔案只有原本兩行（166 bytes，僅多一個換行）；專案、使用者層設定與 git 歷史都搜尋不到「自行決策」 | 全程 | 2026-11-06 01:23 重讀時檔案已含完整規則（2277 bytes），已依規則運作並 commit | 已處理 |
+| 2026-11-06 | `tools/validate_documents.py` 的 Markdown 連結檢查會掃到 git 忽略的 `frontend/node_modules`，安裝前端套件後必定 FAIL | C 起 | 使用者同意最小修改：連結檢查跳過 `node_modules`、`.venv`、`venv` | 已處理（2026-11-06） |
+| 2026-11-06 | 學生畫面顯示題目文字：003 第 2 題 P0 只顯示題號，但官方兩範本的題目文字都在 C 欄合併格，解析比原先預期簡單 | P1 候選 | 不列入本輪；若採用，影響使用者可見行為，須先與 OpenSpec 組協調 | P1 候選改進，待協調 |
+
+## 7. 操作日誌（依時間追加，不刪除舊紀錄）
+
+| 日期時間 (+08:00) | 階段 | 做了什麼 | 使用模型／工具 | 結果 | commit | 備註 |
+|---|---|---|---|---|---|---|
+| 2026-11-05 13:11 | 準備 | `git clone https://github.com/trueroyce/QuizFlow-SpecKit.git` 至 `D:\BA\Competition\finalproject\` | Git | PASS：取得 main @ 02c8013，共 5 個 commit | — | 原本 `D:\BA\Competition\software` 為先前測試用資料夾，不使用 |
+| 2026-11-05 13:20 | 準備 | 審閱 README、STATUS、AGENTS、constitution、DECISIONS、shared plan/tasks/quickstart、feature-map、prompts | Claude（claude.ai） | 結論：目前只有文件、無程式碼；Spec Kit scripts/templates 未初始化；PNG 未產生；47 FR／75 T／10 DEC | — | 決定：不簡化技術棧、先做 P0、新增本操作紀錄檔 |
+| 2026-11-05 13:25 | 準備 | 建立 `docs/OPERATIONS-LOG.md`（本檔） | Claude（claude.ai） | 檔案已寫入本機工作目錄，尚未 commit | 待 commit | 下一步：A0 開分支 |
+| 2026-11-05 13:30 | 準備 | 本檔新增「1.1 助教對 SpecKit 組的三項重點要求」：Diagram First、五類文件檢驗、子功能拆分 | Claude（claude.ai） | 已寫入 | 待 commit | 依使用者提供的助教要求 |
+| 2026-11-05 13:30 | A0 | `python --version; node --version; java -version; dot -V; psql --version` | PowerShell | Python 3.11.5 PASS；Node v24.14.1 PASS；Java 1.8.0_45 過舊；`dot` 找不到 FAIL；`psql` 找不到 FAIL | — | 缺件見「問題與阻擋紀錄」；分支 `feature/claude-p0` 是否已建立待確認 |
+| 2026-11-05 13:24 | A0 | `winget install -e --id EclipseAdoptium.Temurin.21.JDK` | PowerShell | FAIL：無法辨識 `winget` | — | 改用官方安裝檔手動安裝 |
+| 2026-11-05 13:49 | A0 | `git branch --show-current; java -version; dot -V; psql --version` | PowerShell | PASS：分支 feature/claude-p0；Temurin 25.0.5 LTS；Graphviz 16.1.0；PostgreSQL 18.6 | — | 三項工具以官方安裝檔安裝；PostgreSQL 的 postgres 密碼由使用者自行保管，不記錄 |
+| 2026-11-05 13:58 | A0 | 下載 PlantUML GPL compiled jar，移至 `D:\BA\Competition\finalproject\plantuml.jar`；`java -jar ..\plantuml.jar -version` | PowerShell | PASS：PlantUML 1.2026.9 (18d0aae)；Installation seems OK. File generation OK | — | jar 放 repo 外不 commit；jar 回報使用內建 GraphViz 2.44.1（與系統 dot 16.1.0 不同），產圖時記錄實際版本 |
+| 2026-11-05 14:01 | A1 | `uv tool upgrade specify-cli`；`specify version` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：specify-cli v1.2.1 → v1.3.0；CLI Version 1.3.0 | — | 本列起至 A2 各列為步驟完成後於 14:0x 批次補寫，時間依實際輸出與檔案修改時間，部分為分鐘級近似 |
+| 2026-11-05 14:01 | A1 | `Copy-Item .specify\memory\constitution.md ..\constitution.backup.md` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：來源與備份 SHA256 皆為 d9c5a6d7…bb84352d | — | 依使用者指示放 repo 外（手冊原寫 `$env:TEMP`）；另把未 commit 的本檔存一份到 scratchpad 作保護 |
+| 2026-11-05 14:02 | A1 | `"y" \| specify init --here --integration claude --script ps --ignore-agent-tools` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | FAIL（exit 1）：`Error: invalid input`，未寫入任何檔案 | — | PowerShell 5.1 管線送出的 y 未被 CLI 接受；未改用 `--force` |
+| 2026-11-05 14:02 | A1 | `cmd /c "echo y\| specify init --here --integration claude --script ps --ignore-agent-tools"` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：`Project ready.`；`Constitution setup (existing file preserved)` | — | 同一命令，只改用 cmd 管線回答 y |
+| 2026-11-05 14:02 | A1 | `specify integration install codex --script ps`；`specify integration list` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：Installed integrations: claude, codex；Default: claude | — | 提示 12 個共用檔已存在、未更新（屬正常，未用 --force） |
+| 2026-11-05 14:03 | A1 | `git status`、`git diff --stat`、constitution hash 比對 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：追蹤檔案僅本檔有異動（A0 既有未 commit 修改）；constitution hash 不變；common/、specs/、diagrams/、README 無變更，不需還原 | — | 新增 37 個未追蹤檔：`.agents/skills`、`.claude/skills` 各 9 個 skill，與 `.specify` 下 scripts、templates、workflows、integrations 等；尚無 `.specify/feature.json` |
+| 2026-11-05 14:04 | A1 | 寫入 `docs/evidence/toolchain.txt`（specify version 與 integration list 實際輸出） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS | — | A1 完成；未 commit |
+| 2026-11-05 14:02 | A2 | `java -jar ..\plantuml.jar "./diagrams/*.puml"`（PlantUML 1.2026.9 / 18d0aae；Temurin 25.0.5；jar 回報 GraphViz 2.44.1） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | exit 0，無錯誤輸出；產生 component.png 2194×1493、class.png 1839×1752、sequence.png 1652×4096 | — | hash 記於 `diagram-render-log.md`；三份 .puml hash 與基線相同 |
+| 2026-11-05 14:03 | A2 | 人工看圖（含 sequence 分段放大） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | **FAIL**：sequence.png 被 `PLANTUML_LIMIT_SIZE: 4096` 裁切，停在第 38 則訊息，缺少第 39～81 則與圖例；component、class 完整且無錯誤圖，僅輕微線條壓字 | — | exit 0 不代表圖完整；Diagram First 門檻未通過 |
+| 2026-11-05 14:03 | A2 | 診斷（僅在 scratchpad）：`java -DPLANTUML_LIMIT_SIZE=16384 -jar plantuml.jar sequence.puml` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | exit 0；1652×8360，尾段可見第 81 則與圖例；未放入 repo | — | 只驗證裁切原因；`diagrams/sequence.png` 仍是 4096 版本，等使用者決定 |
+| 2026-11-05 14:05 | A2 | 更新 `diagram-render-log.md`，並更新本檔狀態與問題紀錄 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；A2 狀態維持 FAIL | — | 依指示停止，未進入 A3／B；未 commit、未 push |
+| 2026-11-05 14:19 | A2 | `java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/*.puml"` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | exit 0，無錯誤輸出；component.png 2194×1493、class.png 1839×1752（兩者 hash 與前次相同）、sequence.png 1652×8360（hash 51094230…） | — | 使用者決定採方案 1；未修改 .puml，三份 hash 不變 |
+| 2026-11-05 14:20 | A2 | 代理逐段檢視 `sequence.png` 全圖（8 段原尺寸裁切） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（代理檢視）：第 1～81 則連續可見、底部參與者與圖例完整；100% 尺寸可讀；僅少數標籤貼近或跨過生命線 | — | 尚待使用者人工看圖，A2 未標 PASS |
+| 2026-11-05 14:20 | A2 | 更新 `diagram-render-log.md`（新 hash、看圖結果）；A2 操作說明補上 `-DPLANTUML_LIMIT_SIZE=16384` 與原因 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；A2 狀態 IN_PROGRESS | — | 等待使用者回覆「已人工看圖」；尚未 commit |
+| 2026-11-05 14:20 | A2 | 更正日誌：14:03 列「人工看圖」實為 Claude 代理看圖；14:20 兩列時間原誤寫為 UTC 06:20，已改為 +08:00 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅更正紀錄） | — | 人工看圖尚未發生，等使用者確認 |
+| 2026-11-05 14:23 | A2 | A2 收尾紀錄（使用者因電腦快沒電要求先收尾） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | A2 PNG 產生 PASS；看圖：Claude Code 已逐段檢視、claude.ai 已輔助檢視 component/class 無截斷可讀；使用者人工看圖：待補 | — | claude.ai 輔助檢視由使用者告知，本代理未親見；建立 CLAUDE.md；分兩個 commit，不 push |
+| 2026-11-05 14:26 | A2 | 補記人工看圖（使用者回報）；更新 `diagram-render-log.md` 看圖狀態 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：人工看圖完成（使用者，claude.ai 協助解讀）。使用者已在本機開啟檢視三張圖；claude.ai 已實際檢視三張圖（component／class 為原始檔，sequence 為使用者提供的截圖），確認三圖完整無截斷、無錯誤圖；內容對應核心需求（教師／學生角色、首次有效提交決定名次、結束前不揭露他組、結束後回填學習單副本、原件不修改）；僅有連線穿過標籤等輕微排版問題，不影響閱讀 | — | 使用者表示不熟 UML，由 claude.ai 協助解讀後確認；看圖內容依使用者回報記錄，本代理未親見 claude.ai 檢視過程；A2 狀態改為 PASS |
+| 2026-11-05 23:53 | 基線檢查 | 組長手冊 v2.2 核對基線 6bb7042 比分支起點 02c8013 新，執行唯讀檢查：`git fetch origin`；`git log --oneline 02c8013..origin/main`；`git diff --stat 02c8013 origin/main`；重點路徑與各 commit 分拆；`git merge-tree --write-tree HEAD origin/main` 試算 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（檢查完成，exit 0）：origin/main 已到 827f7bd，比手冊基線多 1 個 commit；02c8013..origin/main 共 2 個 commit（6bb7042、827f7bd）、50 檔、+1960/-145。重點路徑：三份 `diagrams/*.puml`、`diagram-render-log.md`、`AGENTS.md`、`tools/validate_documents.py` **皆被 6bb7042 改動**（6 檔 +173/-19），827f7bd 未碰；`.specify/` 上游無變更。merge-tree 試算無文字衝突，兩邊同改的檔只有 `diagram-render-log.md` | — | 未 rebase、未 merge、未 commit、未 push，等使用者決定。風險：現有三張 PNG 與 A2 人工看圖對應舊 `.puml`，併入後不適用新圖源；試算合併無衝突不代表內容一致。A2 狀態暫不更動，待使用者決定；A3 文件檢查未跑（NOT_RUN） |
+| 2026-11-05 23:55 | A2 | 依使用者決定把 A2 狀態由 PASS 改回 IN_PROGRESS；問題紀錄新增「上游 6bb7042 修改三份 .puml，舊 PNG 與人工看圖作廢，需重做」 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 本列隨 commit 提交 | 使用者決定併入 origin/main 最新 827f7bd，方式為 rebase；舊紀錄保留不刪 |
+| 2026-11-05 23:55 | 基線同步 | `git branch -m work/claude-p0`（配合組長手冊 work/... 命名）；`git commit`（OPERATIONS-LOG 紀錄與 A2 狀態） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：分支 work/claude-p0；commit 793ca4d（rebase 前的 hash） | 793ca4d（rebase 前） | 第一次 `git commit -F -` 因 PowerShell 5.1 不支援該傳入方式而 FAIL（exit 1，未產生 commit），同一串指令未設條件，所以改名先於 commit 執行，順序與指示相反；內容無影響，改用訊息檔重新 commit。未推遠端，遠端無此分支 |
+| 2026-11-05 23:55 | 基線同步 | 準備 `git rebase origin/main`；rebase 前 HEAD 793ca4d（`git reflog` 可回復） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | NOT_RUN（準備中） | — | 本檔的即時日誌會讓工作目錄不乾淨，rebase 加 `--autostash` 暫存本檔修改；不改動其他內容 |
+| 2026-11-05 23:55 | 基線同步 | `git rebase --autostash origin/main` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：5 個 commit 全部重放、無衝突，未用 --skip；上游基線 827f7bd；HEAD cfb5c97；autostash 已還原 | cfb5c97 | 本機 commit hash 全部改變：d5ec76e→c6db583、d58d2bb→62494e1、9b2d40b→e7c42f1、ca47783→9f94ae0、793ca4d→cfb5c97 |
+| 2026-11-05 23:56 | A2 | `java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/*.puml"`（PlantUML 1.2026.9 / 18d0aae；Temurin 25.0.5） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | exit 0，無錯誤輸出；component.png 3857×1572、class.png 2041×2015、sequence.png 2085×12085（低於 16384 上限）；未修改 .puml，三份 hash 與上游 SHA256SUMS.txt 相同 | — | PNG hash：class 0ba16053…、component 47637ff5…、sequence 9f53c1cb…，完整值記於 `diagram-render-log.md` |
+| 2026-11-05 23:57 | A2 | 代理逐段檢視三張圖（component 2 段、class 2 段、sequence 8 段）；更新 `diagram-render-log.md`：最上方新增本次紀錄，保留上游修訂紀錄與舊紀錄 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（代理檢視，不等於人工看圖）：無錯誤圖、無裁切；sequence 第 1～111 則連續，圖例完整。component 的 `teacher session` 標籤與 package 標題重疊，不易閱讀 | — | A2 維持 IN_PROGRESS，等使用者人工看圖；舊紀錄內容未刪，只把標題由「目前有效版本」改為「已被上方取代」、狀態標成「當時」 |
+| 2026-11-05 23:57 | 基線同步 | 把現行說明的任務數改為 77（T001～T077），並註明上游基線 827f7bd：更新 0. 基本資訊的工作分支與需求基線、B 階段 `/speckit-tasks` 說明 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：`specs/*/tasks.md` 實際統計 77 個不重複 ID（T001～T077）；feature-map revision 為 SHEETS-FEASIBILITY-r1 | — | 13:20 舊日誌的「75 T」是當時事實，依「不刪除舊紀錄」保留，由本列更正 |
+| 2026-11-05 23:57 | A2 | `git commit`：docs: re-render diagrams after upstream sheets revision (T002)，含三張 PNG、`diagram-render-log.md`、本檔 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 本列隨 commit 提交，hash 見 `git log` | 本 commit | 未 push；未開始 A3；`SHA256SUMS.txt` 未更新 |
+| 2026-11-05 23:59 | A2 | 補記新版三圖人工看圖（使用者回報）；更新 `diagram-render-log.md` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：人工看圖完成（使用者開啟三張新 PNG，claude.ai 實際檢視並協助解讀）。component：SheetsAdapter、Google Drive/Sheets API、原件→快照→完成版三份 Native 檔案皆有呈現，符合 6bb7042 修訂；class：Workbook 的 source_kind／snapshot_id／fingerprint、ExportArtifact 的 UNKNOWN 狀態皆有呈現；sequence：12085px 未達上限，第 1～111 則訊息、底部參與者與註解完整，xlsx 與原生 Sheets 兩條匯出路線皆可見 | 本列隨 commit 提交 | 看圖內容依使用者回報記錄，本代理未親見 claude.ai 檢視過程；A2 狀態改為 PASS；`teacher session` 標籤重疊不改上游 `.puml`，於 PR 說明告知組長 |
+| 2026-11-05 23:59 | 基線同步 | 現行說明的 `feature/claude-p0` 改為 `work/claude-p0`（1. 必守規則、A0、B 通用前言、I） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 本列隨 commit 提交 | 更正說明：13:30、13:49 舊日誌列的 `feature/claude-p0` 是當時的分支名，保留原文，該分支已於 23:55 改名；0. 基本資訊的「原名」註記也保留 |
+| 2026-11-05 23:59 | 基線同步 | 第 3 節階段總覽：T076 排入 A3；T077 排入 C，位於 T009 之後（組長手冊順序 T010→T004→T005→T009→T077）；第 4 節 C～G 順序表同步加入 T077 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；兩階段狀態維持 NOT_RUN | 本列隨 commit 提交 | `specs/feature-map.json` 相依核對：T076←T001；T077←T010、T009、T076；T009←T005、T006，所以 T006 也須在 T009 之前完成。未開始 A3 |
+| 2026-11-06 00:01 | A3 | 使用者指示開始 A3（T001、T076、文件檢查），基線 origin/main 827f7bd；第 3 節 A3 狀態改為 IN_PROGRESS | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 本列隨 commit 提交 | T008 不在本輪指示內，維持未做，所以 A3 只能是 IN_PROGRESS |
+| 2026-11-06 00:03 | A3／T001 | 以 scratchpad 唯讀腳本核對 common/ 八檔 hash（工作目錄、BASELINE-MANIFEST、SHA256SUMS、827f7bd blob 四方比對）、47 FR、DEC-001～010 | Claude Opus 5.5（claude-opus-5-5）＋Python 3.11.5 | 本機核對 PASS：八檔四方 hash 全部一致，與 827f7bd 相比無變更；FR 宣告 47 條不重複；DEC-001～010 共 10 項。T001 整體**未完成**：任務要求兩組記錄同一候選版並取得正式核准，尚無此紀錄；本機沒有 OpenSpec repo，`--peer` 比對 NOT_RUN | 本列隨 commit 提交 | 腳本第一版只抓到 40 條 FR，是正規式漏掉 `FR-M07-xx [P0]：` 格式，非文件問題；修正後 47 條，與驗證工具一致。T001 核取方塊未勾 |
+| 2026-11-06 00:04 | A3 | `python -X utf8 .\tools\validate_documents.py` | Claude Opus 5.5（claude-opus-5-5）＋Python 3.11.5 | **FAIL（exit 1）：54/56**。FAIL 兩項：`required common files and exact manifest hashes match`、`task bodies have one authoritative location`。完整輸出存於 `docs/evidence/document-checks-windows.txt` | 本列隨 commit 提交 | 文件檢查 PASS ≠ 產品 PASS；兩項皆未修改工具，修法只提案、等使用者確認 |
+| 2026-11-06 00:05 | A3 | 診斷上述兩項 FAIL：在記憶體套用修正後執行驗證工具（未改 repo 內工具） | Claude Opus 5.5（claude-opus-5-5）＋Python 3.11.5 | 根因相同：第 28、84 行用 `str(path.relative_to(root))`，Windows 產生反斜線路徑，與正斜線清單比對永遠不符；與 `.specify` 初始化無關。改用 `as_posix()` 後模擬結果 56/56、exit 0；`--initial` 模擬 60/61，唯一 FAIL 是 `p22 scripts templates honestly remain uninitialized`（本分支已初始化，屬預期） | — | `tools/test_validate_documents.py` 未跑（NOT_RUN） |
+| 2026-11-06 00:05 | A3／T076 | 依 T076 定義整理 `docs/sheets-t076-inventory.md`：文件契約索引、本機權限與能力清單、GS-F01～08 待驗證清單；本機檢查僅查指令、環境變數名稱、Python 套件、repo 追蹤檔名 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 部分完成：本機部分 PASS。官方兩來源唯讀盤點與 Google 權限確認 **BLOCKED**：使用者指示不得嘗試登入，本次未存取來源、未呼叫 Google 連接器（未嘗試，不代表來源無法讀取）。本機無 gcloud 等工具、無 Google 憑證環境變數、repo 內無憑證或試算表檔。GS-F01～08 全部 NOT_RUN | 本列隨 commit 提交 | T076 核取方塊未勾；未建立 fixture、OAuth、服務帳號或 token；未搜尋 repo 以外的檔案 |
+| 2026-11-06 00:06 | A3 | 更新過時事實：`AGENTS.md` 第 2、16 條；`README.md`（第 7、41、43、62 行）；`docs/STATUS.md`（第 6～7、26、30 行）；`specs/_shared/quickstart.md`（初始化、Diagram First、p22 現況、`--initial` 說明） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；每處寫明依據 commit 62494e1、9c80230、80fb068 與日誌時間。重跑驗證工具仍 54/56、exit 1，FAIL 同上兩項，沒有新增 FAIL；記憶體修正版 56/56 | 本列隨 commit 提交 | 未改規則語意；quickstart 的 PlantUML 命令補上實際用過的 `-DPLANTUML_LIMIT_SIZE=16384`。未改 `common/`、`tools/`、`SHA256SUMS.txt`、`BASELINE-MANIFEST.json`。依據的 commit 尚未 push，再次 rebase 時 hash 會改變 |
+| 2026-11-06 00:06 | A3 | 查 SHA256SUMS／BASELINE-MANIFEST 的重算規定（只提方案，未修改） | Claude Opus 5.5（claude-opus-5-5）＋Python 3.11.5 | repo 無專用重算腳本；僅 `docs/FEATURE-COMPARISON-GUIDE.md` 第 34 行規定「更新既有 SHA256SUMS」「hash 清單不可列入自己」。實測還原格式：追蹤檔案扣除自身、依路徑排序、`hash＋兩個空白＋路徑`、LF 結尾，可逐位元組重現 827f7bd 的版本。manifest 只記 common/，八檔未變，不需更新 | — | 更正：先前回報「A3 跑文件檢查時要處理 SHA256SUMS」不準確，`validate_documents.py` 不讀取 `SHA256SUMS.txt`，不會因此 FAIL |
+| 2026-11-06 00:06 | A3 | `git commit`：docs: update status after spec kit init and diagram render (T001/T076)，含上述文件、`docs/sheets-t076-inventory.md`、`docs/evidence/document-checks-windows.txt`、本檔 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 本列隨 commit 提交，hash 見 `git log` | 本 commit | 未 push；A3 維持 IN_PROGRESS（T001 待兩組核准、T076 部分 BLOCKED、T008 未做、驗證工具 FAIL 待決定） |
+| 2026-11-06 00:20 | 決定 | 記錄使用者決定：P0 基礎版先採 xlsx 路線；T076／T077 延後至助教回覆 EXT-01／02，不刪除任務、FR 或 P1；xlsx 讀寫隔離於匯入／匯出 adapter。全文見第 5 節備註；第 3、4 節 T076／T077 同步加註 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新，未 commit） | — | 第 3、4 節加註是為避免與決定矛盾，使用者未逐字指示。待告知組長開發順序 |
+| 2026-11-06 00:20 | 決定 | 核對延後 T077 的影響：`specs/feature-map.json` 相依展開，以及共同文件的工程順序 | Claude Opus 5.5（claude-opus-5-5）＋Python 3.11.5 | 待使用者確認：T010 與 P0 gate 不依賴 T076／T077；但 T065→T066→T071、T072、T073、T074、T075 依賴鏈含 T077。`common/CURRENT-FRD.md` §5、`specs/_shared/plan.md` 第 16、59 行仍寫 T077 先驗原生路徑 | — | 未改 `specs/feature-map.json`、`common/`、plan；回報使用者 |
+| 2026-11-06 00:21 | B | 開始 `/speckit-constitution`（僅審查）：第 3 節 B 狀態改 IN_PROGRESS；讀 skill、`.specify/templates/constitution-template.md`、現行 constitution | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 進行中 | — | 依使用者指示不執行 skill 的「覆寫 constitution」步驟，只提建議 diff |
+| 2026-11-06 00:21 | B | constitution 結構審查：`resolve-template.ps1 constitution-template -Json` 解析範本（與核心範本相同；無 `.specify/extensions.yml`，無 hook）；逐段比對現行 constitution | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 審查完成，待使用者確認：原則 I～VII、G0～G5 俱在，無殘留占位符；缺第二個自訂段落（額外限制）與 Last Amended 欄位；G1 狀態文字過時。adapter 規則建議寫入 plan，不寫入原則 VI | — | constitution 未修改（SHA256 仍為 d9c5a6d7…bb84352d）；版本與核准日期維持現狀；未產生 Sync Impact Report；未 commit，等使用者確認 |
+| 2026-11-06 00:26 | A3 | 套用 `tools/validate_documents.py` 第 28、84 行的 `as_posix()` 修改（使用者核准） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（2 行修改） | 見 `git log`：fix: use posix paths in document validator for windows (A3) | 上游工具，PR 需告知組長 |
+| 2026-11-06 00:27 | A3 | `python -X utf8 tools/test_validate_documents.py` | Claude Opus 5.5（claude-opus-5-5）＋Python 3.11.5 | **FAIL（exit 1）：38/46**。8 個 FAIL 的 Traceback 皆為 `UnicodeDecodeError: 'cp950'`：`-X utf8` 不會傳給測試啟動的子程序。完整輸出：`docs/evidence/validator-regression-windows.txt` | 同上 | 子程序當機也是 exit 1，所以該次「預期拒絕」的 38 個 PASS 不足採信，失敗紀錄保留 |
+| 2026-11-06 00:27 | A3 | `python -X utf8 tools/validate_documents.py` | Claude Opus 5.5（claude-opus-5-5）＋Python 3.11.5 | **PASS（exit 0）：56/56**。完整輸出：`docs/evidence/document-checks-windows-after-fix.txt` | 同上 | 文件檢查 PASS ≠ 產品 PASS；先前 54/56 的輸出保留於 `document-checks-windows.txt` |
+| 2026-11-06 00:28 | A3 | 診斷回歸測試（使用者未指定此命令）：`PYTHONUTF8=1 python -X utf8 tools/test_validate_documents.py` | Claude Opus 5.5（claude-opus-5-5）＋Python 3.11.5 | **FAIL（exit 1）：45/46**，已無 cp950 錯誤。唯一 FAIL：`current initial snapshot`（其中 `p22 scripts templates honestly remain uninitialized`），因本分支已初始化 `.specify`。完整輸出：`docs/evidence/validator-regression-windows-utf8.txt` | 同上 | 未改測試檔；兩個問題已記入第 6 節 |
+| 2026-11-06 00:29 | B | 套用 constitution 建議 diff：優先順序搬到新段落「額外限制」、更新 G1 狀態、移除例外段落過時字句；版本行後加註；檔案最上方加 Sync Impact Report（HTML 註解） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）：原則 I～VII、G0～G5 保留，語意未變；版本維持 0.1.0-draft，核准日期維持尚未核准 | 見 `git log`：docs: constitution structure and status update within draft (B) | 依使用者決定不升版；skill 說明 Sync Impact Report 預期在 commit 前移除，依使用者指示保留，待 PR 時確認。治理條款的兩組共同審查尚未進行，待 PR 由組長審查 |
+| 2026-11-06 00:29 | A3／B | 記錄決定：adapter 規則待 /speckit-plan 寫入 plan；T071～T075 相依與開發順序差異待組長決定；未改 `specs/feature-map.json`；A3 依驗證結果維持 IN_PROGRESS | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 同上 | 文件檢查已 PASS，但 T001 待兩組核准、T076 其餘延後、T008 未做，A3 不能標 PASS。未開始 /speckit-clarify；未 push |
+| 2026-11-06 00:31 | A3 | 使用者決定：`specs/_shared/quickstart.md` 註明 Windows 執行回歸測試前須設 `$env:PYTHONUTF8=1`，不改測試檔；`--initial` 案例不修改，PR 時說明；新增第 8 節「開 PR 前檢查清單」 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 見 `git log`：docs: add windows utf8 note and pre-PR checklist | 回報格式改為只報完成事項、待決定、阻擋事項，細節寫進本檔 |
+| 2026-11-06 00:33 | B | `/speckit-clarify` 001 前置：`check-prerequisites.ps1 -Json -PathsOnly` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 無設定時 FAIL（exit 1，`Feature directory not found`）；只設 `SPECIFY_FEATURE` 仍 FAIL；設 `SPECIFY_FEATURE_DIRECTORY=specs/001-activity-access` 後 PASS（exit 0），FEATURE_SPEC 指向 001 的 spec.md | — | 只用當次環境變數，未建立 `.specify/feature.json`；無 `.specify/extensions.yml`，無 hook；無 `checklists/requirements.md`，略過 checklist 步驟 |
+| 2026-11-06 00:35 | B | `/speckit-clarify` 001 覆蓋掃描：讀 spec、plan、constitution、OPEN-GAPS、SHARED-LIMITS、DECISIONS、CURRENT-FRD、共享 plan／API／資料模型、ACCEPTANCE | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 待使用者回答 5 題。Clear：DEC-006／007／008 範圍、WAITING／ACTIVE 可加入與 ENDED 拒絕、加入與結束的鎖、session 恢復、教師重新查看密碼、本版不做密碼重設、xlsx 不影響 001。Partial（已提問）：組數上下限、組別密碼字集與大小寫、活動碼格式、session 與加入限流核定值、教師身分數量 | — | 使用者要求一次列清單，所以未照 skill 逐題提問；回答前未寫入 spec。未提問的預設：依 CURRENT-FRD 學生流程「輸入活動碼→選組別→驗證密碼」，用 `join-options` 清單選組；組別名稱自動為「第 N 組」，教師不自訂。需同步 OpenSpec 的數值，本線回答後仍為 PROPOSED，須兩組代表核定（`common/SHARED-LIMITS.md`、QF-S10）。Deferred（plan 細節）：教師登入限流值。發現 001 的 spec.md、plan.md 狀態列仍寫 Diagram First BLOCKED、PNG 未完成，待整合回答時一併更新 |
+| 2026-11-06 00:40 | B | `/speckit-clarify` 001 整合：使用者回答「全部照建議」；寫入 `specs/001-activity-access/spec.md` 的 Clarifications（5 題與未提問預設），更新 spec、plan 狀態列 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；commit 前驗證工具結果見下列 commit | 見 `git log`：docs: record clarifications for 001-activity-access (B) | 第 1～4 題記為本線立場，待兩組代表核定 SHARED-LIMITS；`common/` 未改 |
+| 2026-11-06 00:41 | B | commit 001 clarify：commit 前驗證工具 `python -X utf8 tools/validate_documents.py` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：56/56 | 09b39b3 | 未 push |
+| 2026-11-06 00:42 | B | `/speckit-clarify` 002 前置與覆蓋掃描：`check-prerequisites.ps1 -Json -PathsOnly`（`SPECIFY_FEATURE_DIRECTORY=specs/002-guided-notes`）；讀 spec、plan、CURRENT-FRD §5、共享 plan／資料模型、ACCEPTANCE、manual-acceptance、SHARED-LIMITS、OPEN-GAPS | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 前置 PASS（exit 0）；待使用者回答 5 題。Clear：動態解析、合併格 anchor、衝突阻擋、映射凍結、公式目標拒絕、拒收 .xlsm、原件不變、xlsx 回填流程、多表同號須加工作表標示。Partial（已提問）：檔案與題數上限、不支援物件的處理、非空白目標格、人工校正範圍、P0 遇到題組範本的行為 | — | 依使用者要求一次列清單，回答前未寫入 spec；未改 `common/`。Deferred（依 xlsx 決定延後）：URL 匯入、OAuth 與權限範圍、snapshot／completedId、canonical 指紋、讀回與 reconcile，以及 GS-F01～08。阻擋：T006 需要官方兩範本的 .xlsx，repo 內沒有，且官方範本實際內容未經本線檢視（T076 BLOCKED），解析設計與 fixture 都依賴它。002 的 spec、plan 狀態列待整合回答時更新；未建立 `.specify/feature.json` |
+| 2026-11-06 00:50 | B | `/speckit-clarify` 002 整合：使用者回答全部照建議，第 3 題補充佔位符規則；寫入 `specs/002-guided-notes/spec.md` 的 Clarifications，更新 spec、plan 狀態列；001 的兩個預設改記為使用者已接受；第 5 節補 001、002 的待同步列；第 6 節補 T006 BLOCKED 與（1）（2）性質不一致 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 見 `git log`：docs: record clarifications for 002-guided-notes (B) | 使用者提供的 CSV 本代理未親見，內容依使用者描述記錄。先前第 3 題建議引用的「G5、G6 是小題標記」來自 `common/`，未經本線以真實檔案驗證。第 5 節原本漏記 001 的待同步項，本次補上 |
+| 2026-11-06 00:51 | B | commit 002 clarify：commit 前驗證工具 `python -X utf8 tools/validate_documents.py` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：56/56 | 8b5fb8b | 未 push；`tests/fixtures/workbooks/` 尚不存在，T006 維持 BLOCKED |
+| 2026-11-06 00:52 | B | `/speckit-clarify` 003 前置與覆蓋掃描：`check-prerequisites.ps1 -Json -PathsOnly`（`SPECIFY_FEATURE_DIRECTORY=specs/003-live-quiz`）；讀 spec、tasks、CURRENT-FRD §6～§9、§15.5、共享 plan 的提交與 Snapshot 章節、API 契約、ACCEPTANCE、SHARED-LIMITS | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 前置 PASS（exit 0）；待使用者回答 5 題。Clear：提交與結束的鎖、首次有效提交、順位、requestId 去重、賽中保密的 snapshot 範圍、重連先查本組狀態、ENDED 後拒絕、每秒輪詢。Partial（已提問）：答案長度與同步目標、學生端題目顯示、送出前確認、組員草稿遇他人先送出、WAITING 是否顯示題號 | — | 依使用者要求一次列清單，回答前未寫入 spec；未改 `common/`。未提問的預設：FR-M05-02 的「同步狀態」指活動階段、連線狀態、最後更新時間。Deferred（plan 細節）：重送時 requestId 的重用規則、提交端點限流。Demo 注意：教師監控畫面含全部答案，投影時學生會看到，屬操作注意事項。第 5 題若採建議，API 契約的 MemberSnapshot 於 WAITING 含 questions 的寫法要在 /speckit-plan 調整。003 的 spec、plan 狀態列待整合回答時更新 |
+| 2026-11-06 01:00 | B | `/speckit-clarify` 003 整合：使用者回答全部照建議，FR-M05-02 預設也接受；寫入 `specs/003-live-quiz/spec.md` 的 Clarifications，更新 spec、plan 狀態列；第 5、6 節補待同步與 API 契約項目 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 見 `git log`：docs: record clarifications for 003-live-quiz (B) | 第 1～5 題記為本線立場，待兩組核定並告知 OpenSpec 組；第 5 題的 API 契約修改留到 /speckit-plan；`common/` 未改 |
+| 2026-11-06 01:01 | B | commit 003 clarify：commit 前驗證工具 `python -X utf8 tools/validate_documents.py` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：56/56 | 8cd85aa | 未 push |
+| 2026-11-06 01:02 | B | `/speckit-clarify` 004 前置與覆蓋掃描：`check-prerequisites.ps1 -Json -PathsOnly`（`SPECIFY_FEATURE_DIRECTORY=specs/004-results-export`）；讀 spec、tasks、CURRENT-FRD（M05-04、M06-05、M07、匯出相關段落）、共享 plan 回填章節、資料模型、API 契約、ACCEPTANCE、manual-acceptance | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 前置 PASS（exit 0）；待使用者回答 4 題。Clear：勝出與順位來源、未答無假答案、學生 ENDED 才看他組結果（含各組有效答案）、僅擁有者可匯出下載、原件不變、先寫暫存檔並核對後才可下載、重複匯出比語意不比位元組、本輪結果頁無動畫（揭曉動畫屬 P1）。Partial（已提問）：長答案與版面、含已知遺失物件的完成版、全無提交時匯出、活動結束時學生畫面與未送出草稿 | — | 依使用者要求一次列清單，回答前未寫入 spec；未改 `common/`。未提問的預設：下載檔名為「原檔名_完成版.xlsx」；結束確認框顯示已有提交的題數與總題數，並提示不可復原；結果頁用「最快有效提交」，不用「正確」。Deferred：CSV、摘要、揭曉動畫（P1）；原生 Sheets 匯出；匯出同步或非同步（plan 細節）。004 的 spec、plan 狀態列待整合回答時更新 |
+| 2026-11-06 01:10 | B | `/speckit-clarify` 004 整合：使用者回答全部照建議，三個預設也接受；寫入 `specs/004-results-export/spec.md` 的 Clarifications，更新 spec、plan 狀態列；第 5 節補待同步項 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；四個 feature 的 clarify 皆已整合 | 見 `git log`：docs: record clarifications for 004-results-export (B) | 第 1～4 題記為本線立場，待兩組核定並告知 OpenSpec 組；`common/` 未改 |
+| 2026-11-06 01:11 | B | commit 004 clarify：commit 前驗證工具 `python -X utf8 tools/validate_documents.py` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：56/56 | e4e63c6 | 未 push |
+| 2026-11-06 01:12 | C／T006 | 記錄官方兩範本：`tests/fixtures/workbooks/軟工期末專案_單題_範例.xlsx` SHA256 `52d74b1744db0d00aa5baaa762bee51d3721c038917a2d4d0a8129b7619dcf98`（10010 bytes）；`軟工期末專案_題組_範例.xlsx` SHA256 `e7e3435064d05f129fca9c30e2faaf8b318a47c27ab2e80e2af7be4bb7f66f7f`（9830 bytes） | Claude Opus 5.5（claude-opus-5-5）＋Python 3.11.5 | PASS；T006 由 BLOCKED 改為 IN_PROGRESS（變體未建立，核取方塊未勾） | — | 來源依使用者描述：作業 PDF 的兩個 Google Sheets 連結（單題 `12uh5xhIx2wXFMy42KU8lN7rLFQ8GDugt9zfAFEvu-1E`；題組 `1PXXwWiBKJNpPkLRoJLMzZWsAh4Jzn2bThHTeRAiq3Hg`）；未與 Google 上的版本比對。檔案尚未 commit |
+| 2026-11-06 01:13 | C／T006 | 以 openpyxl 唯讀檢查兩範本（含合併範圍、欄寬、框線、內部部件）；完整輸出存 `docs/evidence/official-workbooks-inspection.txt` | Claude Opus 5.5（claude-opus-5-5）＋Python 3.11.5 | **判定：（1）（2）是小題標記，不是答案格。** 題組範本：表頭 G4:H4 合併；第 5、6、8、9 列 G、H 未合併，G 欄寬 8、文字置中、含（1）（2），H 欄寬 24、空白、有框線；題號 B5:B6、B8:B9 合併；單題列 G11:H11、G13:H13 合併。答案格 H5、H6、H8、H9、G11、G13 共 6 格，符合 4 題／6 格。單題範本：G5、G7、G9、G11、G13、G15 皆 G:H 合併且空白，符合 6 題／6 格 | — | `common/SHEETS-FEASIBILITY.md` §4 的候選座標全部相符，不需更正 `common/`。此為結構判定，檔案沒有標示答案格的欄位，也非助教說明。CSV 會丟失合併與欄寬，才會看起來位於作答欄。其他發現：兩檔各一張工作表「學習單」、無公式、無超連結、無資料驗證；`drawing1.xml` 不含圖片或圖表，`person.xml` 為空清單，不應觸發「物件遺失」警告（002 第 2 題），但 openpyxl 回寫可能不保留這些空部件；題號為數值型別（1.0），解析要能處理；題目文字都在 C 欄合併格 |
+| 2026-11-06 01:14 | B | 依判定更正 `specs/002-guided-notes/spec.md`：第 3 題改為小題標記拒絕覆寫、旁邊無空白格時標歧義，並把「待確認」改為判定結果；第 5 節 002 列同步；`docs/sheets-t076-inventory.md` 的 fixtures 現況同步 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新，未 commit，待使用者確認） | — | 使用者原補充規則寫明「佔位符可覆寫」，但也指定依真實檔案判定；更正後仍不寫死座標，其他有文字的格子仍可經確認覆寫，保留對變體檔案的彈性 |
+| 2026-11-06 01:20 | B | 使用者確認更正：先前的「佔位符可覆寫」補充經真實檔案驗證後撤回；同意兩份官方範本與本輪修改一起 commit；003 第 2 題維持只顯示題號 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 見 `git log`：docs: add official workbooks and determine sub-question labels (T006) | 「學生畫面顯示題目文字」記入第 6 節，為 P1 候選改進，需與 OpenSpec 組協調 |
+| 2026-11-06 01:21 | B | commit 官方範本與 002 更正：commit 前驗證工具 `python -X utf8 tools/validate_documents.py` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：56/56 | fdac9e6 | 未 push |
+| 2026-11-06 01:25 | B | `/speckit-plan`：`setup-plan.ps1 -Json`（四個 feature 各以 `SPECIFY_FEATURE_DIRECTORY` 指定）；無 `.specify/extensions.yml`，無 hook | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：四份 plan 皆已存在，腳本略過範本複製，未覆寫 | — | 既有 plan 已涵蓋官方範本的 Summary、Technical Context、Constitution Check、Project Structure、Complexity Tracking；research、data-model、contracts、quickstart 維持在 `specs/_shared/`，未另建 feature 副本 |
+| 2026-11-06 01:26 | B | 更新 `specs/_shared/plan.md`、`contracts/api-contract.md`、`data-model.md`、`research.md` 與 001～004 的 plan：以三張 PNG 為藍圖；寫入 xlsx 隔離規則與架構測試 `backend/tests/unit/test_xlsx_isolation.py`；API 契約改為 WAITING 不回傳題目；新增「本線本輪範圍」與「Clarify決定落實」對照表；另補 `join-options` 定案、預覽文字、覆寫確認、警告確認、匯出提示、下載檔名、`original_filename` 欄位 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新，未 commit）；驗證工具 56/56（exit 0） | — | 第 6 節「adapter 隔離規則」與「API 契約 WAITING」兩項已完成。未改 `.puml`、`common/`、`specs/feature-map.json`、tasks。T077 先驗的順序文字保留，差異另記於 plan 並待組長決定；plan 狀態維持 PROVISIONAL，因 G1／G2 尚未人工核准，T010 又依賴未完成的 T006、T008 |
+| 2026-11-06 01:27 | B | 圖表一致性檢查：clarify 決定與隔離規則是否需要改圖 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 結論：不需改圖，未改 `.puml`。xlsx adapter 依使用者決定是內部模組；不支援物件清單由不可變來源重新判定，不加 ExportArtifact 欄位；教師確認由映射確認動作代表；`original_filename` 只加在資料模型（資料模型欄位本來就多於 class 圖） | — | 待使用者知悉：`sequence.puml` 只畫原生匯入流程，沒有畫 xlsx 匯入；xlsx 匯入只出現在 `component.puml` 的 upload／preview／correct／confirm。這不算矛盾，但 P0 改走 xlsx 後，T072 圖碼核對時序列圖不會涵蓋 P0 匯入 |
+| 2026-11-06 01:28 | B | 發現 `CLAUDE.md` 工作目錄有未提交修改（一行拆成兩行，內容相同），修改時間 01:06:43，非本代理的編輯指令造成 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 未還原、未 commit，原因待查 | — | 視為使用者或工具的變更，不納入本線 commit |
+| 2026-11-06 01:30 | B | 記錄使用者決定：序列圖先不補 xlsx 匯入；G1／G2 由使用者與組長在 T010 共同審查；SHARED-LIMITS 的 SpecKit 代表為使用者，OpenSpec 代表待組長協調 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 見 `git log`：docs: update plans from diagrams and clarifications (B) | 使用者要求 `CLAUDE.md` 一併 commit，但檔案內沒有其所述規則，所以這次不納入，見第 6 節 |
+| 2026-11-06 01:31 | B | commit plan：commit 前驗證工具 `python -X utf8 tools/validate_documents.py` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（exit 0）：56/56 | 3ded92f | 未 push；`CLAUDE.md` 未納入 |
+| 2026-11-06 01:35 | B | `/speckit-tasks`：`setup-tasks.ps1 -Json`（四個 feature）；未依範本重寫，只在五份 tasks.md 加「本輪補充」，對應 clarify 與 plan 決定；T020 加入架構測試；T002 勾選並更新文字 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新，未 commit）：T001～T077 編號、標籤、依賴都未變；驗證工具 56/56（exit 0） | — | 依操作手冊「保留編號、不重編、不覆寫其他 feature」，不用 skill 的 US 分階段格式重寫。T003 缺版本提案，未勾選；未新增任務 |
+| 2026-11-06 01:37 | B | `/speckit-analyze`：`check-prerequisites.ps1 -Json -RequireSpec -RequireTasks -IncludeTasks`（四個 feature，皆 PASS）；報告存 `docs/evidence/speckit-analyze-2026-11-06.md` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 完成：47 FR、77 任務、覆蓋率 100%；CRITICAL 2、HIGH 2、MEDIUM 4、LOW 2。D1：T071～T075 依賴 T066、T077，本輪無法完成，影響原則 VII。D2：clarify 的使用者可見決定尚未同步共同基線（原則 I）。I1：開發順序與 CURRENT-FRD §5 不同。U1：T003、T006、T008 未完成，T010 無法審查 | — | 依 skill 唯讀，未修改 spec、plan、tasks；修正 F1、F2、U2、U3 須另行核准。未通過前不進入 /speckit-implement。B 狀態維持 IN_PROGRESS |
+| 2026-11-06 01:40 | B | 記錄使用者決定：先在 work/claude-p0 實作一版，之後再與 OpenSpec 組討論；T076／T077 停在 BLOCKED（依使用者引述的組長手冊 v2.2 第 5 節，本代理未親見該手冊）；T071～T075 依賴不改，H 階段前再與組長決定；新增例外 EX-001（第 9 節）；G1／G2 由使用者先行核准，組長於 PR review 複核 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 見 `git log`：docs: record exception EX-001 and apply analyze fixes (B) | 使用者列的順序 T006 出現兩次；`specs/feature-map.json` 規定 T010 依賴 T006，所以 T006 在 T010 前完成，不重做 |
+| 2026-11-06 01:41 | B | 依 CLAUDE.md「自行決策」第 4、5、7 點修正 analyze 發現：F1 資料模型欄位名稱改成與 `class.puml` 一致；F2 更新 `prompts/speckit-workflow.md`、`docs/diagram-code-review.md`；U2 教師登入與 `join-options` 限流值；U3 WAITING 一律回 NOT_STARTED | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；未改 `.puml`、`common/`、`specs/feature-map.json` | 同上 | U2 為本線技術設定，不改使用者可見流程 |
+| 2026-11-06 01:42 | B | 重跑 `/speckit-analyze`，報告存 `docs/evidence/speckit-analyze-2026-11-06-r2.md` | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 完成：沒有新的 CRITICAL；D1 改為延後、D2 改為已記錄例外 | 同上 | 例外與延後不等於已解決：同步與 T072 仍須在 PR、交付前完成 |
+| 2026-11-06 01:27 | C／T003 | 新增 Python／Node／PostgreSQL 版本提案到 docs/evidence/toolchain.txt；勾選 T003 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新） | 見 git log | 套件版本由 T004 的 lockfile 鎖定 |
+| 2026-11-06 01:27 | C／T008 | docs/shared-limits-proposal.md 新增邊界測試設計與核定狀態；勾選 T008 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；QF-S10 維持 pending | 見 git log | 未複製 SHARED-LIMITS 數值；兩組核定未取得，屬 EX-001。T003、T008 只動文件，併一個 commit，見下一列說明 |
+| 2026-11-06 01:28 | C／T006 | 以 build_variants.py 由官方範本產生 8 個變體（移位 2、合併、多表、公式、惡意文字、無題號、毀損）與 manifest.json（來源、SHA256、人工 oracle）；核對 oracle 與檔案實際內容 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：9 個可開啟檔案的答案位置與合併範圍都符合 oracle，毀損檔被拒（BadZipFile）；官方兩範本未改 | 見 git log | ZIP bomb 與超限檔在測試時動態產生，不進 repo。T003、T008 只動文件，已併入同一 commit（0c08f48），與「每任務一個 commit」略有出入 |
+| 2026-11-06 01:28 | B／T010 | 依使用者決定記錄 G1／G2 先行核准：更新 checklist 結論、T010、plan／spec 狀態列、constitution G1～G3 事實、第 3 節 B 狀態 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS（僅文件更新）；checklist 勾選未代填；shared-limits 那一項不成立，屬 EX-001 | 見 git log | 作者不能代簽 reviewer，所以只記錄使用者的核准，勾選由使用者或組長複核時填寫 |
+| 2026-11-06 01:31 | C／T004 | 先寫失敗測試（pytest exit 2、vitest exit 1，模組不存在），再建 backend（config、errors、security、router、main、uv.lock）與 frontend（client.ts、Vite、package-lock.json）；更新 AGENTS 第 12 條、README、STATUS、plan、quickstart 的事實 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：pytest 14 passed；vitest 4 passed；npm run build 成功；實際啟動 uvicorn：/api/health 200 且 no-store，無 Origin 的 POST 回 403，缺設定拒絕啟動 | 見 git log | CSRF 用 Origin 白名單加自訂標頭 X-QuizFlow-CSRF，搭配 SameSite 嚴格 cookie（本線技術選擇）。httpx 的 starlette 棄用警告未處理，不影響結果。套件都裝在專案內，未裝全域工具 |
+| 2026-11-06 01:31 | C／T004 | 驗證工具 validate_documents.py 掃描所有 *.md，包含 git 忽略的 frontend/node_modules，出現 FAIL「live local Markdown links resolve」（55/56，exit 1） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | FAIL 保留；改對不含忽略檔的乾淨副本執行驗證工具 | — | 工具邏輯依 CLAUDE.md 不自行修改，已記入第 6 節待使用者決定 |
+| 2026-11-06 01:36 | C／T005 | 先寫 backend/tests/integration/test_constraints.py（collection error，exit 2），再建 app/models.py、Alembic migration 0001；測試跑在暫時啟動的真實 PostgreSQL 18.6 上 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：27 個約束測試通過，全部後端測試 41 passed；第一次 FAIL 2 項：自動產生的 migration 漏建循環外鍵 fk_activities_frozen_mapping，已手動修正 migration 並重跑 | 見 git log | 系統 PostgreSQL 需要密碼，所以測試用暫時叢集（temp 資料夾、僅 127.0.0.1、無帳密），不碰系統服務。活動碼格式未放進資料庫約束，因數值待核定，放服務層 |
+| 2026-11-06 01:38 | C／T007 | 先寫 backend/tests/unit/test_harness.py（collection error，exit 2），再建 tests/harness.py 與 conftest 的 settings、app、clients：race barrier、Gate、wait_until、lost-response 注入、fixture hash 核對 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：測試含真實 PostgreSQL 列鎖序列化、cookie 隔離、回覆遺失時伺服器副作用仍保留；另有檢查確認測試不用 sleep | 見 git log | lost-response 用測試專用 transport 包裝，使用 httpx 私有屬性 _transport，只存在於測試 |
+| 2026-11-06 01:39 | C／T009 | 先寫 backend/tests/integration/test_storage.py（collection error，exit 2），再建 app/storage/workbooks.py 與 docs/backup-restore-runbook.md：SHA-256 命名、唯讀、atomic 寫入、路徑檢查、遺失與不符回報、磁碟滿無半成品、還原核對 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：全部後端測試 73 passed；前端測試 4 passed；前端 build 成功；C 階段完成（T077 BLOCKED） | 見 git log | 完整的資料庫加工作簿還原演練尚未執行（NOT_RUN），只有儲存層自動驗證；服務層尚未呼叫 ensure_ready，由使用它的功能任務接上。產品 ledger 全部仍為 NOT_RUN |
+| 2026-11-06 01:57 | C | 依使用者同意修改 tools/validate_documents.py：連結檢查跳過 node_modules、.venv、venv；G1／G2 checklist 留待 PR 共同簽核；還原演練留到 T069 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：工作目錄直接跑驗證工具 56/56（exit 0）；回歸測試（PYTHONUTF8=1）見下一步輸出 | 見 git log | 已列入第 8 節 PR 清單 |
+| 2026-11-06 02:09 | D／001 | 先寫 backend/tests/integration/test_identity.py（44 failed）與 frontend/tests/join.test.tsx，再實作 services/auth、activity、projection、api/teacher、api/member、StudentPage、TeacherPage、sync；commit 後實跑測試並由 backend/scripts/record_results.py 寫入 results.csv 與 traceability.json | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：後端 116 passed；前端 8 passed；build 成功。QF-M01-01、02、03、05、08 記為 PASS（自動測試）；證據 docs/evidence/feature-001/automated-results.txt | 見 git log | 自行決定：新增 GET /api/teacher/session、GET /api/teacher/activities、GET /api/member/session 供頁面重新整理（已寫入 API 契約）；他人活動與不存在一律回 404。第一次跑有 2 個失敗，原因是測試時鐘未凍結與路由檢查過時，已修測試。人工驗收未做（T071） |
+| 2026-11-06 02:09 | D／001 | /speckit-converge 001：check-prerequisites 通過（SPECIFY_FEATURE_DIRECTORY，2026-11-06 02:10 實跑，exit 0）；對照 spec、plan、tasks 與程式 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 收斂結果：沒有新增任務，tasks.md 未加 Convergence 段落。T015（QF-M01-04）、T017（QF-M01-06）、T018（QF-M01-07）要等 F 的開始／結束／提交端點才能完整驗證，暫不勾選，不算遺漏 | 見 git log | T071 人工驗收與 E2E 另計 |
+| 2026-11-06 02:24 | E／002 | 先寫 test_mapping.py、test_xlsx_isolation.py、frontend/tests/mapping.test.tsx，再實作 services/xlsx_adapter.py、mapping.py、匯入與映射 API、開始活動、BodyLimit、MappingPreview；新增 migration 0002（draft_document、created_at） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：QF-M02-01～10、QF-S05～S08、SK-FAIL01、SK-FAIL02、SK-FMT01 記為 PASS（自動測試）；架構測試通過：openpyxl 只在 xlsx_adapter；官方兩範本與全部變體符合人工 oracle。證據 docs/evidence/feature-002/automated-results.txt | 見 git log | 只驗到 xlsx 與自動比對；實際在 Excel／Google Sheets 開啟尚未驗（T071），EXT-01／02 不因此關閉。第一次失敗：回寫後 shrinkToFit False→未設定被判為格式改變，查證後語意相同，改比語意值，並新增真實對齊與字型變更的偵測測試。本線決定：學生答案含 XML 不允許的控制字元的處理留到 003 |
+| 2026-11-06 02:24 | E／002 | /speckit-converge 002：check-prerequisites 通過；對照 spec、plan、tasks、Clarifications 與程式 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 收斂結果：P0 無遺漏，tasks.md 未加 Convergence 段落。T065（P1，依賴 T077）維持未勾。 | 見 git log | QF-M02-08 目前以固定 winner 驗 adapter，真實活動結果由 004 接上 |
+| 2026-11-06 02:27 | E／002 | 更正：上一步的環境變數讓驗證腳本失敗，commit 未完成，但指令串繼續執行，results.csv 被寫成舊 commit e2a09e7。該次紀錄未提交 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 已撤銷錯誤紀錄，先 commit 002，再對該 commit 重跑測試並重新記錄 | 見 git log | 之後的指令一律在前一步失敗時停止 |
+| 2026-11-06 02:38 | F／003 | 先寫 test_submission.py、test_sync.py、frontend/tests/live.test.tsx，再實作 services/submission.py、結束交易、projection 快照、Monitor、AnswerForm、學生題目清單 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：QF-M03-01、02、04～07，QF-M04-01～05，QF-M05-01～03、05，QF-M06-01～04，QF-S01、S02、S09，SK-PRIV01、SK-IDEM01，以及 001 留下的 QF-M01-04、06、07 記為 PASS（自動測試）。競態測試跑在真實 PostgreSQL 上（同組 10 輪、提交與結束各一輪） | 見 git log | 自行決定：答案含資料庫或工作簿無法儲存的控制字元時回 422，否則一名學生可能讓匯出失敗。T068 的各 100 輪競態留到 H。QF-M03-03（題組，P1）維持 NOT_RUN。T045、T051 要等 E2E 完成才勾 |
+| 2026-11-06 02:38 | F／003 | /speckit-converge 003：check-prerequisites 通過；對照 spec、plan、tasks、Clarifications 與程式 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 收斂結果：P0 無遺漏，tasks.md 未加 Convergence 段落。T034（P1 題組）維持未勾 | 見 git log | 結果頁與匯出屬 004 |
+| 2026-11-06 04:21 | G／004 | 先寫 test_results_export.py、frontend/tests/results.test.tsx，再實作結果查詢、xlsx 完成版匯出（寫入後重新開啟逐格核對才可下載）、下載、學生結束畫面、ExportPanel、後端直接提供前端頁面；新增 backend/scripts/run_local.py 與 Playwright 瀏覽器測試（tests/e2e，使用本機 Chrome，不下載瀏覽器） | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | PASS：commit 2153781 實跑後端 278 passed、前端 42 passed、build 成功、瀏覽器 8 passed；results.csv 共 60 項 PASS、30 項 NOT_RUN，證據 docs/evidence/feature-004/automated-results.txt | 見 git log | 第一次失敗與修正：校正到原本不存在的儲存格時，比對判定對齊方式不同；查證後原檔未設定的對齊方式等同 OOXML 預設（垂直 bottom），改為依預設值比對，並加測試確認真正改成 top 仍會被抓到。瀏覽器測試抓到兩個介面問題並修正：組別標籤把選項文字算進名稱（改用 htmlFor）；選題後焦點未移到答案框（改為自動聚焦） |
+| 2026-11-06 04:21 | G／004 | /speckit-converge 004：check-prerequisites 通過；對照 spec、plan、tasks、Clarifications 與程式 | Claude Opus 5.5（claude-opus-5-5）＋PowerShell | 收斂結果：P0 無遺漏，tasks.md 未加 Convergence 段落。T062～T064（P1）維持未勾 | 見 git log | D～G 階段狀態改為 PASS（P0 自動測試），人工驗收待 H；第 8 節新增 3 項 PR 說明 |
+
+## 8. 開 PR 前檢查清單
+
+> 之後有新的 PR 注意事項都加進本節。
+
+- [ ] 移除 `.specify/memory/constitution.md` 頂端的 Sync Impact Report（skill 說明其為暫時內容）。
+- [ ] 依規則重算 `SHA256SUMS.txt`，放在最後一步：所有 git 追蹤檔扣除自身、依路徑排序、`hash＋兩個空白＋路徑`、LF 結尾（規定見 `docs/FEATURE-COMPARISON-GUIDE.md` 第 34 行；日誌 2026-11-06 00:06）。
+- [ ] PR 說明 `tools/validate_documents.py` 的修改：第 28、84 行改用 `as_posix()`，修正 Windows 反斜線路徑造成的誤判，未放寬檢查（54/56 → 56/56）。
+- [ ] PR 說明 `--initial` 案例：回歸案例 `current initial snapshot` 在本分支必定 FAIL，因 `.specify` 已初始化；未修改測試。
+- [ ] PR 說明 `PYTHONUTF8`：Windows 執行回歸測試前須設 `$env:PYTHONUTF8=1`，否則 cp950 下為 38/46 且結果不可靠；設定後 45/46。
+- [ ] PR 告知組長 `component.png` 的 `teacher session` 標籤壓到 package 標題；屬排版問題，未改上游 `.puml`。
+- [ ] PR 說明 `tools/validate_documents.py` 第二處修改：Markdown 連結檢查跳過 `node_modules`、`.venv`、`venv`，只排除 git 忽略的套件目錄，未放寬其他檢查。
+- [ ] G1／G2 checklist（`specs/_shared/checklists/requirements.md`）由使用者與組長在 PR 時共同簽核勾選。
+- [ ] 請組長決定 T071～T075 依賴 T077 的問題（`specs/feature-map.json` 未改；H 階段前）。
+- [ ] 依第 9 節例外 EX-001：合併 main 前完成兩組同步與核定，PR 列出與 OpenSpec 的差異（第 5 節）。
+- [ ] 請組長複核 G1／G2：使用者已以 SpecKit 組代表身分先行核准，並複核 `specs/_shared/checklists/requirements.md`。
+- [ ] 請組長決定開發順序差異：本線 P0 先做 xlsx，與 `common/CURRENT-FRD.md` §5、`specs/_shared/plan.md` 的 T077 先驗順序不同。
+- [ ] 請兩組代表核定 `common/SHARED-LIMITS.md`：本線 clarify 立場見各 feature spec 的 Clarifications（組數、密碼字集、活動碼格式、工作階段與加入限流），核定前 QF-S10 不得標通過。
+- [ ] 告知 OpenSpec 組 002 第 1～4 題、003 第 1～5 題、004 第 1～4 題的本線立場（第 5 節）。
+- [ ] P0 xlsx 匯入未在 `sequence.puml` 呈現，T072 前需與組長決定是否補圖。
+- [ ] PR 說明測試範圍：P0 的 60 項案例以自動測試記為 PASS（後端 pytest、前端 vitest、Playwright 用本機 Chrome），證據在 `docs/evidence/feature-00X/`；人工驗收（T071）、各 100 輪競態（T068，SK-RACE01～03）、復原（T069，SK-REC01／03、SK-FAIL03／04）、效能（SK-PERF01）、共同限制核定（QF-S10）、P1 與 GS-F01～08 仍為 NOT_RUN。
+- [ ] PR 說明本線新增的 API：`GET /api/teacher/session`、`GET /api/teacher/activities`、`GET /api/member/session`，以及 `MappingVersion.draft_document`、`created_at`（migration 0002）；類別圖未畫出這兩個欄位，T072 時一併確認。
+- [ ] PR 說明匯出核對的兩處語意比對：`shrinkToFit` 未設定等同 false；對齊方式未設定等同 OOXML 預設值（水平 general、垂直 bottom）。都有真實格式變更的偵測測試。
+- [x] 官方 `.xlsx` 判定（1）（2）性質：是小題標記，與 `common/SHEETS-FEASIBILITY.md` §4 相符，不需更正 `common/`（2026-11-06）。
+
+## 9. 例外紀錄（constitution「品質門檻與例外」）
+
+### EX-001：先在本分支實作，再同步共同基線（2026-11-06，使用者決定）
+
+- **對象：** 原則 I「每個改動先更新共同基線與變更紀錄，再同步兩組」、本檔必守規則 2。組長手冊未規定此點（依使用者說明）。
+- **原因：** OpenSpec 組代表未指派、時程有限。
+- **風險：** 本線 clarify 決定若與 OpenSpec 不同，需返工。
+- **擁有者：** 使用者。
+- **補救：** 所有使用者可見決定已列在第 5 節；合併 main 前必須完成兩組同步與核定，PR 中列出差異。
+- **期限：** 開 PR 前。
+- **範圍：** 只適用於本分支開發，不豁免課堂規定與 DEC-001～010。
+

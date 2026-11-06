@@ -1,0 +1,34 @@
+[project]
+name = "quizflow-backend"
+version = "0.1.0"
+description = "QuizFlow classroom quiz backend (Spec Kit line)"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "alembic",
+    "argon2-cffi",
+    "cryptography",
+    "defusedxml",
+    "fastapi",
+    "openpyxl",
+    "psycopg[binary]",
+    "python-multipart",
+    "sqlalchemy",
+    "uvicorn",
+]
+
+[dependency-groups]
+dev = [
+    "httpx",
+    "pytest",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+markers = [
+    "qf(test_id): acceptance case in docs/evidence/results.csv covered by this test",
+]
+
+[tool.uv]
+package = false

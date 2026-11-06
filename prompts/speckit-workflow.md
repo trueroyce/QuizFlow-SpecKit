@@ -4,7 +4,7 @@
 
 ## 工具與 active feature
 
-尚未初始化 `.specify/scripts/`／`.specify/templates/`。先依 [quickstart](../specs/_shared/quickstart.md) 盤點與備份，依實際版本確認命令拼法、active feature／branch 切換和產物位置。課堂使用 `/speckit.constitution` 等寫法；實際整合可能採 slash command 或 skill，不能預設每套工具一致，更不能將 chat 命令當 shell 指令。不要自動用 force 覆蓋四個 feature。
+本分支已初始化 `.specify/scripts/`／`.specify/templates/`（commit 62494e1；操作日誌 2026-11-05 14:02）。其他工作副本先依 [quickstart](../specs/_shared/quickstart.md) 盤點與備份，依實際版本確認命令拼法、active feature／branch 切換和產物位置。課堂使用 `/speckit.constitution` 等寫法；實際整合可能採 slash command 或 skill，不能預設每套工具一致，更不能將 chat 命令當 shell 指令。不要自動用 force 覆蓋四個 feature。
 
 ## 1. constitution
 

@@ -1,6 +1,20 @@
 # 003-live-quiz｜即時搶答與課堂流程
 
-狀態：Draft；產品測試 NOT_RUN；Diagram First BLOCKED。建議 feature branch 為 `003-live-quiz`，尚未建立，也未執行官方 specify。
+狀態：Draft；產品測試 NOT_RUN；三張 CLI PNG 已產生並人工看圖（commit 9c80230、80fb068），G1 由使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核。建議 feature branch 為 `003-live-quiz`，尚未建立，也未執行官方 specify。
+
+## Clarifications
+
+### Session 2026-11-06
+
+第 1～5 題是**本線立場，待兩組核定並告知 OpenSpec 組**；核定前 `common/SHARED-LIMITS.md` 維持 PROPOSED，QF-S10 不得標通過。
+
+- Q: 答案長度和同步速度是否接受共同提案？ → A: 接受。每個答案 1～2000 個 Unicode code points，本機同步目標 p95 ≤2 秒。（本線立場，待兩組核定並告知 OpenSpec 組）
+- Q: 學生作答時，要看到題目文字還是只看到題號？ → A: P0 只顯示題號，同號跨工作表時加上工作表名稱；學生對照教師發的 Guided Notes 作答。（本線立場，待兩組核定並告知 OpenSpec 組）
+- Q: 學生按「送出」前要不要多一個確認步驟？ → A: 不要，按一次就送出；送出中按鈕停用並顯示傳送狀態；答案輸入框按 Enter 只換行，不會送出。（本線立場，待兩組核定並告知 OpenSpec 組）
+- Q: A2 正在打字時，同組 A1 先送出成功，A2 的畫面怎麼處理？ → A: 該題轉為唯讀並顯示本組已接受的答案，提示「組員已送出」；A2 未送出的草稿在提示裡保留可複製，但不能再送出。（本線立場，待兩組核定並告知 OpenSpec 組）
+- Q: 活動開始前（WAITING），學生要看到題號嗎？ → A: 不顯示，只顯示等候畫面和所屬組別；題目列表等 ACTIVE 才提供，API 也不回傳。（本線立場，待兩組核定並告知 OpenSpec 組；API 契約修改留到 /speckit-plan）
+
+使用者已接受的預設：FR-M05-02 的「同步狀態」指活動階段、連線狀態和最後更新時間。
 
 ## 使用者價值與範圍
 

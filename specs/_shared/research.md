@@ -10,10 +10,12 @@
 | Immutable source＋mapping version | 原件安全，結果可重現 | 隨匯出重新解析會偏移；ACTIVE換map破壞舊答案語意 |
 | openpyxl adapter先做相容性spike | Python生態成熟，能處理儲存格/合併/樣式 | 未承諾所有圖形/物件保真；必要時換adapter，不掩飾限制 |
 | raw answer保存、輸出literal | 讓答案可追溯並防公式/HTML執行 | trim只用於非空驗證，不改學生原答案 |
+| P0先做xlsx，原生Sheets延後（2026-11-06使用者決定） | 不需Google授權就能完成P0並展示完整流程；助教回覆前不投入可能用不到的權限工作 | 先做T077會卡在授權與帳號；此順序與共同文件不同，待組長決定，也不代表課程接受xlsx |
+| xlsx讀寫隔離在單一內部模組＋架構測試（2026-11-06） | 日後可接SheetsAdapter而不改其他模組；靠測試強制而非慣例 | 寫入constitution會牽動兩組共同審查與升版，所以放plan；獨立元件會改圖，不採用 |
 
 ## 外部與工程待決
 
-EXT-01/02：xlsx與副本是否符合課程原Guided Notes要求。EXT-03：期限時區與表單。ENG-05：共同數值限制的實際團隊簽核。P1 OAuth權限路線尚未建立，不暗示直接URL已可用。PlantUML CLI未有，未安裝也未執行PNG渲染。
+EXT-01/02：xlsx與副本是否符合課程原Guided Notes要求。EXT-03：期限時區與表單。ENG-05：共同數值限制的實際團隊簽核。P1 OAuth權限路線尚未建立，不暗示直接URL已可用。PlantUML CLI渲染與人工看圖已完成（commit 9c80230、80fb068）。
 
 ## Spec Kit版本相容性查核
 

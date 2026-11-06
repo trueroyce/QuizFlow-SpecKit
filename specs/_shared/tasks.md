@@ -6,23 +6,23 @@
 
 - [ ] T001 [FOUNDATION] 核對common/*.md、47 FR、DEC及來源hash；由兩組記錄同一候選版，正式核准未取得不得標完成。 依賴：none。
 
-- [ ] T002 [FOUNDATION] 完成diagrams/*.puml的真正PlantUML CLI PNG與視覺檢查，保存diagram-render-log.md；目前BLOCKED。 依賴：T001。
+- [x] T002 [FOUNDATION] 完成diagrams/*.puml的真正PlantUML CLI PNG與視覺檢查，保存diagram-render-log.md；已依827f7bd圖源完成（commit 9c80230、80fb068）。 依賴：T001。
 
-- [ ] T003 [FOUNDATION] 依正式環境初始化Spec Kit並記specify version/integration；盤點並提案Python/JS/DB版本，尚不產出應用程式；不得覆寫本包未備份文件。 依賴：T001。
+- [x] T003 [FOUNDATION] 依正式環境初始化Spec Kit並記specify version/integration；盤點並提案Python/JS/DB版本，尚不產出應用程式；不得覆寫本包未備份文件。 依賴：T001。
 
-- [ ] T004 [FOUNDATION] G2核准後建立backend/app/main.py、api/router.py、frontend/src/api/client.ts、backend/app/config.py、共用錯誤/CSRF/Origin規則，依 specs/_shared/contracts/api-contract.md；產依賴lockfiles/backend/pyproject.toml/frontend/package.json。 依賴：T010。
+- [x] T004 [FOUNDATION] G2核准後建立backend/app/main.py、api/router.py、frontend/src/api/client.ts、backend/app/config.py、共用錯誤/CSRF/Origin規則，依 specs/_shared/contracts/api-contract.md；產依賴lockfiles/backend/pyproject.toml/frontend/package.json。 依賴：T010。
 
-- [ ] T005 [FOUNDATION] 建立backend/app/models.py及backend/migrations/，含跨活動複合FK與提交unique，先寫backend/tests/integration/test_constraints.py。 依賴：T004。
+- [x] T005 [FOUNDATION] 建立backend/app/models.py及backend/migrations/，含跨活動複合FK與提交unique，先寫backend/tests/integration/test_constraints.py。 依賴：T004。
 
-- [ ] T006 [FOUNDATION] 建立tests/fixtures/workbooks/的官方兩範本及移位/合併/多表/公式/惡意文字資料，記來源hash，敏感資料不入repo。 依賴：T003。
+- [x] T006 [FOUNDATION] 建立tests/fixtures/workbooks/的官方兩範本及移位/合併/多表/公式/惡意文字資料，記來源hash，敏感資料不入repo。 依賴：T003。
 
-- [ ] T007 [FOUNDATION] 建立backend/tests/conftest.py隔離DB與多session fixtures，race barrier及lost-response injection；不以sleep猜同時。 依賴：T005。
+- [x] T007 [FOUNDATION] 建立backend/tests/conftest.py隔離DB與多session fixtures，race barrier及lost-response injection；不以sleep猜同時。 依賴：T005。
 
-- [ ] T008 [FOUNDATION] 在docs/shared-limits-proposal.md記錄共同核定值與邊界fixture設計，不先寫程式；T004與各FR任務再落實config/前後端驗證。未核定維持QF-S10 pending。 依賴：T001。
+- [x] T008 [FOUNDATION] 在docs/shared-limits-proposal.md記錄共同核定值與邊界fixture設計，不先寫程式；T004與各FR任務再落實config/前後端驗證。未核定維持QF-S10 pending。 依賴：T001。
 
-- [ ] T009 [FOUNDATION] 建立backend/app/storage/workbooks.py的immutable source/key/volume策略及backup/restore演練規格；先寫storage故障測試。 依賴：T005,T006。
+- [x] T009 [FOUNDATION] 建立backend/app/storage/workbooks.py的immutable source/key/volume策略及backup/restore演練規格；先寫storage故障測試。 依賴：T005,T006。
 
-- [ ] T010 [FOUNDATION] 完成spec/plan/contracts/diagram文件人工checklist並讀only analyze；G1/G2未過不得開始實作功能。 依賴：T002,T003,T006,T008。
+- [x] T010 [FOUNDATION] 完成spec/plan/contracts/diagram文件人工checklist並讀only analyze；G1/G2未過不得開始實作功能。 依賴：T002,T003,T006,T008。
 
 ## 整合、品質與交付
 
@@ -60,4 +60,17 @@
 
 - [ ] T077 建立與執行真實Sheets fixture spike，先有明確實作及目標副本操作授權，且Diagram First的三圖CLI PNG／人工看圖及G2完整通過；驗GS-F01～07：整份native workbook原件→frozen snapshot→completed copy、動態mapping與merge核對、讀回所有tabs非目標值／公式／必要格式、RAW或stringValue文字安全、權限／撤銷／429／逾時reconcile及凍結重試；固定winner僅隔離adapter，不取代T066/T071的GS-F08真產品E2E，未跑維持NOT_RUN；缺授權即停在相依動作，不能偷換成PREPARATION繞gate。 依賴：T010,T009,T076。
 
-T076可在PNG前整理文件；T077不可。T065仍屬002並保留F002_P0前置再加T077，URL教師UI仍P1；.xlsx保留，EXT-01/02仍OPEN。三份圖源改動後需重新CLI渲染與人工檢視，本修訂不聲稱已完成。
+T076可在PNG前整理文件；T077不可。T065仍屬002並保留F002_P0前置再加T077，URL教師UI仍P1；.xlsx保留，EXT-01/02仍OPEN。三份圖源改動後需重新CLI渲染與人工檢視；本分支已完成（commit 9c80230、80fb068）。
+
+## 本輪補充（依 plan，2026-11-06）
+
+T 編號、標籤與依賴都未變；未核定的數值以 [SHARED-LIMITS](../../common/SHARED-LIMITS.md) 與 QF-S10 為準。
+
+- 本輪不做：T077 與 T076 的 Google 部分（延後至助教回覆 EXT-01／02）；P1 的 T034、T062～T066。任務都保留，狀態維持未完成並寫明原因。
+- T001：本機 hash 核對已完成，尚缺兩組記錄同一候選版。SpecKit 代表為使用者，OpenSpec 代表待組長協調。
+- T003：已完成。Spec Kit 初始化見 commit 62494e1，版本提案見 `docs/evidence/toolchain.txt`。
+- T006：已完成。官方兩範本見 commit fdac9e6；變體、來源、hash 與人工 oracle 見 `tests/fixtures/workbooks/manifest.json`，由 `build_variants.py` 產生。
+- T008：邊界測試設計已寫入 `docs/shared-limits-proposal.md`；本線立場見各 feature spec。兩組核定未取得，QF-S10 維持 pending（EX-001）。
+- T010：使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核；read-only analyze 見 `docs/evidence/speckit-analyze-2026-11-06-r2.md`。
+- T071～T075：依賴鏈含 T066、T077，本輪如何算完成待組長決定，見 `docs/OPERATIONS-LOG.md` 第 6 節。
+- T072：P0 xlsx 匯入未在 `sequence.puml` 呈現，核對前需與組長決定是否補圖。

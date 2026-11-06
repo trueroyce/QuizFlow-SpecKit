@@ -1,6 +1,20 @@
 # 001-activity-access｜活動與安全加入
 
-狀態：Draft；產品測試 NOT_RUN；Diagram First BLOCKED。建議 feature branch 為 `001-activity-access`，尚未建立，也未執行官方 specify。
+狀態：Draft；產品測試 NOT_RUN；三張 CLI PNG 已產生並人工看圖（commit 9c80230、80fb068），G1 由使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核。建議 feature branch 為 `001-activity-access`，尚未建立，也未執行官方 specify。
+
+## Clarifications
+
+### Session 2026-11-06
+
+第 1～4 題是**本線立場，待兩組代表核定 SHARED-LIMITS**；核定前 `common/SHARED-LIMITS.md` 維持 PROPOSED，QF-S10 不得標通過。
+
+- Q: 一個活動允許幾組？ → A: 2～20 組的整數。（本線立場，待兩組代表核定 SHARED-LIMITS）
+- Q: 組別密碼用什麼字元，要不要分大小寫？ → A: 12 碼隨機，只用大寫英文和數字，排除 `0 O 1 I L`；輸入時自動轉大寫並去掉前後空白。（本線立場，待兩組代表核定 SHARED-LIMITS）
+- Q: 活動碼用什麼格式？ → A: 6 碼，字集和輸入規則與組別密碼相同，由系統隨機產生且不重複。（本線立場，待兩組代表核定 SHARED-LIMITS）
+- Q: 工作階段期限和加入失敗限制是否接受現有提案？ → A: 接受。工作階段閒置 8 小時失效、最長 24 小時；同一組合（活動碼＋組別＋來源）60 秒內失敗 10 次後，暫停加入至 60 秒屆滿。（本線立場，待兩組代表核定 SHARED-LIMITS）
+- Q: 本機演示要幾個教師身分？ → A: 一個教師、一組管理密碼，帳號設定放在 repo 外；擁有者檢查照做，「其他教師的活動」用測試資料驗證。
+
+使用者已接受的預設：依 CURRENT-FRD 學生流程，以活動碼查詢組別清單後選組，再驗證密碼；組別名稱自動為「第 N 組」，教師不自訂。
 
 ## 使用者價值與範圍
 

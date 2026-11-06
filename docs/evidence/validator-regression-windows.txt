@@ -1,0 +1,302 @@
+command: python -X utf8 tools/test_validate_documents.py
+commit: 2a05982e766adc702b9fe1a93ea705a9890d76b3 + uncommitted as_posix patch to tools/validate_documents.py (base origin/main 827f7bd)
+time: 2026-11-06T00:26:32+0800
+environment: Windows 11, Python 3.11.5
+---
+FAIL: current default snapshot | expected=0, actual=1
+PASS: 47 unique v1.3 FR declarations
+PASS: 62 shared acceptance IDs: 47 FR plus 15 supplementary
+PASS: 10 confirmed decisions
+PASS: required common files and exact manifest hashes match
+PASS: baseline version appears in starter prompt
+PASS: four baseline feature folders retained with unique IDs
+PASS: each feature owns spec plan and tasks
+PASS: 001-activity-access task ownership matches declarations
+PASS: 002-guided-notes task ownership matches declarations
+PASS: 003-live-quiz task ownership matches declarations
+PASS: 004-results-export task ownership matches declarations
+PASS: _shared task ownership matches declarations
+PASS: 47 FR have exactly one feature owner
+PASS: feature spec FR scope matches machine mapping
+PASS: canonical FR body stays only in common, no copied feature body
+PASS: 47 unique trace rows match baseline
+PASS: trace FR feature implementation task and paths agree
+PASS: trace tasks test tasks and QF IDs exist
+PASS: trace sources include stories
+PASS: original 75 task IDs retained and all task IDs unique
+PASS: Sheets revision retains original and new task IDs
+PASS: original T001-T075 labels preserve their semantic stage
+ Traceback (most recent call last):
+  File "C:\Users\chou2\AppData\Local\Temp\qf-doc-check-csozpg1_\repo\tools\validate_documents.py", line 84, in <module>
+    if file.relative_to(root).as_posix() not in taskfiles and re.search(r'^- \[[ xX]\] T\d{3}\b',file.read_text(),re.M):extra.append(str(file.relative_to(root)))
+                                                                                                 ^^^^^^^^^^^^^^^^
+  File "C:\Users\chou2\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 1059, in read_text
+    return f.read()
+           ^^^^^^^^
+UnicodeDecodeError: 'cp950' codec can't decode byte 0x9c in position 23: illegal multibyte sequence
+
+FAIL: current initial snapshot | expected=0, actual=1
+PASS: 47 unique v1.3 FR declarations
+PASS: 62 shared acceptance IDs: 47 FR plus 15 supplementary
+PASS: 10 confirmed decisions
+PASS: required common files and exact manifest hashes match
+PASS: baseline version appears in starter prompt
+PASS: four baseline feature folders retained with unique IDs
+PASS: each feature owns spec plan and tasks
+PASS: 001-activity-access task ownership matches declarations
+PASS: 002-guided-notes task ownership matches declarations
+PASS: 003-live-quiz task ownership matches declarations
+PASS: 004-results-export task ownership matches declarations
+PASS: _shared task ownership matches declarations
+PASS: 47 FR have exactly one feature owner
+PASS: feature spec FR scope matches machine mapping
+PASS: canonical FR body stays only in common, no copied feature body
+PASS: 47 unique trace rows match baseline
+PASS: trace FR feature implementation task and paths agree
+PASS: trace tasks test tasks and QF IDs exist
+PASS: trace sources include stories
+PASS: original 75 task IDs retained and all task IDs unique
+PASS: Sheets revision retains original and new task IDs
+PASS: original T001-T075 labels preserve their semantic stage
+ Traceback (most recent call last):
+  File "C:\Users\chou2\AppData\Local\Temp\qf-doc-check-dpice_ht\repo\tools\validate_documents.py", line 84, in <module>
+    if file.relative_to(root).as_posix() not in taskfiles and re.search(r'^- \[[ xX]\] T\d{3}\b',file.read_text(),re.M):extra.append(str(file.relative_to(root)))
+                                                                                                 ^^^^^^^^^^^^^^^^
+  File "C:\Users\chou2\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 1059, in read_text
+    return f.read()
+           ^^^^^^^^
+UnicodeDecodeError: 'cp950' codec can't decode byte 0x9c in position 23: illegal multibyte sequence
+
+PASS: duplicate FR owner rejected | expected=1, actual=1
+PASS: wrong FR to QF mapping rejected | expected=1, actual=1
+PASS: duplicate task declaration rejected | expected=1, actual=1
+PASS: unknown dependency rejected | expected=1, actual=1
+PASS: task gate cycle rejected | expected=1, actual=1
+PASS: feature cycle rejected | expected=1, actual=1
+PASS: reverse cross-feature dependency rejected | expected=1, actual=1
+PASS: Markdown and map drift rejected | expected=1, actual=1
+PASS: supplementary QF coverage loss rejected | expected=1, actual=1
+PASS: PASS without evidence rejected | expected=1, actual=1
+FAIL: real task progress allowed by default | expected=0, actual=1
+PASS: 47 unique v1.3 FR declarations
+PASS: 62 shared acceptance IDs: 47 FR plus 15 supplementary
+PASS: 10 confirmed decisions
+PASS: required common files and exact manifest hashes match
+PASS: baseline version appears in starter prompt
+PASS: four baseline feature folders retained with unique IDs
+PASS: each feature owns spec plan and tasks
+PASS: 001-activity-access task ownership matches declarations
+PASS: 002-guided-notes task ownership matches declarations
+PASS: 003-live-quiz task ownership matches declarations
+PASS: 004-results-export task ownership matches declarations
+PASS: _shared task ownership matches declarations
+PASS: 47 FR have exactly one feature owner
+PASS: feature spec FR scope matches machine mapping
+PASS: canonical FR body stays only in common, no copied feature body
+PASS: 47 unique trace rows match baseline
+PASS: trace FR feature implementation task and paths agree
+PASS: trace tasks test tasks and QF IDs exist
+PASS: trace sources include stories
+PASS: original 75 task IDs retained and all task IDs unique
+PASS: Sheets revision retains original and new task IDs
+PASS: original T001-T075 labels preserve their semantic stage
+ Traceback (most recent call last):
+  File "C:\Users\chou2\AppData\Local\Temp\qf-doc-check-twf3rcls\repo\tools\validate_documents.py", line 84, in <module>
+    if file.relative_to(root).as_posix() not in taskfiles and re.search(r'^- \[[ xX]\] T\d{3}\b',file.read_text(),re.M):extra.append(str(file.relative_to(root)))
+                                                                                                 ^^^^^^^^^^^^^^^^
+  File "C:\Users\chou2\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 1059, in read_text
+    return f.read()
+           ^^^^^^^^
+UnicodeDecodeError: 'cp950' codec can't decode byte 0x9c in position 23: illegal multibyte sequence
+
+PASS: real task progress rejected by initial only | expected=1, actual=1
+FAIL: new unique mapped T078 allowed by default | expected=0, actual=1
+PASS: 47 unique v1.3 FR declarations
+PASS: 62 shared acceptance IDs: 47 FR plus 15 supplementary
+PASS: 10 confirmed decisions
+PASS: required common files and exact manifest hashes match
+PASS: baseline version appears in starter prompt
+PASS: four baseline feature folders retained with unique IDs
+PASS: each feature owns spec plan and tasks
+PASS: 001-activity-access task ownership matches declarations
+PASS: 002-guided-notes task ownership matches declarations
+PASS: 003-live-quiz task ownership matches declarations
+PASS: 004-results-export task ownership matches declarations
+PASS: _shared task ownership matches declarations
+PASS: 47 FR have exactly one feature owner
+PASS: feature spec FR scope matches machine mapping
+PASS: canonical FR body stays only in common, no copied feature body
+PASS: 47 unique trace rows match baseline
+PASS: trace FR feature implementation task and paths agree
+PASS: trace tasks test tasks and QF IDs exist
+PASS: trace sources include stories
+PASS: original 75 task IDs retained and all task IDs unique
+PASS: Sheets revision retains original and new task IDs
+PASS: original T001-T075 labels preserve their semantic stage
+ Traceback (most recent call last):
+  File "C:\Users\chou2\AppData\Local\Temp\qf-doc-check-4cjy95rw\repo\tools\validate_documents.py", line 84, in <module>
+    if file.relative_to(root).as_posix() not in taskfiles and re.search(r'^- \[[ xX]\] T\d{3}\b',file.read_text(),re.M):extra.append(str(file.relative_to(root)))
+                                                                                                 ^^^^^^^^^^^^^^^^
+  File "C:\Users\chou2\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 1059, in read_text
+    return f.read()
+           ^^^^^^^^
+UnicodeDecodeError: 'cp950' codec can't decode byte 0x9c in position 23: illegal multibyte sequence
+
+PASS: new unique mapped T078 rejected by initial only | expected=1, actual=1
+PASS: map plus Markdown T004 bypass rejected | expected=1, actual=1
+PASS: map plus Markdown T010 drops PNG rejected | expected=1, actual=1
+PASS: map plus Markdown feature implementation bypass rejected | expected=1, actual=1
+FAIL: pure feature-local model pointer accepted | expected=0, actual=1
+PASS: 47 unique v1.3 FR declarations
+PASS: 62 shared acceptance IDs: 47 FR plus 15 supplementary
+PASS: 10 confirmed decisions
+PASS: required common files and exact manifest hashes match
+PASS: baseline version appears in starter prompt
+PASS: four baseline feature folders retained with unique IDs
+PASS: each feature owns spec plan and tasks
+PASS: 001-activity-access task ownership matches declarations
+PASS: 002-guided-notes task ownership matches declarations
+PASS: 003-live-quiz task ownership matches declarations
+PASS: 004-results-export task ownership matches declarations
+PASS: _shared task ownership matches declarations
+PASS: 47 FR have exactly one feature owner
+PASS: feature spec FR scope matches machine mapping
+PASS: canonical FR body stays only in common, no copied feature body
+PASS: 47 unique trace rows match baseline
+PASS: trace FR feature implementation task and paths agree
+PASS: trace tasks test tasks and QF IDs exist
+PASS: trace sources include stories
+PASS: original 75 task IDs retained and all task IDs unique
+PASS: Sheets revision retains original and new task IDs
+PASS: original T001-T075 labels preserve their semantic stage
+ Traceback (most recent call last):
+  File "C:\Users\chou2\AppData\Local\Temp\qf-doc-check-zsw2x4zt\repo\tools\validate_documents.py", line 84, in <module>
+    if file.relative_to(root).as_posix() not in taskfiles and re.search(r'^- \[[ xX]\] T\d{3}\b',file.read_text(),re.M):extra.append(str(file.relative_to(root)))
+                                                                                                 ^^^^^^^^^^^^^^^^
+  File "C:\Users\chou2\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 1059, in read_text
+    return f.read()
+           ^^^^^^^^
+UnicodeDecodeError: 'cp950' codec can't decode byte 0xe5 in position 30: illegal multibyte sequence
+
+FAIL: pure feature-local API pointer accepted | expected=0, actual=1
+PASS: 47 unique v1.3 FR declarations
+PASS: 62 shared acceptance IDs: 47 FR plus 15 supplementary
+PASS: 10 confirmed decisions
+PASS: required common files and exact manifest hashes match
+PASS: baseline version appears in starter prompt
+PASS: four baseline feature folders retained with unique IDs
+PASS: each feature owns spec plan and tasks
+PASS: 001-activity-access task ownership matches declarations
+PASS: 002-guided-notes task ownership matches declarations
+PASS: 003-live-quiz task ownership matches declarations
+PASS: 004-results-export task ownership matches declarations
+PASS: _shared task ownership matches declarations
+PASS: 47 FR have exactly one feature owner
+PASS: feature spec FR scope matches machine mapping
+PASS: canonical FR body stays only in common, no copied feature body
+PASS: 47 unique trace rows match baseline
+PASS: trace FR feature implementation task and paths agree
+PASS: trace tasks test tasks and QF IDs exist
+PASS: trace sources include stories
+PASS: original 75 task IDs retained and all task IDs unique
+PASS: Sheets revision retains original and new task IDs
+PASS: original T001-T075 labels preserve their semantic stage
+ Traceback (most recent call last):
+  File "C:\Users\chou2\AppData\Local\Temp\qf-doc-check-wbmrqkyl\repo\tools\validate_documents.py", line 84, in <module>
+    if file.relative_to(root).as_posix() not in taskfiles and re.search(r'^- \[[ xX]\] T\d{3}\b',file.read_text(),re.M):extra.append(str(file.relative_to(root)))
+                                                                                                 ^^^^^^^^^^^^^^^^
+  File "C:\Users\chou2\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 1059, in read_text
+    return f.read()
+           ^^^^^^^^
+UnicodeDecodeError: 'cp950' codec can't decode byte 0x9c in position 23: illegal multibyte sequence
+
+PASS: model pointer with normative body rejected | expected=1, actual=1
+PASS: API pointer with normative body rejected | expected=1, actual=1
+PASS: pointer to another feature rejected | expected=1, actual=1
+FAIL: new pre-gate DOCUMENTATION task accepted | expected=0, actual=1
+PASS: 47 unique v1.3 FR declarations
+PASS: 62 shared acceptance IDs: 47 FR plus 15 supplementary
+PASS: 10 confirmed decisions
+PASS: required common files and exact manifest hashes match
+PASS: baseline version appears in starter prompt
+PASS: four baseline feature folders retained with unique IDs
+PASS: each feature owns spec plan and tasks
+PASS: 001-activity-access task ownership matches declarations
+PASS: 002-guided-notes task ownership matches declarations
+PASS: 003-live-quiz task ownership matches declarations
+PASS: 004-results-export task ownership matches declarations
+PASS: _shared task ownership matches declarations
+PASS: 47 FR have exactly one feature owner
+PASS: feature spec FR scope matches machine mapping
+PASS: canonical FR body stays only in common, no copied feature body
+PASS: 47 unique trace rows match baseline
+PASS: trace FR feature implementation task and paths agree
+PASS: trace tasks test tasks and QF IDs exist
+PASS: trace sources include stories
+PASS: original 75 task IDs retained and all task IDs unique
+PASS: Sheets revision retains original and new task IDs
+PASS: original T001-T075 labels preserve their semantic stage
+ Traceback (most recent call last):
+  File "C:\Users\chou2\AppData\Local\Temp\qf-doc-check-eloxln9m\repo\tools\validate_documents.py", line 84, in <module>
+    if file.relative_to(root).as_posix() not in taskfiles and re.search(r'^- \[[ xX]\] T\d{3}\b',file.read_text(),re.M):extra.append(str(file.relative_to(root)))
+                                                                                                 ^^^^^^^^^^^^^^^^
+  File "C:\Users\chou2\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 1059, in read_text
+    return f.read()
+           ^^^^^^^^
+UnicodeDecodeError: 'cp950' codec can't decode byte 0x9c in position 23: illegal multibyte sequence
+
+FAIL: new pre-gate PREPARATION task accepted | expected=0, actual=1
+PASS: 47 unique v1.3 FR declarations
+PASS: 62 shared acceptance IDs: 47 FR plus 15 supplementary
+PASS: 10 confirmed decisions
+PASS: required common files and exact manifest hashes match
+PASS: baseline version appears in starter prompt
+PASS: four baseline feature folders retained with unique IDs
+PASS: each feature owns spec plan and tasks
+PASS: 001-activity-access task ownership matches declarations
+PASS: 002-guided-notes task ownership matches declarations
+PASS: 003-live-quiz task ownership matches declarations
+PASS: 004-results-export task ownership matches declarations
+PASS: _shared task ownership matches declarations
+PASS: 47 FR have exactly one feature owner
+PASS: feature spec FR scope matches machine mapping
+PASS: canonical FR body stays only in common, no copied feature body
+PASS: 47 unique trace rows match baseline
+PASS: trace FR feature implementation task and paths agree
+PASS: trace tasks test tasks and QF IDs exist
+PASS: trace sources include stories
+PASS: original 75 task IDs retained and all task IDs unique
+PASS: Sheets revision retains original and new task IDs
+PASS: original T001-T075 labels preserve their semantic stage
+ Traceback (most recent call last):
+  File "C:\Users\chou2\AppData\Local\Temp\qf-doc-check-1e6ns5h7\repo\tools\validate_documents.py", line 84, in <module>
+    if file.relative_to(root).as_posix() not in taskfiles and re.search(r'^- \[[ xX]\] T\d{3}\b',file.read_text(),re.M):extra.append(str(file.relative_to(root)))
+                                                                                                 ^^^^^^^^^^^^^^^^
+  File "C:\Users\chou2\AppData\Local\Programs\Python\Python311\Lib\pathlib.py", line 1059, in read_text
+    return f.read()
+           ^^^^^^^^
+UnicodeDecodeError: 'cp950' codec can't decode byte 0x9c in position 23: illegal multibyte sequence
+
+PASS: new pre-gate task needs matching map metadata | expected=1, actual=1
+PASS: new pre-gate task needs matching Markdown tag | expected=1, actual=1
+PASS: new preparation task must retain baseline prerequisite | expected=1, actual=1
+PASS: original implementation cannot relabel to bypass gates | expected=1, actual=1
+PASS: T076 preparation cannot skip T001 | expected=1, actual=1
+PASS: T077 cannot bypass G2 by map plus Markdown edit | expected=1, actual=1
+PASS: T077 cannot drop storage prerequisite | expected=1, actual=1
+PASS: T077 cannot drop preparation prerequisite | expected=1, actual=1
+PASS: T077 cannot become pre-gate preparation | expected=1, actual=1
+PASS: T065 cannot drop F002_P0 | expected=1, actual=1
+PASS: T065 cannot drop T077 | expected=1, actual=1
+PASS: GS-F08 cannot drop manual E2E coverage | expected=1, actual=1
+PASS: T076 cannot count as product GS evidence | expected=1, actual=1
+PASS: GS case cannot disappear by coordinated ledger/map edits | expected=1, actual=1
+PASS: original SK case cannot disappear by coordinated ledger/map edits | expected=1, actual=1
+PASS: original non-preparation label cannot be changed | expected=1, actual=1
+PASS: source fingerprint cannot omit answer original values | expected=1, actual=1
+PASS: source fingerprint cannot omit cell types and formulas | expected=1, actual=1
+PASS: completed comparison cannot exempt all mapped targets | expected=1, actual=1
+PASS: human GS acceptance cannot become each export runtime gate | expected=1, actual=1
+SUMMARY: 38/46 validator regression cases passed.
+---
+exit code: 1

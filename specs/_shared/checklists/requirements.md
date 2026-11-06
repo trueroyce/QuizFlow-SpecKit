@@ -14,4 +14,4 @@
 - [ ] spec/plan/tasks/contracts/diagrams內部一致，無實作或測試的假完成敘述。
 - [ ] 交付對照PDF包括雙Repo、YouTube、AI對話、方法心得、分工與表單。
 
-reviewer/date/結論：尚未填寫。PNG缺件使Diagram First這項目前BLOCKED；完成其他文件review不會自動解除。
+reviewer/date/結論：使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核。上方勾選由 reviewer 本人填寫，作者未代勾。「shared-limits由兩組真實成員核定」目前不成立，屬例外 EX-001（`docs/OPERATIONS-LOG.md` 第 9 節）。PNG與人工看圖已完成（commit 9c80230、80fb068）。

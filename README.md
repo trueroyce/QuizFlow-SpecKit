@@ -4,7 +4,7 @@
 
 教師匯入 Guided Notes，學生分組搶答，結束後將最快有效答案回填完成版。
 
-**目前是規格與交接稿，不是可啟動產品。** 47 條 FR、77 項任務（原75項＋T076/T077）及 10 個 DEC 都保留；產品測試全為 NOT_RUN。三張 PlantUML 原始圖已有，PNG／人工看圖未完成，各 plan 仍為 provisional。
+**P0 核心功能已在本分支實作（xlsx 路線，操作日誌 2026-11-06），自動測試通過，但人工驗收（T071）尚未進行。** 本機啟動方式見 [quickstart](specs/_shared/quickstart.md)。 47 條 FR、77 項任務（原75項＋T076/T077）及 10 個 DEC 都保留；產品測試全為 NOT_RUN。三張 PlantUML 原始圖已有，PNG 已用 CLI 產生並完成人工看圖（commit 9c80230、80fb068；操作日誌 2026-11-05 23:56、23:59），各 plan 仍為 provisional。
 
 ## 新手只走這三步
 
@@ -38,11 +38,11 @@ common/                           兩組相同的需求、驗收與決策正文
 diagrams/                         component / class / sequence .puml
 ```
 
-`.specify/scripts/`、`.specify/templates/` **尚未初始化**，目前沒有官方工具產生的腳本／範本，不能把手寫文件當工具已跑過。初始化與切換 feature 見 [quickstart](specs/_shared/quickstart.md)。不擅自安裝或用 force 蓋掉文件。
+`.specify/scripts/`、`.specify/templates/` 已由官方工具初始化（specify 1.3.0；integration：claude、codex；commit 62494e1；操作日誌 2026-11-05 14:02）。初始化前的手寫文件仍不能當工具已跑過。初始化與切換 feature 見 [quickstart](specs/_shared/quickstart.md)。不擅自安裝或用 force 蓋掉文件。
 
-圖表先行順序：constitution → specify 與根目錄三圖 → PlantUML CLI 產同目錄 PNG 並看圖 → plan → tasks／analyze → 獲准 implement → 圖碼一致性檢查。PNG 未完成的狀態見 [渲染紀錄](diagram-render-log.md)。
+圖表先行順序：constitution → specify 與根目錄三圖 → PlantUML CLI 產同目錄 PNG 並看圖 → plan → tasks／analyze → 獲准 implement → 圖碼一致性檢查。PNG 產生與看圖紀錄見 [渲染紀錄](diagram-render-log.md)（commit 9c80230、80fb068）。
 
-程式預定放 backend/ 與 frontend/，與 specs/ 平行；不是所有專案都必須叫 src/。目前不建立假程式目錄。
+程式預定放 backend/ 與 frontend/，與 specs/ 平行；不是所有專案都必須叫 src/。backend/ 與 frontend/ 目前只有基礎骨架（T004 起），未列於任務的功能尚不存在。
 
 ## 要查細節時
 
@@ -59,4 +59,4 @@ diagrams/                         component / class / sequence .puml
 
 [共同Sheets可行性計畫](common/SHEETS-FEASIBILITY.md)：T076只整理文件、唯讀來源與現有權限盤點；T077實際fixture spike仍要T010/T009/T076、三張CLI PNG／人工看圖與G2，不能搶跑。T065仍屬002並依F002_P0＋T077；Sheets URL教師UI保持P1。
 
-原生完整workbook需原件→frozen snapshot→完成副本，三ID分離、動態mapping、只寫安全文字並讀回全部tabs。GS-F01～08全NOT_RUN，三圖修改後PNG仍未跑、plan仍provisional；沒有建立OAuth、服務帳號、token保存或持續存取，.xlsx保留，EXT-01/02仍OPEN。本修訂標記SHEETS-FEASIBILITY-r1，不是產品完成、正式核准或Git tag。
+原生完整workbook需原件→frozen snapshot→完成副本，三ID分離、動態mapping、只寫安全文字並讀回全部tabs。GS-F01～08全NOT_RUN，三圖修改後PNG已重新產生並人工看圖（commit 9c80230、80fb068；操作日誌 2026-11-05 23:56、23:59）、plan仍provisional；沒有建立OAuth、服務帳號、token保存或持續存取，.xlsx保留，EXT-01/02仍OPEN。本修訂標記SHEETS-FEASIBILITY-r1，不是產品完成、正式核准或Git tag。

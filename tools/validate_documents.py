@@ -25,7 +25,7 @@ check('10 confirmed decisions',decs=={f'DEC-{n:03}' for n in range(1,11)})
 manifest=json.loads(text('BASELINE-MANIFEST.json'))
 files=manifest['common_files']
 required_common={f'common/{name}.md' for name in ['ACCEPTANCE','BASELINE','CURRENT-FRD','DECISIONS','OPEN-GAPS','SHARED-LIMITS','SOURCE-INDEX','SHEETS-FEASIBILITY']}
-check('required common files and exact manifest hashes match',required_common<=set(files) and set(files)=={str(k.relative_to(root)) for k in (root/'common').glob('*.md')} and all((root/k).is_file() and hashlib.sha256((root/k).read_bytes()).hexdigest()==v for k,v in files.items()))
+check('required common files and exact manifest hashes match',required_common<=set(files) and set(files)=={k.relative_to(root).as_posix() for k in (root/'common').glob('*.md')} and all((root/k).is_file() and hashlib.sha256((root/k).read_bytes()).hexdigest()==v for k,v in files.items()))
 check('baseline version appears in starter prompt',manifest['baseline'] in text('prompts/STARTER-PROMPT.md'))
 if a.peer:
  peer=a.peer.resolve()
@@ -81,7 +81,7 @@ else:
  # No hidden second task body outside the declared task documents.
  extra=[]
  for file in (root/'specs').rglob('*.md'):
-  if str(file.relative_to(root)) not in taskfiles and re.search(r'^- \[[ xX]\] T\d{3}\b',file.read_text(),re.M):extra.append(str(file.relative_to(root)))
+  if file.relative_to(root).as_posix() not in taskfiles and re.search(r'^- \[[ xX]\] T\d{3}\b',file.read_text(),re.M):extra.append(str(file.relative_to(root)))
  check('task bodies have one authoritative location',not extra,','.join(extra))
  deps=fmap['task_dependencies']; gates=fmap['gates'];nodes=set(taskids)|set(gates)
  check('every task dependency is declared and matches Markdown',set(deps)==set(taskids) and deps==declareddeps)
@@ -206,6 +206,7 @@ if a.initial:
 broken=[];count=0
 for path in root.rglob('*.md'):
  if 'import-history' in path.parts:continue
+ if {'node_modules','.venv','venv'}&set(path.relative_to(root).parts):continue
  for target in re.findall(r'\[[^\]]*\]\(([^)]+)\)',path.read_text(encoding='utf-8')):
   if re.match(r'^(?:https?://|mailto:|#)',target):continue
   target=target.split('#')[0]

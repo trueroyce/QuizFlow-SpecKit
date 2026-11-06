@@ -1,6 +1,6 @@
 # 002-guided-notes｜實作計畫
 
-狀態：PROVISIONAL。根目錄三張 .puml 已有，CLI PNG 與人工看圖未完成，不能視為 plan gate 通過。
+狀態：G1／G2 由使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核。根目錄三張 .puml 已有，CLI PNG 與人工看圖已完成（commit 9c80230、80fb068）。
 
 ## 由圖到責任
 
@@ -10,8 +10,21 @@
 - 資料：Workbook、MappingVersion、Question、QuestionPart、AnswerTarget。實體、欄位與唯一約束只維護於 [共享資料模型](../_shared/data-model.md)。
 - 共用契約只維護於 [API 契約](../_shared/contracts/api-contract.md)，不在這裡重新定義 payload。
 - 技術細節：只需擴讀 [共享設計](../_shared/plan.md) 的「動態解析與映射、回填、CSV、摘要、P1 URL adapter」；工具與選型風險查 [research](../_shared/research.md)。
-- 預定程式：backend/app/services/mapping.py；backend/app/storage/workbooks.py；backend/app/services/sheets_import.py；frontend/src/components/MappingPreview.tsx。以上路徑尚無產品程式。
-- 預定測試：backend/tests/integration/test_mapping.py；backend/tests/integration/test_sheets_url.py。先寫失敗測試，再依 [tasks](tasks.md) 實作。
+- 預定程式：backend/app/services/mapping.py；backend/app/services/xlsx_adapter.py（MappingService／ExportService 內部模組，本線唯一可讀寫 xlsx）；backend/app/storage/workbooks.py；backend/app/services/sheets_import.py（P1，本輪延後）；frontend/src/components/MappingPreview.tsx。以上路徑尚無產品程式。
+- 預定測試：backend/tests/integration/test_mapping.py；backend/tests/unit/test_xlsx_isolation.py（adapter 以外不得 import openpyxl）；backend/tests/integration/test_sheets_url.py（P1，本輪延後）。先寫失敗測試，再依 [tasks](tasks.md) 實作。
+
+## Clarify 決定落實
+
+完整問答在 [spec](spec.md)；標「待核定」者是本線立場，待兩組代表核定並告知 OpenSpec 組。對照總表在 [共享設計](../_shared/plan.md) 的「Clarify決定落實」。
+
+- 本輪只做 xlsx；原生 Sheets 延後至助教回覆 EXT-01／02。下方「Sheets前置驗證與完成門檻」保留，與本線順序的差異待組長決定。
+- 格式隔離：跨越 adapter 邊界的只有工作表識別、錨點格、合併範圍、儲存格預覽文字與答案文字，規則見 [共享設計](../_shared/plan.md) 的「工作簿格式隔離」。
+- 上傳限制：檔案 ≤10 MiB、解壓 ≤50 MiB、≤50 題、≤100 格（待核定）。
+- 不支援物件：匯入時列出並由教師確認；必要內容核對失敗不產出（待核定）。
+- 答案目標：公式、題目文字、小題標記拒絕；`（1）` 這類文字同列旁邊有空白格時判定為標記，沒有時標歧義；其他有文字格須確認「將被覆寫」（待核定）。
+- 校正：可改答案格、增刪題目，用下拉工作表加 A1 位址並預覽；辨識不到題號時匯入失敗（待核定）。
+- P0 遇同題多答案格標歧義並阻擋，提示「題組尚未支援」，不拆題。
+- 測試資料：官方兩範本已在 `tests/fixtures/workbooks/`，人工 oracle 為單題 6 題／6 格、題組 4 題／6 格，只用於測試，不可寫進解析程式；變體待 T006 建立。
 
 ## 驗證與整合
 

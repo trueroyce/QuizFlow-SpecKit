@@ -1,0 +1,190 @@
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { ApiRequestError, request } from "../api/client";
+import { AnswerForm, OwnSubmission, StudentQuestion } from "../components/AnswerForm";
+import { Results } from "../components/Results";
+import { usePolling } from "../state/sync";
+
+interface MemberSession {
+  activityId: string;
+  groupId: string;
+  groupName: string;
+}
+
+interface JoinOptions {
+  state: string;
+  groups: { id: string; name: string }[];
+}
+
+export interface MemberSnapshot {
+  state: "WAITING" | "ACTIVE" | "ENDED";
+  ownGroup: { id: string; name: string };
+  mappingVersionId?: string;
+  questions?: StudentQuestion[];
+  ownSubmissions?: OwnSubmission[];
+}
+
+export function StudentPage() {
+  const [session, setSession] = useState<MemberSession | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const loadSession = useCallback(async () => {
+    try {
+      setSession(await request<MemberSession>("/api/member/session"));
+    } catch {
+      setSession(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadSession();
+  }, [loadSession]);
+
+  if (loading) return <main className="student"><p>載入中…</p></main>;
+  if (!session) return <JoinForm onJoined={loadSession} />;
+  return <StudentRoom session={session} onExpired={() => setSession(null)} />;
+}
+
+function JoinForm({ onJoined }: { onJoined: () => void }) {
+  const [code, setCode] = useState("");
+  const [options, setOptions] = useState<JoinOptions | null>(null);
+  const [groupId, setGroupId] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function lookUp(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      const found = await request<JoinOptions>(`/api/join-options?activityCode=${encodeURIComponent(code)}`);
+      setOptions(found);
+      setGroupId(found.groups[0]?.id ?? "");
+    } catch (caught) {
+      setError((caught as ApiRequestError).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      await request("/api/member/session", {
+        method: "POST",
+        json: { activityCode: code, groupId, groupPassword: password },
+      });
+      onJoined();
+    } catch (caught) {
+      setError((caught as ApiRequestError).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="student">
+      <h1>QuizFlow 搶答</h1>
+      {!options ? (
+        <form onSubmit={lookUp} className="card">
+          <label>
+            活動碼
+            <input value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" autoComplete="off" required />
+          </label>
+          <button type="submit" disabled={busy}>下一步</button>
+        </form>
+      ) : (
+        <form onSubmit={submit} className="card">
+          <label htmlFor="join-group">組別</label>
+          <select id="join-group" value={groupId} onChange={(e) => setGroupId(e.target.value)}>
+            {options.groups.map((group) => (
+              <option key={group.id} value={group.id}>{group.name}</option>
+            ))}
+          </select>
+          <label>
+            組別密碼
+            <input value={password} onChange={(e) => setPassword(e.target.value)} autoCapitalize="characters" autoComplete="off" required />
+          </label>
+          <button type="submit" disabled={busy}>加入活動</button>
+          <button type="button" className="secondary" onClick={() => setOptions(null)}>重新輸入活動碼</button>
+        </form>
+      )}
+      {error && <p role="alert" className="error">{error}</p>}
+    </main>
+  );
+}
+
+function StudentRoom({ session, onExpired }: { session: MemberSession; onExpired: () => void }) {
+  const sync = usePolling<MemberSnapshot>(`/api/activities/${session.activityId}/self`);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const sentRequestIds = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (sync.error?.status === 401) onExpired();
+  }, [sync.error, onExpired]);
+
+  const snapshot = sync.data;
+  const submissions = new Map((snapshot?.ownSubmissions ?? []).map((s) => [s.questionId, s]));
+  const question = snapshot?.questions?.find((q) => q.id === selected) ?? null;
+
+  return (
+    <main className="student">
+      <header className="group-banner">{session.groupName}</header>
+      {!sync.connected && <p role="status" className="warning">連線中斷，狀態未知，正在重新連線…</p>}
+      {snapshot?.state === "WAITING" && <p className="waiting">等待教師開始活動…</p>}
+      {snapshot?.state === "ACTIVE" && (
+        <>
+          <nav aria-label="題目清單" className="question-list">
+            {snapshot.questions?.map((item) => {
+              const done = submissions.has(item.id);
+              const name = `第 ${item.displayNumber} 題${item.sheetName ? `（${item.sheetName}）` : ""}${done ? "（已提交）" : ""}`;
+              const classes = [done ? "submitted" : "", item.id === selected ? "current" : ""].join(" ").trim();
+              return (
+                <button key={item.id} type="button" className={classes} onClick={() => setSelected(item.id)}>
+                  {name}
+                </button>
+              );
+            })}
+          </nav>
+          {question ? (
+            <AnswerForm
+              key={question.id}
+              activityId={session.activityId}
+              mappingVersionId={snapshot.mappingVersionId!}
+              question={question}
+              submission={submissions.get(question.id) ?? null}
+              draft={drafts[question.id] ?? ""}
+              sentRequestIds={sentRequestIds.current}
+              onDraftChange={(text) => setDrafts((rows) => ({ ...rows, [question.id]: text }))}
+              onSent={sync.refresh}
+            />
+          ) : (
+            <p className="waiting">請選擇一題作答，答案對照教師發的學習單。</p>
+          )}
+        </>
+      )}
+      {snapshot?.state === "ENDED" && (
+        <>
+          <p role="status" className="notice">活動已結束</p>
+          {Object.entries(drafts).some(([id, text]) => text.trim() && !submissions.has(id)) && (
+            <section className="card">
+              <h2>未送出的文字</h2>
+              <p className="muted">以下文字未送出、不計入，可自行複製保留：</p>
+              {Object.entries(drafts)
+                .filter(([id, text]) => text.trim() && !submissions.has(id))
+                .map(([id, text]) => (
+                  <pre key={id} className="draft">{text}</pre>
+                ))}
+            </section>
+          )}
+          <Results activityId={session.activityId} highlightGroupId={session.groupId} />
+        </>
+      )}
+    </main>
+  );
+}

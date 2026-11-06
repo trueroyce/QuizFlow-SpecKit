@@ -1,6 +1,6 @@
 # 001-activity-access｜實作計畫
 
-狀態：PROVISIONAL。根目錄三張 .puml 已有，CLI PNG 與人工看圖未完成，不能視為 plan gate 通過。
+狀態：G1／G2 由使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核。根目錄三張 .puml 已有，CLI PNG 與人工看圖已完成（commit 9c80230、80fb068）。
 
 ## 由圖到責任
 
@@ -12,6 +12,15 @@
 - 技術細節：只需擴讀 [共享設計](../_shared/plan.md) 的「教師憑證與群組密碼、加入與結束的競態」；工具與選型風險查 [research](../_shared/research.md)。
 - 預定程式：backend/app/services/auth.py；backend/app/services/activity.py；教師與學生頁的加入區塊。以上路徑尚無產品程式。
 - 預定測試：backend/tests/integration/test_identity.py。先寫失敗測試，再依 [tasks](tasks.md) 實作。
+
+## Clarify 決定落實
+
+完整問答在 [spec](spec.md)；標「待核定」者是本線立場，待兩組代表核定並告知 OpenSpec 組。對照總表在 [共享設計](../_shared/plan.md) 的「Clarify決定落實」。
+
+- ActivityService：組數 2～20 的整數（待核定）；活動碼 6 碼、隨機且不重複（待核定）；組別名稱「第 N 組」。
+- AuthService：組別密碼 12 碼，字集為大寫英文與數字並排除 `0 O 1 I L`，輸入轉大寫並去前後空白（待核定）；工作階段閒置 8 小時、最長 24 小時，加入失敗 60 秒 10 次（待核定）；單一教師身分。
+- 學生流程：以活動碼查 `join-options`，選組後驗證密碼。
+- 測試：`test_identity.py` 含組數與字集邊界、輸入正規化、限流第 9／10／11 次，並用測試資料驗證「其他教師的活動」被拒。
 
 ## 驗證與整合
 

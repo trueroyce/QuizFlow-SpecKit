@@ -1,0 +1,118 @@
+command: PYTHONUTF8=1 python -X utf8 tools/test_validate_documents.py
+commit: 2a05982e766adc702b9fe1a93ea705a9890d76b3 + uncommitted as_posix patch to tools/validate_documents.py (base origin/main 827f7bd)
+time: 2026-11-06T00:27:23+0800
+environment: Windows 11, Python 3.11.5; PYTHONUTF8=1 so child processes also use UTF-8
+---
+PASS: current default snapshot | expected=0, actual=0
+FAIL: current initial snapshot | expected=0, actual=1
+PASS: 47 unique v1.3 FR declarations
+PASS: 62 shared acceptance IDs: 47 FR plus 15 supplementary
+PASS: 10 confirmed decisions
+PASS: required common files and exact manifest hashes match
+PASS: baseline version appears in starter prompt
+PASS: four baseline feature folders retained with unique IDs
+PASS: each feature owns spec plan and tasks
+PASS: 001-activity-access task ownership matches declarations
+PASS: 002-guided-notes task ownership matches declarations
+PASS: 003-live-quiz task ownership matches declarations
+PASS: 004-results-export task ownership matches declarations
+PASS: _shared task ownership matches declarations
+PASS: 47 FR have exactly one feature owner
+PASS: feature spec FR scope matches machine mapping
+PASS: canonical FR body stays only in common, no copied feature body
+PASS: 47 unique trace rows match baseline
+PASS: trace FR feature implementation task and paths agree
+PASS: trace tasks test tasks and QF IDs exist
+PASS: trace sources include stories
+PASS: original 75 task IDs retained and all task IDs unique
+PASS: Sheets revision retains original and new task IDs
+PASS: original T001-T075 labels preserve their semantic stage
+PASS: task bodies have one authoritative location
+PASS: every task dependency is declared and matches Markdown
+PASS: all dependency and gate references exist
+PASS: expanded task and milestone dependency graph is acyclic
+PASS: feature production integration graph is valid and acyclic
+PASS: T010 preserves baseline PNG tool fixture and limit prerequisites
+PASS: new preparation tasks are explicit while original execution IDs cannot be relabeled
+PASS: T076 remains shared document/read-only preparation, not product evidence
+PASS: T077 remains shared execution behind T010 T009 T076
+PASS: T065 keeps feature 002 and F002_P0 plus Sheets spike prerequisite
+PASS: GS-F08 retains both real integration and manual E2E task coverage
+PASS: implementation and downstream tasks retain Diagram First and G2 ancestry | {}
+PASS: cross-feature task dependencies respect feature order
+PASS: cross-feature test task ownership is explicit and valid
+PASS: FR implementation tasks retain their exact FR and QF references
+PASS: revised unimplemented snapshot has exactly its 77 task IDs and four features
+FAIL: p22 scripts templates honestly remain uninitialized
+PASS: Diagram First appendix names QuizFlow and stages
+PASS: component PlantUML source delimiters | not syntax compilation or PNG inspection
+PASS: class PlantUML source delimiters | not syntax compilation or PNG inspection
+PASS: sequence PlantUML source delimiters | not syntax compilation or PNG inspection
+PASS: acceptance docs use the four ledger statuses
+PASS: plan aligns T003 inventory and T004 lockfiles
+PASS: obsolete monolithic feature tree removed
+PASS: single canonical model and API body, optional feature files are pure pointers
+PASS: source fingerprint contract includes every answer-target original value type and formula
+PASS: completed comparison exempts only actual written winner cells and protects unanswered targets
+PASS: runtime machine verification stays separate from GS-F04 GS-F08 human acceptance
+PASS: all ledger cases map to existing tasks
+PASS: original SK cases and all eight GS cases remain in ledger and task mapping
+PASS: planned ledger IDs are unique and retain required coverage
+PASS: ledger uses valid status values
+PASS: executed or blocked cases have required evidence fields
+PASS: initial snapshot: all product cases NOT_RUN
+PASS: initial snapshot: implementation tasks unchecked
+PASS: live local Markdown links resolve | 213 links checked
+PASS: shared limits use a supported status
+PASS: approved limits include joint review metadata and evidence link | document fields only; human review must verify evidence authenticity
+PASS: initial snapshot: shared limits remain proposed
+NOTE: No application, workbook, database, official framework CLI, PlantUML compilation, PNG visual, browser, remote Git or submission test is performed by this script.
+SUMMARY: 60/61 document checks passed.
+ 
+PASS: duplicate FR owner rejected | expected=1, actual=1
+PASS: wrong FR to QF mapping rejected | expected=1, actual=1
+PASS: duplicate task declaration rejected | expected=1, actual=1
+PASS: unknown dependency rejected | expected=1, actual=1
+PASS: task gate cycle rejected | expected=1, actual=1
+PASS: feature cycle rejected | expected=1, actual=1
+PASS: reverse cross-feature dependency rejected | expected=1, actual=1
+PASS: Markdown and map drift rejected | expected=1, actual=1
+PASS: supplementary QF coverage loss rejected | expected=1, actual=1
+PASS: PASS without evidence rejected | expected=1, actual=1
+PASS: real task progress allowed by default | expected=0, actual=0
+PASS: real task progress rejected by initial only | expected=1, actual=1
+PASS: new unique mapped T078 allowed by default | expected=0, actual=0
+PASS: new unique mapped T078 rejected by initial only | expected=1, actual=1
+PASS: map plus Markdown T004 bypass rejected | expected=1, actual=1
+PASS: map plus Markdown T010 drops PNG rejected | expected=1, actual=1
+PASS: map plus Markdown feature implementation bypass rejected | expected=1, actual=1
+PASS: pure feature-local model pointer accepted | expected=0, actual=0
+PASS: pure feature-local API pointer accepted | expected=0, actual=0
+PASS: model pointer with normative body rejected | expected=1, actual=1
+PASS: API pointer with normative body rejected | expected=1, actual=1
+PASS: pointer to another feature rejected | expected=1, actual=1
+PASS: new pre-gate DOCUMENTATION task accepted | expected=0, actual=0
+PASS: new pre-gate PREPARATION task accepted | expected=0, actual=0
+PASS: new pre-gate task needs matching map metadata | expected=1, actual=1
+PASS: new pre-gate task needs matching Markdown tag | expected=1, actual=1
+PASS: new preparation task must retain baseline prerequisite | expected=1, actual=1
+PASS: original implementation cannot relabel to bypass gates | expected=1, actual=1
+PASS: T076 preparation cannot skip T001 | expected=1, actual=1
+PASS: T077 cannot bypass G2 by map plus Markdown edit | expected=1, actual=1
+PASS: T077 cannot drop storage prerequisite | expected=1, actual=1
+PASS: T077 cannot drop preparation prerequisite | expected=1, actual=1
+PASS: T077 cannot become pre-gate preparation | expected=1, actual=1
+PASS: T065 cannot drop F002_P0 | expected=1, actual=1
+PASS: T065 cannot drop T077 | expected=1, actual=1
+PASS: GS-F08 cannot drop manual E2E coverage | expected=1, actual=1
+PASS: T076 cannot count as product GS evidence | expected=1, actual=1
+PASS: GS case cannot disappear by coordinated ledger/map edits | expected=1, actual=1
+PASS: original SK case cannot disappear by coordinated ledger/map edits | expected=1, actual=1
+PASS: original non-preparation label cannot be changed | expected=1, actual=1
+PASS: source fingerprint cannot omit answer original values | expected=1, actual=1
+PASS: source fingerprint cannot omit cell types and formulas | expected=1, actual=1
+PASS: completed comparison cannot exempt all mapped targets | expected=1, actual=1
+PASS: human GS acceptance cannot become each export runtime gate | expected=1, actual=1
+SUMMARY: 45/46 validator regression cases passed.
+---
+exit code: 1
