@@ -38,7 +38,10 @@ def test_authorize_is_disabled_without_a_client(clients):
     teacher = login_teacher(clients)
     status = teacher.get("/api/teacher/google/status")
     assert status.status_code == 200
-    assert status.json() == {"connected": False, "email": None, "configured": False, "pickerConfigured": False}
+    # source/redirectUri fields were added with the teacher-page setup (test_google_config.py).
+    assert {k: status.json()[k] for k in ("connected", "email", "configured", "pickerConfigured", "source")} == {
+        "connected": False, "email": None, "configured": False, "pickerConfigured": False, "source": None
+    }
     response = teacher.get("/api/teacher/google/authorize")
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "GOOGLE_NOT_CONFIGURED"
@@ -89,7 +92,10 @@ def test_callback_exchanges_code_and_stores_the_refresh_token(monkeypatch, confi
     assert response.headers["location"].endswith("/teacher?google=connected")
 
     status = teacher.get("/api/teacher/google/status")
-    assert status.json() == {"connected": True, "email": "teacher@example.com", "configured": True, "pickerConfigured": False}
+    assert {k: status.json()[k] for k in ("connected", "email", "configured", "pickerConfigured", "source")} == {
+        "connected": True, "email": "teacher@example.com", "configured": True, "pickerConfigured": False, "source": "environment"
+    }
+    assert FAKE_CLIENT["google_client_secret"] not in status.text
 
     # The one-time state cannot be replayed.
     replay = configured_clients("teacher").get(

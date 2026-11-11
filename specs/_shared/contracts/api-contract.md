@@ -30,6 +30,11 @@
 | GET /api/teacher/activities/{id}/exports/{eid} | owner | — | 200狀態；COMPLETE才附授權下載路徑或核實可存取的completed copy連結，並附unpreservedObjects與noWinners提示；不自動擴權 |
 | GET /api/teacher/activities/{id}/exports/{eid}/download | owner,COMPLETE | — | 200 binary，檔名「原檔名_完成版.xlsx」且經安全處理；不可藉eid跨活動下載 |
 | POST /api/teacher/activities/{id}/sheets-import | owner,WAITING,P1 | validatedSheetsUrl,operationId | 完整native workbook snapshot後同candidate→preview→confirm流程；權限不足明示，不退回宣稱成功 |
+| GET /api/teacher/google/status | 教師 | — | 200 connected、email、configured、pickerConfigured、source（environment／web／null）、unreadable、redirectUri、defaultRedirectUri；**任何情況都不回傳用戶端密鑰或 Picker API 金鑰**（本線，2026-11-12） |
+| POST /api/teacher/google/config | 教師；CSRF | clientId（須以 .apps.googleusercontent.com 結尾）、clientSecret、redirectUri?（空白時用 `{allowed_origins[0]}/api/teacher/google/callback`）、pickerApiKey?、projectNumber?（純數字，與 pickerApiKey 一起填或都不填）；前後空白去除 | 200 同 status；密鑰與 API 金鑰以 DisplayCipher 加密存本機資料庫；422 INVALID_REQUEST（details.field）；環境變數已提供完整用戶端時 409 GOOGLE_CONFIG_FROM_ENVIRONMENT；更換 clientId 會移除舊用戶端發出的帳號連結（本線，2026-11-12） |
+| DELETE /api/teacher/google/config | 教師；CSRF | — | 204 刪除網頁設定；當時未用環境變數時一併移除帳號連結；重複呼叫無副作用（本線，2026-11-12） |
+
+Google 設定讀取順序（本線，2026-11-12）：環境變數有完整 OAuth 用戶端（ID、密鑰、重新導向網址）時整組使用環境變數（含 Picker 值），否則使用網頁設定；兩個來源不逐欄混用。其他 `/api/teacher/google/*` 端點（authorize、callback、account、check、picker-config）與 `google-source` 尚未寫入本表，見 docs/OPERATIONS-LOG.md 第 8 節。
 
 共同限流提案：每(輸入活動碼,目標組別,來源)的rolling60秒內10次failed join；第10次失敗本身回JOIN_INVALID，之後拒絕後續join60秒並附retry-after，拒絕請求不重設期限；成功驗證不累積失敗。值仍待實際兩組核定。
 

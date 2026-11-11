@@ -134,12 +134,20 @@ interface GoogleStatus {
   email: string | null;
   configured: boolean;
   pickerConfigured?: boolean;
+  source?: "environment" | "web" | null;
+  unreadable?: boolean;
+  redirectUri?: string | null;
+  defaultRedirectUri?: string;
 }
 
-function GoogleAccountPanel({ onReady }: { onReady: (ready: boolean) => void }) {
+const EMPTY_FORM = { clientId: "", clientSecret: "", redirectUri: "", pickerApiKey: "", projectNumber: "" };
+
+export function GoogleAccountPanel({ onReady }: { onReady: (ready: boolean) => void }) {
   const [status, setStatus] = useState<GoogleStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
     request<GoogleStatus>("/api/teacher/google/status")
@@ -180,13 +188,70 @@ function GoogleAccountPanel({ onReady }: { onReady: (ready: boolean) => void }) 
     }
   }
 
+  async function saveConfig(event: FormEvent) {
+    event.preventDefault();
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    try {
+      await request("/api/teacher/google/config", { method: "POST", json: form });
+      setNotice("Google 設定已儲存。");
+      load();
+    } catch (caught) {
+      setError((caught as ApiRequestError).message);
+    } finally {
+      // Secrets never stay in the page, whether or not the save worked.
+      setForm(EMPTY_FORM);
+      setBusy(false);
+    }
+  }
+
+  async function clearConfig() {
+    setError(null);
+    setNotice(null);
+    try {
+      await request("/api/teacher/google/config", { method: "DELETE" });
+      setNotice("已清除網頁上的 Google 設定。");
+      load();
+    } catch (caught) {
+      setError((caught as ApiRequestError).message);
+    }
+  }
+
+  function field(name: keyof typeof EMPTY_FORM) {
+    return { value: form[name], onChange: (e: { target: { value: string } }) => setForm((f) => ({ ...f, [name]: e.target.value })) };
+  }
+
   if (!status) return null;
 
   return (
     <section className="card">
       <h2>原生 Google Sheets 連結</h2>
-      {!status.configured && (
-        <p>尚未設定 Google OAuth 用戶端（本機 .env）。本機測試前請先完成 docs/GOOGLE-SHEETS-SETUP.md 的一次性設定。</p>
+      {status.configured && (
+        <p>
+          Google 設定來源：{status.source === "environment" ? "環境變數" : "網頁設定（密鑰已加密存在本機資料庫）"}
+          {status.redirectUri && <><br />重新導向網址：<span className="code">{status.redirectUri}</span></>}
+        </p>
+      )}
+      {status.unreadable && (
+        <p role="alert" className="error">已儲存的 Google 設定無法解密（伺服器金鑰可能已變更），請清除後重新填寫。</p>
+      )}
+      {!status.configured && !status.unreadable && (
+        <form onSubmit={saveConfig} aria-label="Google 設定">
+          <p>
+            尚未設定 Google OAuth 用戶端。請貼上你在 Google Cloud Console 建立的憑證（步驟見 docs/GOOGLE-SHEETS-SETUP.md）。
+            重新導向 URI 請登記為 <span className="code">{status.defaultRedirectUri}</span>。
+          </p>
+          <label>用戶端 ID<input {...field("clientId")} required autoComplete="off" /></label>
+          <label>用戶端密鑰<input type="password" {...field("clientSecret")} required autoComplete="off" /></label>
+          <label>重新導向網址（選填）<input {...field("redirectUri")} placeholder={status.defaultRedirectUri} autoComplete="off" /></label>
+          <label>Picker API 金鑰（選填）<input type="password" {...field("pickerApiKey")} autoComplete="off" /></label>
+          <label>專案編號（選填，數字）<input {...field("projectNumber")} inputMode="numeric" autoComplete="off" /></label>
+          <button type="submit" disabled={busy}>{busy ? "儲存中…" : "儲存 Google 設定"}</button>
+        </form>
+      )}
+      {status.source === "web" && (
+        <button type="button" className="secondary" onClick={clearConfig}>清除設定</button>
       )}
       {status.configured && !status.connected && (
         <button type="button" onClick={connect}>連結 Google 帳號</button>

@@ -277,6 +277,24 @@ class GoogleAccount(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class GoogleClientConfig(Base):
+    """The teacher's own Google Cloud OAuth client, typed into the teacher page instead of
+    environment variables. The client secret and the Picker API key are stored encrypted
+    (DisplayCipher) and are never returned by any endpoint. Environment variables, when
+    set, take precedence over this row (see app/services/google_config.py).
+    """
+
+    __tablename__ = "google_client_configs"
+
+    teacher_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    client_id: Mapped[str] = mapped_column(Text)
+    encrypted_client_secret: Mapped[bytes] = mapped_column(LargeBinary)
+    redirect_uri: Mapped[Optional[str]] = mapped_column(Text)
+    encrypted_picker_api_key: Mapped[Optional[bytes]] = mapped_column(LargeBinary)
+    project_number: Mapped[Optional[str]] = mapped_column(Text)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class ExportArtifact(Base):
     __tablename__ = "export_artifacts"
 
