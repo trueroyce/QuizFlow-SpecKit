@@ -26,7 +26,8 @@
 | GET /api/teacher/activities/{id}/snapshot | owner | — | 200 phase+所有組別答案/順位/題提交數 |
 | POST /api/teacher/activities/{id}/end | owner,ACTIVE | confirmed:true | 200 ENDED；重送既有ENDED不增加序列 |
 | GET /api/activities/{id}/results | existing member/owner | — | member ENDED才200，否則403 RESULTS_NOT_PUBLIC；teacher可讀相應狀態全部結果；逐題winner、各組順位與答案 |
-| POST /api/teacher/activities/{id}/exports | owner,ENDED | kind:xlsx、csv或已授權sheets；operationId | 201已驗證artifact，或202 job；UNKNOWN只回待核對，不給成功或完成連結 |
+| POST /api/teacher/activities/{id}/exports | owner,ENDED | kind:xlsx或已授權sheets（本線 csv 改由下一列 GET 提供，此處回 422 並指向該路徑，2026-11-12）；operationId | 201已驗證artifact，或202 job；UNKNOWN只回待核對，不給成功或完成連結 |
+| GET /api/teacher/activities/{id}/results.csv | owner,ENDED | — | 200 `text/csv; charset=utf-8`，UTF-8 BOM；欄位：題號、工作表（同號跨表時才有值）、小題（題組才有值）、組別、順位、是否最快、答案；每筆有效提交的每個小題一列，與 results 同一份資料；以 =、+、-、@、Tab、CR 開頭的儲存格前加單引號；未結束 409 NOT_STARTED；非 owner 404、未登入 401（本線，FR-M07-05，2026-11-12） |
 | GET /api/teacher/activities/{id}/exports/{eid} | owner | — | 200狀態；COMPLETE才附授權下載路徑或核實可存取的completed copy連結，並附unpreservedObjects與noWinners提示；不自動擴權 |
 | GET /api/teacher/activities/{id}/exports/{eid}/download | owner,COMPLETE | — | 200 binary，檔名「原檔名_完成版.xlsx」且經安全處理；不可藉eid跨活動下載 |
 | POST /api/teacher/activities/{id}/sheets-import | owner,WAITING,P1 | validatedSheetsUrl,operationId | 完整native workbook snapshot後同candidate→preview→confirm流程；權限不足明示，不退回宣稱成功 |

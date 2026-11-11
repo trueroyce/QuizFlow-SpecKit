@@ -313,7 +313,7 @@ function ActivityPanel({ activityId, googleReady }: { activityId: string; google
           onResults={() => (
             <>
               <ExportPanel activityId={activityId} native={native} />
-              <Results activityId={activityId} />
+              <Results activityId={activityId} teacher />
             </>
           )}
         />

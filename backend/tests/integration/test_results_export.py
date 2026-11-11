@@ -280,11 +280,21 @@ def test_export_is_refused_before_end(clients, started, session):
     assert session.execute(select(ExportArtifact)).first() is None
 
 
-@pytest.mark.parametrize("kind", ["csv", "sheets", "pdf"])
+@pytest.mark.parametrize("kind", ["sheets", "pdf"])
 def test_other_export_kinds_are_not_available_in_this_round(clients, kind):
     s = scenario(clients)
     end(s)
     assert request_export(s, kind=kind).status_code == 422
+
+
+def test_csv_is_not_an_export_job_but_a_separate_download(clients):
+    """"csv" left the list above on 2026-11-12: results CSV is now served by
+    GET .../results.csv (test_csv_export.py), so POST exports still refuses it, with a pointer."""
+    s = scenario(clients)
+    end(s)
+    response = request_export(s, kind="csv")
+    assert response.status_code == 422
+    assert "results.csv" in response.json()["error"]["message"]
 
 
 @qf("SK-AUTH01")

@@ -136,6 +136,9 @@ def _fail(db: Session, artifact: ExportArtifact, code: str, cause: Exception | N
 def create_export(
     db: Session, source_store: WorkbookStore, export_store: WorkbookStore, activity: Activity, kind: str, operation_id: str
 ) -> tuple[int, dict[str, Any]]:
+    if kind == "csv":
+        # CSV is not a completed workbook; it is a plain GET of the results (results.csv).
+        raise ApiError(422, "INVALID_REQUEST", "結果 CSV 請改用 GET /api/teacher/activities/{id}/results.csv 下載。")
     if kind != "xlsx":
         raise ApiError(422, "INVALID_REQUEST", "本輪只提供 xlsx 完成版。")
     if activity.state != "ENDED":

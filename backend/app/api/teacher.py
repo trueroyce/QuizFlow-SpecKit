@@ -18,7 +18,7 @@ from app.errors import ApiError
 from app.limits import MAX_WORKBOOK_BYTES
 from app.models import Activity, TeacherSession
 from app.services import activity as activity_service
-from app.services import auth, export, google_config, google_oauth, mapping, native_sheets, projection
+from app.services import auth, csv_export, export, google_config, google_oauth, mapping, native_sheets, projection
 
 router = APIRouter(prefix="/teacher")
 
@@ -231,6 +231,22 @@ def end_activity(
 @router.get("/activities/{activity_id}/snapshot")
 def teacher_snapshot(activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher)) -> dict[str, Any]:
     return projection.teacher_snapshot(request.app.state.engine, activity_id, teacher.teacher_id)
+
+
+@router.get("/activities/{activity_id}/results.csv")
+def results_csv(
+    activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+) -> Response:
+    """All valid submissions as CSV, from the same data as the results page (FR-M07-05)."""
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
+    if activity.state != "ENDED":
+        raise ApiError(409, "NOT_STARTED", "活動結束後才能下載結果 CSV。")
+    data = csv_export.render(export.teacher_results(request.app.state.engine, activity.id))
+    return Response(
+        data,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(csv_export.filename(activity.activity_code))}"},
+    )
 
 
 @router.post("/activities/{activity_id}/exports")

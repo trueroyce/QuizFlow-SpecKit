@@ -23,7 +23,15 @@ interface FinalResults {
   questions: ResultQuestion[];
 }
 
-export function Results({ activityId, highlightGroupId }: { activityId: string; highlightGroupId?: string }) {
+export function Results({
+  activityId,
+  highlightGroupId,
+  teacher = false,
+}: {
+  activityId: string;
+  highlightGroupId?: string;
+  teacher?: boolean;
+}) {
   const [results, setResults] = useState<FinalResults | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,6 +48,9 @@ export function Results({ activityId, highlightGroupId }: { activityId: string; 
     <section className="card" aria-label="逐題結果">
       <h2>逐題結果</h2>
       <p className="muted">「最快有效提交」只代表最先被伺服器接受的完整答案，不代表答案正確。</p>
+      {teacher && results.state === "ENDED" && (
+        <p><a href={`/api/teacher/activities/${activityId}/results.csv`} download>下載結果 CSV</a></p>
+      )}
       {results.questions.map((question) => (
         <article key={question.id} className="result">
           <h3>
