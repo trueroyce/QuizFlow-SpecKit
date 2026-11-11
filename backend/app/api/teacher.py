@@ -18,6 +18,7 @@ from app.errors import ApiError
 from app.limits import MAX_WORKBOOK_BYTES
 from app.models import Activity, TeacherSession
 from app.services import activity as activity_service
+from app import samples
 from app.services import auth, csv_export, export, google_config, google_oauth, mapping, native_sheets, projection
 
 router = APIRouter(prefix="/teacher")
@@ -72,6 +73,11 @@ class GoogleSource(BaseModel):
     spreadsheetId: str = Field(min_length=1, max_length=200, pattern=r"^[A-Za-z0-9_-]+$")
     folderId: str = Field(min_length=1, max_length=200, pattern=r"^[A-Za-z0-9_-]+$")
     requestId: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
+
+
+class ExampleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: str = Field(max_length=20)
 
 
 class ActivityEnd(BaseModel):
@@ -151,6 +157,20 @@ def upload_workbook(
         raise ApiError(413, "FILE_TOO_LARGE", "檔案超過大小上限。")
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
     return mapping.preview(mapping.import_workbook(db, request.app.state.workbook_store, activity, file.filename or "", data))
+
+
+@router.post("/activities/{activity_id}/example", status_code=201)
+def load_example(
+    activity_id: uuid.UUID,
+    body: ExampleRequest,
+    request: Request,
+    teacher: TeacherSession = Depends(require_teacher),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Import one of the two official sample workbooks through the same path as an upload."""
+    name, data = samples.sample(body.kind)
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    return mapping.preview(mapping.import_workbook(db, request.app.state.workbook_store, activity, name, data))
 
 
 @router.post("/activities/{activity_id}/google-source", status_code=201)

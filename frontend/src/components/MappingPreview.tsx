@@ -102,6 +102,10 @@ export function MappingPreview({ activityId, onStarted, googleReady = false, onS
     void run(async () => show(await request<MappingView>(`${base}/workbooks`, { method: "POST", body })));
   }
 
+  function loadExample(kind: "single" | "grouped") {
+    void run(async () => show(await request<MappingView>(`${base}/example`, { method: "POST", json: { kind } })));
+  }
+
   function chooseFromGoogle() {
     return run(async () => {
       let source = pending;
@@ -208,6 +212,13 @@ export function MappingPreview({ activityId, onStarted, googleReady = false, onS
         </label>
         <button type="submit" disabled={busy || !file}>匯入</button>
       </form>
+      {mapping?.status !== "FROZEN" && (
+        <p>
+          或載入範例學習單：
+          <button type="button" className="secondary" disabled={busy} onClick={() => loadExample("single")}>載入單題範例</button>{" "}
+          <button type="button" className="secondary" disabled={busy} onClick={() => loadExample("grouped")}>載入題組範例</button>
+        </p>
+      )}
       {googleReady && mapping?.status !== "FROZEN" && (
         <p>
           <button type="button" className="secondary" disabled={busy} onClick={() => void chooseFromGoogle()}>
