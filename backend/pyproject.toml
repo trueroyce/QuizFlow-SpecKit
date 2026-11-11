@@ -9,6 +9,7 @@ dependencies = [
     "cryptography",
     "defusedxml",
     "fastapi",
+    "httpx",
     "openpyxl",
     "psycopg[binary]",
     "python-multipart",
@@ -18,7 +19,6 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx",
     "pytest",
 ]
 

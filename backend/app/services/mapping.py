@@ -99,6 +99,7 @@ def preview(version: MappingVersion) -> dict[str, Any]:
         "mappingVersionId": str(version.id),
         "revision": version.revision,
         "status": version.status,
+        "sourceKind": document.get("sourceKind", "XLSX"),
         "sheets": document["sheets"],
         "confirmSheetQualifier": document.get("confirmSheetQualifier", False),
         "warnings": {"unsupportedObjects": document["unsupportedObjects"]},

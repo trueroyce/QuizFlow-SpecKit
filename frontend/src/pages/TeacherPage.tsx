@@ -64,6 +64,7 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [groupCount, setGroupCount] = useState("2");
   const [error, setError] = useState<string | null>(null);
+  const [googleReady, setGoogleReady] = useState(false);
 
   const load = useCallback(async () => {
     const body = await request<{ activities: ActivitySummary[] }>("/api/teacher/activities");
@@ -107,6 +108,7 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
         </label>
         <button type="submit">建立活動</button>
       </form>
+      <GoogleAccountPanel onReady={setGoogleReady} />
       {activities.length > 0 && (
         <nav aria-label="活動清單" className="card">
           {activities.map((activity) => (
@@ -122,19 +124,99 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
         </nav>
       )}
       {error && <p role="alert" className="error">{error}</p>}
-      {selected && <ActivityPanel key={selected} activityId={selected} />}
+      {selected && <ActivityPanel key={selected} activityId={selected} googleReady={googleReady} />}
     </main>
   );
 }
 
-function ActivityPanel({ activityId }: { activityId: string }) {
+interface GoogleStatus {
+  connected: boolean;
+  email: string | null;
+  configured: boolean;
+  pickerConfigured?: boolean;
+}
+
+function GoogleAccountPanel({ onReady }: { onReady: (ready: boolean) => void }) {
+  const [status, setStatus] = useState<GoogleStatus | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    request<GoogleStatus>("/api/teacher/google/status")
+      .then((next) => {
+        setStatus(next);
+        onReady(next.connected && !!next.pickerConfigured);
+      })
+      .catch((caught: ApiRequestError) => setError(caught.message));
+  }, [onReady]);
+
+  useEffect(() => {
+    // The OAuth callback redirects back to /teacher?google=connected|error.
+    const result = new URLSearchParams(window.location.search).get("google");
+    if (result === "connected") setNotice("Google 帳號已連結。");
+    if (result === "error") setError("Google 連結失敗，請重試一次。");
+    if (result) window.history.replaceState(null, "", window.location.pathname);
+    load();
+  }, [load]);
+
+  async function connect() {
+    setError(null);
+    try {
+      const { authorizeUrl } = await request<{ authorizeUrl: string }>("/api/teacher/google/authorize");
+      window.location.href = authorizeUrl;
+    } catch (caught) {
+      setError((caught as ApiRequestError).message);
+    }
+  }
+
+  async function disconnect() {
+    setError(null);
+    try {
+      await request("/api/teacher/google/account", { method: "DELETE" });
+      setNotice(null);
+      load();
+    } catch (caught) {
+      setError((caught as ApiRequestError).message);
+    }
+  }
+
+  if (!status) return null;
+
+  return (
+    <section className="card">
+      <h2>原生 Google Sheets 連結</h2>
+      {!status.configured && (
+        <p>尚未設定 Google OAuth 用戶端（本機 .env）。本機測試前請先完成 docs/GOOGLE-SHEETS-SETUP.md 的一次性設定。</p>
+      )}
+      {status.configured && !status.connected && (
+        <button type="button" onClick={connect}>連結 Google 帳號</button>
+      )}
+      {status.connected && (
+        <>
+          <p>已連結：{status.email ?? "（無法取得 email）"}</p>
+          {!status.pickerConfigured && <p>尚未設定選檔器（API key 與專案編號），目前只能連結帳號，還不能選取試算表。</p>}
+          {status.pickerConfigured && <p>建立活動後，可在「學習單與答案格」改用原生 Google 試算表。</p>}
+          <button type="button" className="secondary" onClick={disconnect}>取消連結</button>
+        </>
+      )}
+      {notice && <p role="status">{notice}</p>}
+      {error && <p role="alert" className="error">{error}</p>}
+    </section>
+  );
+}
+
+function ActivityPanel({ activityId, googleReady }: { activityId: string; googleReady: boolean }) {
   const [info, setInfo] = useState<JoinInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [started, setStarted] = useState(false);
+  const [native, setNative] = useState(false);
 
   useEffect(() => {
     request<TeacherSnapshot>(`/api/teacher/activities/${activityId}/snapshot`)
       .then((snapshot) => setStarted(snapshot.state !== "WAITING"))
+      .catch(() => undefined);
+    request<{ sourceKind?: string }>(`/api/teacher/activities/${activityId}/mapping`)
+      .then((mapping) => setNative(mapping.sourceKind === "NATIVE_SHEETS"))
       .catch(() => undefined);
     request<JoinInfo>(`/api/teacher/activities/${activityId}/join-info`)
       .then(setInfo)
@@ -165,13 +247,18 @@ function ActivityPanel({ activityId }: { activityId: string }) {
           activityId={activityId}
           onResults={() => (
             <>
-              <ExportPanel activityId={activityId} />
+              <ExportPanel activityId={activityId} native={native} />
               <Results activityId={activityId} />
             </>
           )}
         />
       ) : (
-        <MappingPreview activityId={activityId} onStarted={() => setStarted(true)} />
+        <MappingPreview
+          activityId={activityId}
+          onStarted={() => setStarted(true)}
+          googleReady={googleReady}
+          onSource={(kind) => setNative(kind === "NATIVE_SHEETS")}
+        />
       )}
     </>
   );

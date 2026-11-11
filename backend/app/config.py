@@ -21,6 +21,25 @@ class Settings:
     allowed_origins: tuple[str, ...] = DEFAULT_ORIGINS
     cookie_secure: bool = False
     static_dir: str | None = None
+    google_client_id: str | None = None
+    google_client_secret: str | None = None
+    google_redirect_uri: str | None = None
+    google_picker_api_key: str | None = None
+    google_project_number: str | None = None
+
+    @property
+    def google_configured(self) -> bool:
+        """True once a teacher has supplied their own Google Cloud OAuth client.
+
+        Unset by default: no OAuth client is created or requested on their behalf.
+        See common/SHEETS-FEASIBILITY.md — real login stays NOT_RUN until this is set.
+        """
+        return bool(self.google_client_id and self.google_client_secret and self.google_redirect_uri)
+
+    @property
+    def google_picker_configured(self) -> bool:
+        """The file chooser needs a browser API key and the project number as well."""
+        return bool(self.google_configured and self.google_picker_api_key and self.google_project_number)
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -46,4 +65,12 @@ class Settings:
             allowed_origins=tuple(o.strip() for o in origins.split(",") if o.strip()) or DEFAULT_ORIGINS,
             cookie_secure=os.environ.get("QUIZFLOW_COOKIE_SECURE", "false").lower() == "true",
             static_dir=os.environ.get("QUIZFLOW_STATIC_DIR") or None,
+            # Optional: a teacher's own Google Cloud OAuth web-client, created outside this
+            # repo. Empty means the Google-linking endpoints answer NOT_CONFIGURED instead
+            # of starting a login — see docs/GOOGLE-SHEETS-SETUP.md.
+            google_client_id=os.environ.get("QUIZFLOW_GOOGLE_CLIENT_ID") or None,
+            google_client_secret=os.environ.get("QUIZFLOW_GOOGLE_CLIENT_SECRET") or None,
+            google_redirect_uri=os.environ.get("QUIZFLOW_GOOGLE_REDIRECT_URI") or None,
+            google_picker_api_key=os.environ.get("QUIZFLOW_GOOGLE_PICKER_API_KEY") or None,
+            google_project_number=os.environ.get("QUIZFLOW_GOOGLE_PROJECT_NUMBER") or None,
         )
