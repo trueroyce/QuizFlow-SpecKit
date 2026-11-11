@@ -18,9 +18,17 @@ interface ResultQuestion {
   submissions: ResultRow[];
 }
 
+interface SummaryRow {
+  groupId: string;
+  groupName: string;
+  submitted: number;
+  fastest: number;
+}
+
 interface FinalResults {
   state: string;
   questions: ResultQuestion[];
+  summary?: SummaryRow[];
 }
 
 export function Results({
@@ -50,6 +58,21 @@ export function Results({
       <p className="muted">「最快有效提交」只代表最先被伺服器接受的完整答案，不代表答案正確。</p>
       {teacher && results.state === "ENDED" && (
         <p><a href={`/api/teacher/activities/${activityId}/results.csv`} download>下載結果 CSV</a></p>
+      )}
+      {results.summary && results.summary.length > 0 && (
+        <table aria-label="參與摘要">
+          <caption>參與摘要（只計算有效提交，不代表答案正確）</caption>
+          <thead><tr><th>組別</th><th>有效提交題數</th><th>最快題數</th></tr></thead>
+          <tbody>
+            {results.summary.map((row) => (
+              <tr key={row.groupId} className={row.groupId === highlightGroupId ? "own" : undefined}>
+                <td>{row.groupName}</td>
+                <td>{row.submitted}</td>
+                <td>{row.fastest}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
       {results.questions.map((question) => (
         <article key={question.id} className="result">

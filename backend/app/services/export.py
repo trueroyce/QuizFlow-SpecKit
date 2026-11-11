@@ -14,7 +14,8 @@ from sqlalchemy.orm import Session
 
 from app.errors import ApiError
 from app.models import Activity, AnswerTarget, ExportArtifact, MappingVersion, MemberSession, Question, Workbook
-from app.services import projection, xlsx_adapter
+from app.services import activity as activity_service
+from app.services import projection, summary, xlsx_adapter
 from app.services.xlsx_adapter import AnswerWrite, WorkbookRejected
 from app.storage.workbooks import StorageError, WorkbookStore
 
@@ -41,8 +42,9 @@ def _final_results(db: Session, activity_id: uuid.UUID) -> dict[str, Any]:
     activity = db.get(Activity, activity_id)
     if activity is None:
         raise ApiError(404, "RESOURCE_NOT_FOUND", "找不到資源。")
+    groups = [(str(g.id), g.display_name) for g in activity_service.groups_of(db, activity_id)]
     if activity.frozen_mapping_version_id is None:
-        return {"state": activity.state, "questions": []}
+        return {"state": activity.state, "questions": [], "summary": summary.summarize(groups, [])}
     questions = list(
         db.execute(
             select(Question).where(Question.mapping_version_id == activity.frozen_mapping_version_id).order_by(Question.display_order)
@@ -72,7 +74,7 @@ def _final_results(db: Session, activity_id: uuid.UUID) -> dict[str, Any]:
                 "submissions": rows,
             }
         )
-    return {"state": activity.state, "questions": output}
+    return {"state": activity.state, "questions": output, "summary": summary.summarize(groups, output)}
 
 
 def _winner_writes(db: Session, activity: Activity) -> list[AnswerWrite]:
