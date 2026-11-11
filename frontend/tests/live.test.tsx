@@ -51,6 +51,36 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe("leaving an activity", () => {
+  function deletes() {
+    return vi.mocked(fetch).mock.calls.filter(([path, init]) => path === "/api/member/session" && init?.method === "DELETE");
+  }
+
+  it("after the activity ended, the student can leave and gets the join form for another activity", async () => {
+    student(() => ({ state: "ENDED", ownGroup: { id: "g1", name: "第 1 組" } }));
+    const user = userEvent.setup();
+    render(<StudentPage />);
+
+    await user.click(await screen.findByRole("button", { name: "加入其他活動" }));
+    expect(await screen.findByLabelText("活動碼")).toBeInTheDocument();
+    expect(deletes()).toHaveLength(1);
+  });
+
+  it("during the activity, leaving asks first and can be cancelled", async () => {
+    student(() => active());
+    const user = userEvent.setup();
+    render(<StudentPage />);
+
+    await user.click(await screen.findByRole("button", { name: "離開這個活動" }));
+    await user.click(screen.getByRole("button", { name: "取消" }));
+    expect(deletes()).toHaveLength(0);
+    await user.click(screen.getByRole("button", { name: "離開這個活動" }));
+    await user.click(screen.getByRole("button", { name: "確認離開" }));
+    expect(await screen.findByLabelText("活動碼")).toBeInTheDocument();
+    expect(deletes()).toHaveLength(1);
+  });
+});
+
 describe("student answering", () => {
   it("[QF-M03-03] a group question needs every part and is sent as one submission", async () => {
     const grouped = [{ id: "q1", displayNumber: "1", parts: [{ id: "p1", label: "（1）" }, { id: "p2", label: "（2）" }] }];

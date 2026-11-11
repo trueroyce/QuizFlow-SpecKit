@@ -125,10 +125,26 @@ function StudentRoom({ session, onExpired }: { session: MemberSession; onExpired
   const [selected, setSelected] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Record<string, string>>>({});
   const sentRequestIds = useRef(new Set<string>());
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const [leaveError, setLeaveError] = useState<string | null>(null);
 
   useEffect(() => {
     if (sync.error?.status === 401) onExpired();
   }, [sync.error, onExpired]);
+
+  // Ends only this browser's session. Answers the group already submitted stay with the group.
+  async function leave() {
+    setLeaveError(null);
+    try {
+      await request("/api/member/session", { method: "DELETE" });
+    } catch (caught) {
+      if ((caught as ApiRequestError).status !== 401) {
+        setLeaveError("目前無法離開活動，請確認連線後再試一次。");
+        return;
+      }
+    }
+    onExpired();
+  }
 
   const snapshot = sync.data;
   const submissions = new Map((snapshot?.ownSubmissions ?? []).map((s) => [s.questionId, s]));
@@ -188,8 +204,20 @@ function StudentRoom({ session, onExpired }: { session: MemberSession; onExpired
             </section>
           )}
           <Results activityId={session.activityId} highlightGroupId={session.groupId} />
+          <button type="button" onClick={() => void leave()}>加入其他活動</button>
         </>
       )}
+      {snapshot && snapshot.state !== "ENDED" && !confirmLeave && (
+        <button type="button" className="secondary" onClick={() => setConfirmLeave(true)}>離開這個活動</button>
+      )}
+      {snapshot && snapshot.state !== "ENDED" && confirmLeave && (
+        <div role="alertdialog" aria-label="確認離開活動" className="warning">
+          <p>離開後，本組已送出的答案仍會保留；這個裝置上還沒送出的文字會消失。要再回來需要重新輸入活動碼與組別密碼。</p>
+          <button type="button" className="danger" onClick={() => void leave()}>確認離開</button>
+          <button type="button" className="secondary" onClick={() => setConfirmLeave(false)}>取消</button>
+        </div>
+      )}
+      {leaveError && <p role="alert" className="error">{leaveError}</p>}
     </main>
   );
 }
