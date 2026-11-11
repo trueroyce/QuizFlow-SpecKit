@@ -32,6 +32,7 @@ class TeacherLogin(BaseModel):
 class ActivityCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     groupCount: StrictInt
+    name: str | None = Field(default=None, max_length=1000)
 
 
 class MappingPart(BaseModel):
@@ -121,10 +122,11 @@ def logout(
 def create_activity(
     body: ActivityCreate, request: Request, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
 ) -> dict[str, Any]:
-    created = activity_service.create_activity(db, teacher.teacher_id, body.groupCount, request.app.state.cipher)
+    created = activity_service.create_activity(db, teacher.teacher_id, body.groupCount, request.app.state.cipher, body.name)
     return {
         "id": str(created.id),
         "activityCode": created.activity_code,
+        "name": created.name,
         "state": created.state,
         "groups": [{"id": str(g.id), "name": g.display_name} for g in activity_service.groups_of(db, created.id)],
     }
@@ -133,7 +135,7 @@ def create_activity(
 @router.get("/activities")
 def list_activities(teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)) -> dict[str, Any]:
     rows = db.execute(select(Activity).where(Activity.owner_id == teacher.teacher_id)).scalars().all()
-    return {"activities": [{"id": str(a.id), "activityCode": a.activity_code, "state": a.state} for a in rows]}
+    return {"activities": [{"id": str(a.id), "activityCode": a.activity_code, "name": a.name, "state": a.state} for a in rows]}
 
 
 @router.get("/activities/{activity_id}/join-info")

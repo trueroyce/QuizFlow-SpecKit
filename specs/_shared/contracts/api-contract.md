@@ -9,8 +9,8 @@
 | POST /api/teacher/session | 管理密碼驗證；限流 | password | 200，HttpOnly teacher cookie；不回secret |
 | GET /api/teacher/session | 教師session | — | 200，供頁面重新整理時確認登入狀態 |
 | DELETE /api/teacher/session | 教師session | CSRF | 204，撤銷自己session |
-| GET /api/teacher/activities | 教師 | — | 200，自己擁有的活動清單 |
-| POST /api/teacher/activities | 教師 | groupCount（2～20的整數，本線立場待核定） | 201，activity＋恰N組；密碼分發資料僅owner；組別名稱「第 N 組」 |
+| GET /api/teacher/activities | 教師 | — | 200，自己擁有的活動清單（id、activityCode、name、state） |
+| POST /api/teacher/activities | 教師 | groupCount（2～20的整數，本線立場待核定）、name?（選填，去前後空白，最多 60 字、不含控制字元；本線，2026-11-12） | 201，activity＋恰N組＋name（未填為 null）；密碼分發資料僅owner；組別名稱「第 N 組」；name 只回給 owner，不出現在學生端回應 |
 | GET /api/teacher/activities/{id}/join-info | owning teacher | — | 200，活動碼與各組密碼；無公共cache |
 | GET /api/join-options | 匿名；統一限流 | activityCode | 200，活動基本狀態與組別label/id；不含密碼、成員數或進度 |
 | POST /api/member/session | WAITING/ACTIVE | activityCode,groupId,groupPassword（活動碼與密碼先轉大寫並去前後空白） | 201，member cookie；group由驗證結果固定 |

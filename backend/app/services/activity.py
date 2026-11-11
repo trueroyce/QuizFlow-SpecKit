@@ -17,13 +17,31 @@ GROUP_COUNT_MAX = 20
 CODE_ATTEMPTS = 5
 
 
-def create_activity(db: Session, owner_id: uuid.UUID, group_count: int, cipher: auth.DisplayCipher) -> Activity:
+MAX_ACTIVITY_NAME = 60
+
+
+def clean_name(name: str | None) -> str | None:
+    """Trimmed; blank means no name. Control characters and over-long names are refused."""
+    text = (name or "").strip()
+    if not text:
+        return None
+    if len(text) > MAX_ACTIVITY_NAME or any(not c.isprintable() for c in text):
+        raise ApiError(400, "INVALID_REQUEST", f"活動名稱最多 {MAX_ACTIVITY_NAME} 個字，且不能含控制字元。")
+    return text
+
+
+def create_activity(
+    db: Session, owner_id: uuid.UUID, group_count: int, cipher: auth.DisplayCipher, name: str | None = None
+) -> Activity:
     if not GROUP_COUNT_MIN <= group_count <= GROUP_COUNT_MAX:
         raise ApiError(400, "INVALID_REQUEST", f"組數必須是 {GROUP_COUNT_MIN} 到 {GROUP_COUNT_MAX} 的整數。")
+    name = clean_name(name)
     secrets_by_group = [auth.random_code(auth.GROUP_PASSWORD_LENGTH) for _ in range(group_count)]
     verifiers = [auth.hash_password(p) for p in secrets_by_group]
     for _ in range(CODE_ATTEMPTS):
-        activity = Activity(id=uuid.uuid4(), owner_id=owner_id, activity_code=auth.random_code(auth.ACTIVITY_CODE_LENGTH))
+        activity = Activity(
+            id=uuid.uuid4(), owner_id=owner_id, activity_code=auth.random_code(auth.ACTIVITY_CODE_LENGTH), name=name
+        )
         db.add(activity)
         try:
             db.flush()

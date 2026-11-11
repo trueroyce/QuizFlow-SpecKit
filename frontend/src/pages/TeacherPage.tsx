@@ -7,6 +7,7 @@ import { ExportPanel, Results } from "../components/Results";
 interface ActivitySummary {
   id: string;
   activityCode: string;
+  name?: string | null;
   state: string;
 }
 
@@ -63,6 +64,7 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
   const [activities, setActivities] = useState<ActivitySummary[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [groupCount, setGroupCount] = useState("2");
+  const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [googleReady, setGoogleReady] = useState(false);
 
@@ -81,8 +83,10 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
     try {
       const created = await request<ActivitySummary>("/api/teacher/activities", {
         method: "POST",
-        json: { groupCount: Number(groupCount) },
+        // Without a name the body stays exactly { groupCount }, as before names existed.
+        json: name.trim() ? { groupCount: Number(groupCount), name: name.trim() } : { groupCount: Number(groupCount) },
       });
+      setName("");
       setActivities((rows) => [...rows, created]);
       setSelected(created.id);
     } catch (caught) {
@@ -106,6 +110,10 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
           組數
           <input type="number" min={2} max={20} step={1} value={groupCount} onChange={(e) => setGroupCount(e.target.value)} required />
         </label>
+        <label>
+          活動名稱（選填）
+          <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+        </label>
         <button type="submit">建立活動</button>
       </form>
       <GoogleAccountPanel onReady={setGoogleReady} />
@@ -118,7 +126,7 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
               className={activity.id === selected ? "activity current" : "activity"}
               onClick={() => setSelected(activity.id)}
             >
-              {activity.activityCode}（{activity.state}）
+              {activity.name ? `${activity.name}・` : ""}{activity.activityCode}（{activity.state}）
             </button>
           ))}
         </nav>

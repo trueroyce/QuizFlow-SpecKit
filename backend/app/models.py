@@ -49,6 +49,8 @@ class Activity(Base):
     id: Mapped[uuid.UUID] = _uuid_pk()
     owner_id: Mapped[uuid.UUID] = mapped_column(Uuid)
     activity_code: Mapped[str] = mapped_column(Text, unique=True)
+    # Optional label shown only to the owning teacher (migration 0005).
+    name: Mapped[Optional[str]] = mapped_column(Text)
     state: Mapped[str] = mapped_column(Text, default="WAITING", server_default="WAITING")
     event_seq: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     frozen_mapping_version_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid)
