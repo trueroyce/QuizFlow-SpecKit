@@ -22,9 +22,10 @@ interface Props {
   mappingVersionId: string;
   question: StudentQuestion;
   submission: OwnSubmission | null;
-  draft: string;
+  /** Unsent text for each part of this question, by part id. */
+  draft: Record<string, string>;
   sentRequestIds: Set<string>;
-  onDraftChange: (text: string) => void;
+  onDraftChange: (partId: string, text: string) => void;
   onSent: () => Promise<void>;
 }
 
@@ -33,14 +34,22 @@ export function AnswerForm({ activityId, mappingVersionId, question, submission,
   const [error, setError] = useState<string | null>(null);
   // The same text reuses one request ID, so a retry after a lost reply cannot create a second submission.
   const attempt = useRef<{ text: string; requestId: string } | null>(null);
+  const grouped = question.parts.length > 1;
+  const answers = question.parts.map((part) => ({ partId: part.id, text: draft[part.id] ?? "" }));
 
   useEffect(() => {
     setError(null);
   }, [question.id]);
 
   async function send() {
-    if (!attempt.current || attempt.current.text !== draft) {
-      attempt.current = { text: draft, requestId: newId() };
+    if (grouped && answers.some((answer) => answer.text.trim() === "")) {
+      // A group question is one submission. The server refuses a partial one too.
+      setError("這是題組，每個小題都要填寫，才能一起送出。");
+      return;
+    }
+    const content = JSON.stringify(answers);
+    if (!attempt.current || attempt.current.text !== content) {
+      attempt.current = { text: content, requestId: newId() };
     }
     sentRequestIds.add(attempt.current.requestId);
     setSending(true);
@@ -51,7 +60,7 @@ export function AnswerForm({ activityId, mappingVersionId, question, submission,
         json: {
           requestId: attempt.current.requestId,
           mappingVersionId,
-          answers: [{ partId: question.parts[0].id, text: draft }],
+          answers,
         },
       });
     } catch (caught) {
@@ -63,16 +72,22 @@ export function AnswerForm({ activityId, mappingVersionId, question, submission,
     await onSent().catch(() => undefined);
   }
 
+  function withLabel(partId: string, text: string) {
+    if (!grouped) return text;
+    return `${question.parts.find((part) => part.id === partId)?.label ?? ""} ${text}`;
+  }
+
   if (submission) {
     const mine = sentRequestIds.has(submission.requestId);
-    const leftover = !mine && draft.trim() !== "" ? draft : null;
+    const unsent = answers.filter((answer) => answer.text.trim() !== "");
+    const leftover = !mine && unsent.length > 0 ? unsent.map((answer) => withLabel(answer.partId, answer.text)).join("\n") : null;
     const title = mine ? "已成功提交" : leftover ? "組員已送出" : "本組已提交";
     return (
       <section className="card">
         <h2>第 {question.displayNumber} 題</h2>
         <p className="notice">{title}</p>
         <p className="muted">本組已接受的答案（不能修改）：</p>
-        <pre className="draft">{submission.answers.map((a) => a.text).join("\n")}</pre>
+        <pre className="draft">{submission.answers.map((a) => withLabel(a.partId, a.text)).join("\n")}</pre>
         {leftover && (
           <>
             <p className="muted">你尚未送出的文字（可複製，不能再送出）：</p>
@@ -86,10 +101,19 @@ export function AnswerForm({ activityId, mappingVersionId, question, submission,
   return (
     <section className="card">
       <h2>第 {question.displayNumber} 題{question.sheetName ? `（${question.sheetName}）` : ""}</h2>
-      <label>
-        答案
-        <textarea rows={4} value={draft} onChange={(e) => onDraftChange(e.target.value)} disabled={sending} autoFocus />
-      </label>
+      {grouped && <p className="muted">這是題組，共 {question.parts.length} 個小題，要全部填完一起送出，送出後不能修改。</p>}
+      {question.parts.map((part, index) => (
+        <label key={part.id}>
+          {grouped ? `小題 ${part.label} 的答案` : "答案"}
+          <textarea
+            rows={grouped ? 2 : 4}
+            value={draft[part.id] ?? ""}
+            onChange={(e) => onDraftChange(part.id, e.target.value)}
+            disabled={sending}
+            autoFocus={index === 0}
+          />
+        </label>
+      ))}
       <button type="button" disabled={sending} onClick={() => void send()}>
         {sending ? "傳送中…" : "送出答案"}
       </button>

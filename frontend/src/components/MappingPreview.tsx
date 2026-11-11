@@ -278,6 +278,7 @@ export function MappingPreview({ activityId, onStarted, googleReady = false, onS
                     <td>
                       {question.parts.map((part, p) => (
                         <div key={p}>
+                          {question.parts.length > 1 && <span className="muted">小題 {part.label} </span>}
                           <input
                             aria-label={`第 ${question.displayNumber} 題 ${part.label} 的答案格`}
                             value={part.anchor ?? ""}

@@ -54,7 +54,7 @@ export function Results({ activityId, highlightGroupId }: { activityId: string; 
                   <tr key={row.groupId} className={row.groupId === highlightGroupId ? "own" : undefined}>
                     <td className={row.winner ? "winner" : undefined}>{row.rank}</td>
                     <td>{row.groupName}</td>
-                    <td style={{ whiteSpace: "pre-wrap" }}>{row.answers.map((a) => a.text).join("\n")}</td>
+                    <td style={{ whiteSpace: "pre-wrap" }}>{row.answers.map((a) => (row.answers.length > 1 ? `${a.label} ${a.text}` : a.text)).join("\n")}</td>
                   </tr>
                 ))}
               </tbody>

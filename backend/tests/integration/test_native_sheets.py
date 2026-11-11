@@ -10,9 +10,9 @@ import pytest
 from sqlalchemy import select
 
 from app.models import ExportArtifact, Workbook
-from app.services import google_oauth, sheets_adapter
+from app.services import google_oauth, native_sheets, sheets_adapter
 from app.services.sheets_adapter import NativeWrite
-from tests.builders import end, login_teacher, member_of, new_activity, submit
+from tests.builders import end, login_teacher, member_of, new_activity, submit, submit_parts
 from tests.fake_google import FakeGoogle
 from tests.harness import fixture_workbook
 
@@ -142,6 +142,89 @@ def test_choosing_requires_a_linked_account(clients, session):
     assert response.status_code in (409, 503)
     assert response.json()["error"]["code"] in ("GOOGLE_NOT_CONNECTED", "GOOGLE_NOT_CONFIGURED")
 
+
+# --- files this app cannot verify are refused before any copy -----------------
+
+def _first_sheet(google):
+    return google.files["original-1"]["sheets"][0]
+
+
+@pytest.mark.parametrize(
+    "plant, label",
+    [
+        (lambda g: _first_sheet(g).update(charts=[{"chartId": 7}]), "圖表"),
+        (lambda g: _first_sheet(g).update(slicers=[{"slicerId": 3}]), "篩選器控制項"),
+        (lambda g: _first_sheet(g).update(tables=[{"tableId": "t1"}]), "表格"),
+        (lambda g: _first_sheet(g).update(developerMetadata=[{"metadataId": 1}]), "開發人員中繼資料"),
+        (lambda g: g.files["original-1"].update(dataSources=[{"dataSourceId": "d1"}]), "外部資料來源"),
+        (lambda g: _first_sheet(g)["cells"]["B2"].update(pivotTable={"source": {"sheetId": 100}}), "樞紐分析表"),
+        (lambda g: _first_sheet(g)["cells"]["B2"].update(chipRuns=[{"chip": {"personProperties": {"email": "x@example.com"}}}]), "智慧型方塊"),
+    ],
+)
+def test_google_only_objects_are_named_and_refused_without_copying(clients, google, session, plant, label):
+    teacher = login_teacher(clients)
+    plant(google)
+    refused = choose(teacher, new_activity(teacher))
+    assert refused.status_code == 422, refused.text
+    error = refused.json()["error"]
+    assert error["code"] == "UNSUPPORTED_WORKBOOK"
+    assert label in error["message"] and error["details"]["objects"] == [label]
+    assert google.count("copy") == 0 and google.count("export") == 0
+    assert session.execute(select(Workbook)).first() is None
+
+
+def test_a_sheet_with_too_many_cells_is_refused_without_copying(clients, google, session, monkeypatch):
+    teacher = login_teacher(clients)
+    grid = sheets_adapter.read_grid(TOKEN, "original-1")
+    assert grid["cellCount"] > 6
+    monkeypatch.setattr(native_sheets, "MAX_NATIVE_CELLS", grid["cellCount"] - 1)
+    refused = choose(teacher, new_activity(teacher))
+    assert refused.status_code == 413
+    assert refused.json()["error"]["code"] == "FILE_TOO_LARGE"
+    assert google.count("copy") == 0
+    assert session.execute(select(Workbook)).first() is None
+    monkeypatch.setattr(native_sheets, "MAX_NATIVE_CELLS", grid["cellCount"])
+    assert choose(teacher, new_activity(teacher), request_id="req-2").status_code == 201
+
+
+def test_too_many_tabs_are_refused_without_copying(clients, google, monkeypatch):
+    teacher = login_teacher(clients)
+    monkeypatch.setattr(native_sheets, "MAX_NATIVE_SHEETS", 0)
+    refused = choose(teacher, new_activity(teacher))
+    assert refused.status_code == 422
+    assert refused.json()["error"]["code"] == "UNSUPPORTED_WORKBOOK"
+    assert google.count("copy") == 0
+
+
+def test_object_and_size_checks_do_not_change_the_fingerprint(google):
+    before = sheets_adapter.fingerprint(sheets_adapter.read_grid(TOKEN, "original-1"))
+    _first_sheet(google).update(charts=[{"chartId": 7}])
+    grid = sheets_adapter.read_grid(TOKEN, "original-1")
+    assert grid["unsupported"] == ["圖表"]
+    assert sheets_adapter.fingerprint(grid) == before
+
+
+# --- group questions (P1) ---------------------------------------------------
+
+def test_group_template_from_google_is_written_part_by_part_to_the_completed_copy(clients, google, session):
+    google.add_sheet(fixture_workbook("軟工期末專案_題組_範例.xlsx").read_bytes(), file_id="original-1")
+    s = native_scenario(clients, google)
+    q1, _, q3, _ = s["questions"]
+    assert [len(q["parts"]) for q in s["questions"]] == [2, 2, 1, 1]
+    assert submit_parts(s["a1"], s, q1, ["A 一", "=A 二"]).status_code == 201
+    assert submit_parts(s["b1"], s, q1, ["B 一", "B 二"]).status_code == 201
+    assert submit(s["b1"], s, q3, "B 三").status_code == 201
+    assert end(s).status_code == 200
+    done = export(s)
+    assert done.status_code == 201, done.text
+    completed = artifact_row(session).completed_id
+    assert google.cell(completed, "H5")["userEnteredValue"] == {"stringValue": "A 一"}
+    assert google.cell(completed, "H6")["userEnteredValue"] == {"stringValue": "=A 二"}
+    assert google.cell(completed, "G11")["userEnteredValue"] == {"stringValue": "B 三"}
+    assert google.cell(completed, "G5")["userEnteredValue"] == {"stringValue": "（1）"}
+    assert "userEnteredValue" not in google.cell(completed, "H8")
+    snapshot = workbook_row(session).snapshot_id
+    assert "userEnteredValue" not in google.cell(snapshot, "H5")
 
 # --- completed copy ---------------------------------------------------------
 

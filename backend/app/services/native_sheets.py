@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.errors import ApiError
+from app.limits import MAX_NATIVE_CELLS, MAX_NATIVE_SHEETS
 from app.models import Activity, ExportArtifact, MappingVersion, Workbook
 from app.services import export, mapping, sheets_adapter, xlsx_adapter
 from app.services.sheets_adapter import GoogleFailure, NativeWrite
@@ -42,6 +43,24 @@ def _guard_write_target(workbook: Workbook, target_id: str) -> None:
         raise ApiError(503, "EXPORT_UNAVAILABLE", "完成版目標與來源相同，已停止寫入。", details={"reason": "WRITE_GUARD"})
 
 
+def _check_supported(grid: dict[str, Any]) -> None:
+    """Refuse before any copy is made, so a rejected file leaves nothing behind in Drive."""
+    if len(grid["sheets"]) > MAX_NATIVE_SHEETS:
+        raise ApiError(422, "UNSUPPORTED_WORKBOOK", f"這份試算表的工作表超過 {MAX_NATIVE_SHEETS} 張，目前不支援。")
+    if any(sheet["type"] != "GRID" for sheet in grid["sheets"]):
+        raise ApiError(422, "UNSUPPORTED_WORKBOOK", "這份試算表含有不支援的工作表類型。")
+    if grid["cellCount"] > MAX_NATIVE_CELLS:
+        raise ApiError(413, "FILE_TOO_LARGE", f"這份試算表超過 {MAX_NATIVE_CELLS:,} 個儲存格，已停止處理，沒有建立任何副本。")
+    if grid["unsupported"]:
+        names = "、".join(grid["unsupported"])
+        raise ApiError(
+            422,
+            "UNSUPPORTED_WORKBOOK",
+            f"這份試算表含有：{names}。系統無法驗證這些內容在完成版中保持不變，所以不接受。請移除後再選取，或改用上傳 .xlsx。",
+            details={"objects": grid["unsupported"]},
+        )
+
+
 def _one_copy(token: str, operation: str, source_id: str, name: str, folder_id: str) -> str:
     """Reuse the copy an earlier attempt made; create one only when none exists."""
     existing = sheets_adapter.find_copies(token, operation)
@@ -65,6 +84,7 @@ def import_source(
         if folder.get("mimeType") != sheets_adapter.FOLDER_MIME:
             raise ApiError(422, "INVALID_REQUEST", "輸出位置必須是資料夾。")
         original = sheets_adapter.read_grid(token, original_id)
+        _check_supported(original)
         snapshot_id = _one_copy(
             token, f"snapshot:{activity.id}:{request_id}", original_id, f"{info['name']}｜QuizFlow 來源快照", folder_id
         )

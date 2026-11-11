@@ -26,9 +26,16 @@ FINGERPRINT_VERSION = "gs-v1"
 TIMEOUT = 60.0
 GRID_FIELDS = (
     "sheets(properties(sheetId,title,index,sheetType,gridProperties(rowCount,columnCount)),merges,"
-    "data(startRow,startColumn,rowData(values(userEnteredValue,userEnteredFormat,note,dataValidation)),"
-    "rowMetadata(pixelSize),columnMetadata(pixelSize))),namedRanges(name)"
+    "charts(chartId),slicers(slicerId),tables(tableId),developerMetadata(metadataId),"
+    "data(startRow,startColumn,rowData(values(userEnteredValue,userEnteredFormat,note,dataValidation,"
+    "pivotTable,dataSourceTable(dataSourceId),chipRuns)),"
+    "rowMetadata(pixelSize),columnMetadata(pixelSize))),namedRanges(name),"
+    "dataSources(dataSourceId),developerMetadata(metadataId)"
 )
+# Things a copy carries along but this app does not compare, so it cannot promise they survive.
+# Field names are from the Sheets API reference (Sheet and CellData resources).
+_SHEET_OBJECTS = (("charts", "圖表"), ("slicers", "篩選器控制項"), ("tables", "表格"), ("developerMetadata", "開發人員中繼資料"))
+_CELL_OBJECTS = (("pivotTable", "樞紐分析表"), ("dataSourceTable", "資料來源表格"), ("chipRuns", "智慧型方塊"))
 _ANCHOR = re.compile(r"^([A-Z]{1,3})([1-9][0-9]{0,6})$")
 
 
@@ -128,13 +135,24 @@ def _cell(raw: dict[str, Any]) -> dict[str, Any]:
 
 
 def read_grid(token: str, spreadsheet_id: str) -> dict[str, Any]:
-    """The whole workbook in a form that can be compared: every tab, value, format and merge."""
+    """The whole workbook in a form that can be compared: every tab, value, format and merge.
+
+    `unsupported` and `cellCount` describe the file for the import checks. They are not part
+    of the fingerprint.
+    """
     raw = _call(
         "GET", f"{SPREADSHEETS}/{spreadsheet_id}", token, params={"includeGridData": "true", "fields": GRID_FIELDS}
     ).json()
     sheets = []
+    unsupported: set[str] = set()
+    cell_count = 0
+    if raw.get("dataSources"):
+        unsupported.add("外部資料來源")
+    if raw.get("developerMetadata"):
+        unsupported.add("開發人員中繼資料")
     for sheet in sorted(raw.get("sheets", []), key=lambda s: s["properties"].get("index", 0)):
         properties = sheet["properties"]
+        unsupported.update(label for key, label in _SHEET_OBJECTS if sheet.get(key))
         cells: dict[str, dict[str, Any]] = {}
         rows: list[Any] = []
         columns: list[Any] = []
@@ -142,6 +160,8 @@ def read_grid(token: str, spreadsheet_id: str) -> dict[str, Any]:
             top, left = block.get("startRow", 0), block.get("startColumn", 0)
             for r, row in enumerate(block.get("rowData", [])):
                 for c, value in enumerate(row.get("values", [])):
+                    cell_count += 1
+                    unsupported.update(label for key, label in _CELL_OBJECTS if value.get(key))
                     kept = _cell(value)
                     if kept:
                         cells[f"{column_letters(left + c)}{top + r + 1}"] = kept
@@ -166,7 +186,12 @@ def read_grid(token: str, spreadsheet_id: str) -> dict[str, Any]:
                 "cells": cells,
             }
         )
-    return {"sheets": sheets, "namedRanges": sorted(item.get("name", "") for item in raw.get("namedRanges", []))}
+    return {
+        "sheets": sheets,
+        "namedRanges": sorted(item.get("name", "") for item in raw.get("namedRanges", [])),
+        "unsupported": sorted(unsupported),
+        "cellCount": cell_count,
+    }
 
 
 def _comparable(grid: dict[str, Any]) -> dict[str, Any]:

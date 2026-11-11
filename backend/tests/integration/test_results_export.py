@@ -14,7 +14,7 @@ from app.models import ExportArtifact, Workbook
 from app.services import export as export_service
 from app.services import xlsx_adapter as adapter
 from app.storage.workbooks import StorageUnavailable
-from tests.builders import end, join, scenario, submit, workbook_bytes
+from tests.builders import end, join, scenario, submit, submit_parts, workbook_bytes
 from tests.harness import fixture_workbook
 
 qf = pytest.mark.qf
@@ -381,3 +381,33 @@ def test_failed_export_can_be_tried_again_with_a_new_operation(clients, session,
     retried = request_export(s, "second")
     assert retried.status_code == 201
     assert sheet_of(download(s, retried.json()["id"]).content)["G5"].value == "答案"
+
+
+# QF-S03: group questions (P1) ------------------------------------------------
+
+GROUP = "軟工期末專案_題組_範例.xlsx"
+
+
+@qf("QF-S03")
+@qf("QF-M02-08")
+def test_group_winner_answers_all_come_from_one_submission_and_labels_are_kept(clients):
+    s = scenario(clients, workbook=fixture_workbook(GROUP).read_bytes())
+    q1, q2, q3, _ = s["questions"]
+    assert submit_parts(s["a1"], s, q1, ["A 第一小題", "A 第二小題"]).status_code == 201
+    assert submit_parts(s["b1"], s, q1, ["B 第一小題", "B 第二小題"]).status_code == 201
+    assert submit_parts(s["b1"], s, q2, ["B 二之一", "=1+1"]).status_code == 201
+    assert submit(s["a1"], s, q3, "A 第三題").status_code == 201
+    end(s)
+
+    view = results(s["b1"], s).json()["questions"]
+    assert view[0]["winner"]["groupName"] == "第 1 組"
+    assert [(a["label"], a["text"]) for a in view[0]["submissions"][0]["answers"]] == [("（1）", "A 第一小題"), ("（2）", "A 第二小題")]
+
+    created = request_export(s)
+    assert created.status_code == 201, created.text
+    sheet = sheet_of(download(s, created.json()["id"]).content)
+    assert (sheet["H5"].value, sheet["H6"].value) == ("A 第一小題", "A 第二小題")
+    assert (sheet["H8"].value, sheet["H9"].value) == ("B 二之一", "=1+1")
+    assert sheet["H9"].data_type == "s"
+    assert sheet["G11"].value == "A 第三題" and sheet["G13"].value is None
+    assert [sheet[c].value for c in ("G5", "G6", "G8", "G9")] == ["（1）", "（2）", "（1）", "（2）"]

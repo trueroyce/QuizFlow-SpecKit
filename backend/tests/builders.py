@@ -98,6 +98,7 @@ def scenario(
     a1: str = "a1",
     a2: str = "a2",
     b1: str = "b1",
+    workbook: bytes | None = None,
 ) -> dict:
     """Teacher T, members A1 and A2 in group 1, B1 in group 2, through the real API."""
     teacher = login_teacher(clients, teacher_name)
@@ -105,7 +106,7 @@ def scenario(
     base = f"/api/teacher/activities/{activity['id']}"
     uploaded = teacher.post(
         f"{base}/workbooks",
-        files={"file": ("notes.xlsx", workbook_bytes(questions), "application/octet-stream")},
+        files={"file": ("notes.xlsx", workbook or workbook_bytes(questions), "application/octet-stream")},
     )
     assert uploaded.status_code == 201, uploaded.text
     preview = uploaded.json()
@@ -135,6 +136,16 @@ def submit(client, s: dict, question: dict, text_value: str, request_id: str | N
         f"/api/activities/{s['id']}/questions/{question['id']}/submissions",
         json=answer_body(s, question, text_value, request_id),
     )
+
+
+def submit_parts(client, s: dict, question: dict, texts: list[str], request_id: str | None = None):
+    """One submission for a group question: texts[i] answers question["parts"][i]. A shorter list leaves parts out."""
+    body = {
+        "requestId": request_id or str(uuid.uuid4()),
+        "mappingVersionId": s["mappingVersionId"],
+        "answers": [{"partId": part["id"], "text": text_value} for part, text_value in zip(question["parts"], texts)],
+    }
+    return client.post(f"/api/activities/{s['id']}/questions/{question['id']}/submissions", json=body)
 
 
 def end(s: dict):

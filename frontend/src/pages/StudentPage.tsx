@@ -23,6 +23,8 @@ export interface MemberSnapshot {
   ownSubmissions?: OwnSubmission[];
 }
 
+const NO_DRAFT: Record<string, string> = {};
+
 export function StudentPage() {
   const [session, setSession] = useState<MemberSession | null>(null);
   const [loading, setLoading] = useState(true);
@@ -121,7 +123,7 @@ function JoinForm({ onJoined }: { onJoined: () => void }) {
 function StudentRoom({ session, onExpired }: { session: MemberSession; onExpired: () => void }) {
   const sync = usePolling<MemberSnapshot>(`/api/activities/${session.activityId}/self`);
   const [selected, setSelected] = useState<string | null>(null);
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [drafts, setDrafts] = useState<Record<string, Record<string, string>>>({});
   const sentRequestIds = useRef(new Set<string>());
 
   useEffect(() => {
@@ -131,6 +133,11 @@ function StudentRoom({ session, onExpired }: { session: MemberSession; onExpired
   const snapshot = sync.data;
   const submissions = new Map((snapshot?.ownSubmissions ?? []).map((s) => [s.questionId, s]));
   const question = snapshot?.questions?.find((q) => q.id === selected) ?? null;
+  // Text typed but never accepted, one entry per question, shown after the activity ends.
+  const unsent = Object.entries(drafts)
+    .filter(([id]) => !submissions.has(id))
+    .map(([id, parts]) => [id, Object.values(parts).filter((text) => text.trim()).join("\n")] as const)
+    .filter(([, text]) => text !== "");
 
   return (
     <main className="student">
@@ -158,9 +165,9 @@ function StudentRoom({ session, onExpired }: { session: MemberSession; onExpired
               mappingVersionId={snapshot.mappingVersionId!}
               question={question}
               submission={submissions.get(question.id) ?? null}
-              draft={drafts[question.id] ?? ""}
+              draft={drafts[question.id] ?? NO_DRAFT}
               sentRequestIds={sentRequestIds.current}
-              onDraftChange={(text) => setDrafts((rows) => ({ ...rows, [question.id]: text }))}
+              onDraftChange={(partId, text) => setDrafts((rows) => ({ ...rows, [question.id]: { ...rows[question.id], [partId]: text } }))}
               onSent={sync.refresh}
             />
           ) : (
@@ -171,15 +178,13 @@ function StudentRoom({ session, onExpired }: { session: MemberSession; onExpired
       {snapshot?.state === "ENDED" && (
         <>
           <p role="status" className="notice">活動已結束</p>
-          {Object.entries(drafts).some(([id, text]) => text.trim() && !submissions.has(id)) && (
+          {unsent.length > 0 && (
             <section className="card">
               <h2>未送出的文字</h2>
               <p className="muted">以下文字未送出、不計入，可自行複製保留：</p>
-              {Object.entries(drafts)
-                .filter(([id, text]) => text.trim() && !submissions.has(id))
-                .map(([id, text]) => (
-                  <pre key={id} className="draft">{text}</pre>
-                ))}
+              {unsent.map(([id, text]) => (
+                <pre key={id} className="draft">{text}</pre>
+              ))}
             </section>
           )}
           <Results activityId={session.activityId} highlightGroupId={session.groupId} />

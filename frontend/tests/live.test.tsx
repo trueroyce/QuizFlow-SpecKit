@@ -52,6 +52,37 @@ afterEach(() => {
 });
 
 describe("student answering", () => {
+  it("[QF-M03-03] a group question needs every part and is sent as one submission", async () => {
+    const grouped = [{ id: "q1", displayNumber: "1", parts: [{ id: "p1", label: "（1）" }, { id: "p2", label: "（2）" }] }];
+    const posts = student(() => ({ ...active(), questions: grouped }));
+    const user = userEvent.setup();
+    render(<StudentPage />);
+
+    await user.click(await screen.findByRole("button", { name: "第 1 題" }));
+    await user.type(screen.getByLabelText("小題 （1） 的答案"), "CPU");
+    await user.click(screen.getByRole("button", { name: "送出答案" }));
+    expect(posts).toHaveLength(0);
+    expect(screen.getByRole("alert")).toHaveTextContent("每個小題都要填寫");
+
+    await user.type(screen.getByLabelText("小題 （2） 的答案"), "作業系統");
+    await user.click(screen.getByRole("button", { name: "送出答案" }));
+    expect(posts).toHaveLength(1);
+    expect(posts[0].answers).toEqual([{ partId: "p1", text: "CPU" }, { partId: "p2", text: "作業系統" }]);
+  });
+
+  it("[QF-M03-03] an accepted group answer is shown part by part", async () => {
+    const grouped = [{ id: "q1", displayNumber: "1", parts: [{ id: "p1", label: "（1）" }, { id: "p2", label: "（2）" }] }];
+    const accepted = { questionId: "q1", status: "accepted", receiptId: "s1", requestId: "other", answers: [{ partId: "p1", text: "CPU" }, { partId: "p2", text: "作業系統" }] };
+    student(() => ({ ...active([accepted]), questions: grouped }));
+    const user = userEvent.setup();
+    render(<StudentPage />);
+
+    await user.click(await screen.findByRole("button", { name: "第 1 題（已提交）" }));
+    expect(screen.getByText(/（1） CPU/)).toBeInTheDocument();
+    expect(screen.getByText(/（2） 作業系統/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "送出答案" })).toBeNull();
+  });
+
   it("[QF-M06-02] lists all question numbers and marks the submitted one read-only", async () => {
     student(() => active([own("本組答案")]));
     const user = userEvent.setup();

@@ -172,10 +172,13 @@ class FakeGoogle:
                         "gridProperties": {"rowCount": 1000, "columnCount": 26},
                     },
                     "merges": [{"sheetId": sheet["sheetId"], **m} for m in sheet["merges"]],
-                    "data": [{"rowData": rows, "rowMetadata": [{"pixelSize": 21}] * height, "columnMetadata": [{"pixelSize": 100}] * width}],
+                    **{key: copy.deepcopy(sheet[key]) for key in ("charts", "slicers", "tables", "developerMetadata") if sheet.get(key)},
+                    # Size metadata covers the whole grid, not only the filled part, as in the Sheets API's GridData.
+                    "data": [{"rowData": rows, "rowMetadata": [{"pixelSize": 21}] * 1000, "columnMetadata": [{"pixelSize": 100}] * 26}],
                 }
             )
-        return httpx.Response(200, json={"sheets": sheets})
+        extra = {key: copy.deepcopy(file[key]) for key in ("dataSources", "developerMetadata") if file.get(key)}
+        return httpx.Response(200, json={"sheets": sheets, **extra})
 
     def _write(self, file_id: str, body: dict[str, Any]) -> httpx.Response:
         file = self.files.get(file_id)
