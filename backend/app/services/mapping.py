@@ -100,7 +100,11 @@ def preview(version: MappingVersion) -> dict[str, Any]:
         "sourceKind": document.get("sourceKind", "XLSX"),
         "sheets": document["sheets"],
         "confirmSheetQualifier": document.get("confirmSheetQualifier", False),
-        "warnings": {"unsupportedObjects": document["unsupportedObjects"]},
+        "warnings": {
+            "unsupportedObjects": document["unsupportedObjects"],
+            # Native sources only: PUBLIC / DOMAIN / PRIVATE / UNKNOWN for the output folder.
+            **({"outputFolderSharing": document["outputFolderSharing"]} if "outputFolderSharing" in document else {}),
+        },
         "questions": [
             {
                 "displayNumber": q["displayNumber"],

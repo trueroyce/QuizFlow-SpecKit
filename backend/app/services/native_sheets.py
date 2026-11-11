@@ -83,6 +83,7 @@ def import_source(
         folder = sheets_adapter.file_info(token, folder_id)
         if folder.get("mimeType") != sheets_adapter.FOLDER_MIME:
             raise ApiError(422, "INVALID_REQUEST", "輸出位置必須是資料夾。")
+        sharing = sheets_adapter.folder_sharing(token, folder_id)  # warns, never blocks
         original = sheets_adapter.read_grid(token, original_id)
         _check_supported(original)
         snapshot_id = _one_copy(
@@ -136,7 +137,7 @@ def import_source(
         snapshot_id=snapshot_id,
         canonical_structure_fingerprint=fingerprint,
         fingerprint_version=sheets_adapter.FINGERPRINT_VERSION,
-        draft_document={**mapping._document(parsed), "sourceKind": SOURCE_KIND},
+        draft_document={**mapping._document(parsed), "sourceKind": SOURCE_KIND, "outputFolderSharing": sharing},
     )
     db.add(version)
     db.commit()

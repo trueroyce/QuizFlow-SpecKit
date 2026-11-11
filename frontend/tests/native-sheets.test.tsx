@@ -88,3 +88,26 @@ describe("native completed copy", () => {
     expect(calls[1].body!.operationId).toBe(calls[0].body!.operationId);
   });
 });
+
+describe("output folder sharing", () => {
+  it.each([
+    ["PUBLIC", /任何知道連結的人都能開啟/],
+    ["DOMAIN", /整個網域的人都能開啟/],
+    ["UNKNOWN", /無法確認輸出資料夾是否公開/],
+  ])("warns for %s without blocking confirmation", async (sharing, text) => {
+    stub((path) =>
+      path.endsWith("/mapping") ? [200, { ...MAPPING, warnings: { unsupportedObjects: [], outputFolderSharing: sharing } }] : [404, {}],
+    );
+    render(<MappingPreview activityId="a1" onStarted={() => undefined} />);
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  it("says nothing for a private folder", async () => {
+    stub((path) =>
+      path.endsWith("/mapping") ? [200, { ...MAPPING, warnings: { unsupportedObjects: [], outputFolderSharing: "PRIVATE" } }] : [404, {}],
+    );
+    render(<MappingPreview activityId="a1" onStarted={() => undefined} />);
+    await screen.findByText(/凍結快照/);
+    expect(screen.queryByText(/資料夾/)).toBeNull();
+  });
+});

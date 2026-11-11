@@ -36,6 +36,8 @@
 | POST /api/teacher/google/config | 教師；CSRF | clientId（須以 .apps.googleusercontent.com 結尾）、clientSecret、redirectUri?（空白時用 `{allowed_origins[0]}/api/teacher/google/callback`）、pickerApiKey?、projectNumber?（純數字，與 pickerApiKey 一起填或都不填）；前後空白去除 | 200 同 status；密鑰與 API 金鑰以 DisplayCipher 加密存本機資料庫；422 INVALID_REQUEST（details.field）；環境變數已提供完整用戶端時 409 GOOGLE_CONFIG_FROM_ENVIRONMENT；更換 clientId 會移除舊用戶端發出的帳號連結（本線，2026-11-12） |
 | DELETE /api/teacher/google/config | 教師；CSRF | — | 204 刪除網頁設定；當時未用環境變數時一併移除帳號連結；重複呼叫無副作用（本線，2026-11-12） |
 
+原生來源的 mapping preview（`google-source`、`GET/PATCH mapping`、`confirm`）在 `warnings.outputFolderSharing` 回報輸出資料夾的分享狀態：PUBLIC（anyone）、DOMAIN、PRIVATE、UNKNOWN（讀不到權限）。只提醒，不阻擋確認或開始；上傳 .xlsx 的 preview 沒有這個欄位（本線，2026-11-12，未對真實 Google 驗證）。
+
 Google 設定讀取順序（本線，2026-11-12）：環境變數有完整 OAuth 用戶端（ID、密鑰、重新導向網址）時整組使用環境變數（含 Picker 值），否則使用網頁設定；兩個來源不逐欄混用。其他 `/api/teacher/google/*` 端點（authorize、callback、account、check、picker-config）與 `google-source` 尚未寫入本表，見 docs/OPERATIONS-LOG.md 第 8 節。
 
 共同限流提案：每(輸入活動碼,目標組別,來源)的rolling60秒內10次failed join；第10次失敗本身回JOIN_INVALID，之後拒絕後續join60秒並附retry-after，拒絕請求不重設期限；成功驗證不累積失敗。值仍待實際兩組核定。

@@ -111,7 +111,7 @@ class FakeGoogle:
         if match := re.fullmatch(re.escape(adapter.DRIVE_FILES) + r"/([^/]+)/export", url):
             return "export", lambda p, b: self._export(match.group(1))
         if match := re.fullmatch(re.escape(adapter.DRIVE_FILES) + r"/([^/]+)", url):
-            return "info", lambda p, b: self._info(match.group(1))
+            return "info", lambda p, b: self._info(match.group(1), p)
         if match := re.fullmatch(re.escape(adapter.SPREADSHEETS) + r"/([^/:]+):batchUpdate", url):
             return "write", lambda p, b: self._write(match.group(1), b)
         if match := re.fullmatch(re.escape(adapter.SPREADSHEETS) + r"/([^/:]+)", url):
@@ -121,10 +121,20 @@ class FakeGoogle:
     def _missing(self) -> httpx.Response:
         return httpx.Response(404, json={"error": {"code": 404}})
 
-    def _info(self, file_id: str) -> httpx.Response:
+    def set_sharing(self, file_id: str, permissions: list[dict[str, str]] | None = None, *, status: int | None = None) -> None:
+        """Permissions Google reports for a file; `status` makes the permissions request fail instead."""
+        self.files[file_id]["permissions"] = permissions
+        self.files[file_id]["permissions_status"] = status
+
+    def _info(self, file_id: str, params: dict[str, Any] | None = None) -> httpx.Response:
         file = self.files.get(file_id)
         if file is None:
             return self._missing()
+        if "permissions" in (params or {}).get("fields", ""):
+            if file.get("permissions_status"):
+                return httpx.Response(file["permissions_status"], json={"error": {"code": file["permissions_status"]}})
+            # Unknown to the model unless a test set it: Google may omit the field.
+            return httpx.Response(200, json={} if file.get("permissions") is None else {"permissions": file["permissions"]})
         return httpx.Response(200, json={"id": file["id"], "name": file["name"], "mimeType": file["mimeType"]})
 
     def _list(self, params: dict[str, Any], body: dict[str, Any]) -> httpx.Response:
