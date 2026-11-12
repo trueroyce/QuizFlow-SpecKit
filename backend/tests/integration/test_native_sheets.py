@@ -12,7 +12,7 @@ from sqlalchemy import select
 from app.models import ExportArtifact, Workbook
 from app.services import google_oauth, native_sheets, sheets_adapter
 from app.services.sheets_adapter import NativeWrite
-from tests.builders import end, login_teacher, member_of, new_activity, submit, submit_parts
+from tests.builders import end, login_teacher, member_of, new_activity, scenario, submit, submit_parts
 from tests.fake_google import FakeGoogle
 from tests.harness import fixture_workbook
 
@@ -372,3 +372,39 @@ def test_differences_catch_value_type_format_and_stray_edits():
     assert sheets_adapter.differences(source, source, write) == ["0:S!B1:value"]
     empty_target = [NativeWrite("0:S", "C3", "x")]
     assert sheets_adapter.differences(source, source, empty_target) == ["0:S!C3:value"]
+
+
+# Output folder sharing: advisory only (2026-11-12). The permissions field has not been
+# tried against real Google under drive.file, so anything unreadable must never block.
+
+@pytest.mark.parametrize(
+    ("permissions", "status", "expected"),
+    [
+        ([{"type": "user", "role": "owner"}], None, "PRIVATE"),
+        ([{"type": "user", "role": "owner"}, {"type": "anyone", "role": "reader"}], None, "PUBLIC"),
+        ([{"type": "domain", "role": "reader"}], None, "DOMAIN"),
+        (None, None, "UNKNOWN"),  # Google left the field out
+        (None, 403, "UNKNOWN"),  # Google refused to tell
+        (None, 500, "UNKNOWN"),
+    ],
+)
+def test_output_folder_sharing_is_reported_but_never_blocks(clients, google, permissions, status, expected):
+    google.set_sharing("folder-1", permissions, status=status)
+    teacher = login_teacher(clients)
+    activity = new_activity(teacher, 2)
+    chosen = choose(teacher, activity)
+    assert chosen.status_code == 201, chosen.text
+    assert chosen.json()["warnings"]["outputFolderSharing"] == expected
+    base = f"/api/teacher/activities/{activity['id']}"
+    kept = teacher.get(f"{base}/mapping").json()
+    assert kept["warnings"]["outputFolderSharing"] == expected
+    confirmed = teacher.post(f"{base}/mapping/confirm", json={"expectedRevision": kept["revision"]})
+    assert confirmed.status_code == 200, confirmed.text
+    assert confirmed.json()["warnings"]["outputFolderSharing"] == expected
+    assert google.count("copy") == 1
+
+
+def test_uploaded_workbooks_carry_no_folder_warning(clients):
+    s = scenario(clients, start=False)
+    preview = s["teacher"].get(f"/api/teacher/activities/{s['id']}/mapping").json()
+    assert "outputFolderSharing" not in preview["warnings"]

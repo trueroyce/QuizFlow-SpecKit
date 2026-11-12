@@ -18,20 +18,71 @@ interface ResultQuestion {
   submissions: ResultRow[];
 }
 
+interface SummaryRow {
+  groupId: string;
+  groupName: string;
+  submitted: number;
+  fastest: number;
+}
+
 interface FinalResults {
   state: string;
   questions: ResultQuestion[];
+  summary?: SummaryRow[];
 }
 
-export function Results({ activityId, highlightGroupId }: { activityId: string; highlightGroupId?: string }) {
+// The reveal is decoration only: every result is in the page from the start, the order of
+// appearance is the question order, and nothing here decides or changes a result.
+const REVEAL_STEP_MS = 700;
+const REVEAL_TOTAL_MS = 8000;
+
+function alreadyRevealed(activityId: string): boolean {
+  try {
+    return window.sessionStorage.getItem(`quizflow-revealed-${activityId}`) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function rememberRevealed(activityId: string): void {
+  try {
+    window.sessionStorage.setItem(`quizflow-revealed-${activityId}`, "1");
+  } catch {
+    // Storage can be unavailable; the reveal then simply plays again next time.
+  }
+}
+
+export function Results({
+  activityId,
+  highlightGroupId,
+  teacher = false,
+}: {
+  activityId: string;
+  highlightGroupId?: string;
+  teacher?: boolean;
+}) {
   const [results, setResults] = useState<FinalResults | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [revealing, setRevealing] = useState(false);
 
   useEffect(() => {
     request<FinalResults>(`/api/activities/${activityId}/results`)
       .then(setResults)
       .catch((caught: ApiRequestError) => setError(caught.message));
   }, [activityId]);
+
+  const ended = results?.state === "ENDED";
+  const count = results?.questions.length ?? 0;
+  const step = count > 0 ? Math.min(REVEAL_STEP_MS, REVEAL_TOTAL_MS / count) : 0;
+
+  // Plays once per activity in this tab, only for final results, and ends by itself.
+  useEffect(() => {
+    if (!ended || count === 0 || alreadyRevealed(activityId)) return;
+    rememberRevealed(activityId);
+    setRevealing(true);
+    const timer = window.setTimeout(() => setRevealing(false), step * count + 600);
+    return () => window.clearTimeout(timer);
+  }, [activityId, ended, count, step]);
 
   if (error) return <p role="alert" className="error">{error}</p>;
   if (!results) return <p>結果載入中…</p>;
@@ -40,8 +91,36 @@ export function Results({ activityId, highlightGroupId }: { activityId: string; 
     <section className="card" aria-label="逐題結果">
       <h2>逐題結果</h2>
       <p className="muted">「最快有效提交」只代表最先被伺服器接受的完整答案，不代表答案正確。</p>
-      {results.questions.map((question) => (
-        <article key={question.id} className="result">
+      {teacher && results.state === "ENDED" && (
+        <p><a href={`/api/teacher/activities/${activityId}/results.csv`} download>下載結果 CSV</a></p>
+      )}
+      {results.summary && results.summary.length > 0 && (
+        <table aria-label="參與摘要">
+          <caption>參與摘要（只計算有效提交，不代表答案正確）</caption>
+          <thead><tr><th>組別</th><th>有效提交題數</th><th>最快題數</th></tr></thead>
+          <tbody>
+            {results.summary.map((row) => (
+              <tr key={row.groupId} className={row.groupId === highlightGroupId ? "own" : undefined}>
+                <td>{row.groupName}</td>
+                <td>{row.submitted}</td>
+                <td>{row.fastest}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {revealing && (
+        <p className="reveal-bar">
+          <span>結果揭曉中…</span>
+          <button type="button" className="secondary" onClick={() => setRevealing(false)}>略過動畫，直接看全部結果</button>
+        </p>
+      )}
+      {results.questions.map((question, index) => (
+        <article
+          key={question.id}
+          className={revealing ? "result reveal" : "result"}
+          style={revealing ? { animationDelay: `${Math.round(index * step)}ms` } : undefined}
+        >
           <h3>
             第 {question.displayNumber} 題{question.sheetName ? `（${question.sheetName}）` : ""}：
             {question.winner ? <span className="winner">最快有效提交 {question.winner.groupName}</span> : <span>無人有效提交</span>}

@@ -18,7 +18,8 @@ from app.errors import ApiError
 from app.limits import MAX_WORKBOOK_BYTES
 from app.models import Activity, TeacherSession
 from app.services import activity as activity_service
-from app.services import auth, export, google_oauth, mapping, native_sheets, projection
+from app import samples
+from app.services import auth, csv_export, export, google_config, google_oauth, mapping, native_sheets, projection
 
 router = APIRouter(prefix="/teacher")
 
@@ -31,6 +32,7 @@ class TeacherLogin(BaseModel):
 class ActivityCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     groupCount: StrictInt
+    name: str | None = Field(default=None, max_length=1000)
 
 
 class MappingPart(BaseModel):
@@ -74,6 +76,11 @@ class GoogleSource(BaseModel):
     requestId: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
 
 
+class ExampleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: str = Field(max_length=20)
+
+
 class ActivityEnd(BaseModel):
     model_config = ConfigDict(extra="forbid")
     confirmed: bool
@@ -115,10 +122,11 @@ def logout(
 def create_activity(
     body: ActivityCreate, request: Request, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
 ) -> dict[str, Any]:
-    created = activity_service.create_activity(db, teacher.teacher_id, body.groupCount, request.app.state.cipher)
+    created = activity_service.create_activity(db, teacher.teacher_id, body.groupCount, request.app.state.cipher, body.name)
     return {
         "id": str(created.id),
         "activityCode": created.activity_code,
+        "name": created.name,
         "state": created.state,
         "groups": [{"id": str(g.id), "name": g.display_name} for g in activity_service.groups_of(db, created.id)],
     }
@@ -127,7 +135,28 @@ def create_activity(
 @router.get("/activities")
 def list_activities(teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)) -> dict[str, Any]:
     rows = db.execute(select(Activity).where(Activity.owner_id == teacher.teacher_id)).scalars().all()
-    return {"activities": [{"id": str(a.id), "activityCode": a.activity_code, "state": a.state} for a in rows]}
+    return {
+        "activities": [
+            {"id": str(a.id), "activityCode": a.activity_code, "name": a.name, "state": a.state, "archived": a.archived_at is not None}
+            for a in rows
+        ]
+    }
+
+
+@router.post("/activities/{activity_id}/archive")
+def archive_activity(
+    activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+) -> dict[str, bool]:
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    return {"archived": activity_service.set_archived(db, activity, True, now(request)).archived_at is not None}
+
+
+@router.post("/activities/{activity_id}/unarchive")
+def unarchive_activity(
+    activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+) -> dict[str, bool]:
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    return {"archived": activity_service.set_archived(db, activity, False, now(request)).archived_at is not None}
 
 
 @router.get("/activities/{activity_id}/join-info")
@@ -153,6 +182,20 @@ def upload_workbook(
     return mapping.preview(mapping.import_workbook(db, request.app.state.workbook_store, activity, file.filename or "", data))
 
 
+@router.post("/activities/{activity_id}/example", status_code=201)
+def load_example(
+    activity_id: uuid.UUID,
+    body: ExampleRequest,
+    request: Request,
+    teacher: TeacherSession = Depends(require_teacher),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Import one of the two official sample workbooks through the same path as an upload."""
+    name, data = samples.sample(body.kind)
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    return mapping.preview(mapping.import_workbook(db, request.app.state.workbook_store, activity, name, data))
+
+
 @router.post("/activities/{activity_id}/google-source", status_code=201)
 def choose_google_source(
     activity_id: uuid.UUID,
@@ -163,7 +206,7 @@ def choose_google_source(
 ) -> dict[str, Any]:
     """Copy a native Google Sheet into a frozen snapshot and use it as the activity's source."""
     state = request.app.state
-    token = google_oauth.access_token_for(db, state.cipher, state.settings, teacher.teacher_id)
+    token = google_oauth.access_token_for(db, state.cipher, google_config.settings_for(db, state.cipher, state.settings), teacher.teacher_id)
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
     version = native_sheets.import_source(
         db, state.workbook_store, activity, token, body.spreadsheetId, body.folderId, body.requestId
@@ -214,6 +257,8 @@ def start_activity(
     activity_id: uuid.UUID, body: ActivityStart, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
 ) -> dict[str, str]:
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    if activity.archived_at is not None and activity.state == "WAITING":
+        raise ApiError(409, "ACTIVITY_ARCHIVED", "這個活動已封存，請先還原再開始。")
     started = mapping.start_activity(db, activity, body.mappingVersionId)
     return {"state": started.state}
 
@@ -233,6 +278,22 @@ def teacher_snapshot(activity_id: uuid.UUID, request: Request, teacher: TeacherS
     return projection.teacher_snapshot(request.app.state.engine, activity_id, teacher.teacher_id)
 
 
+@router.get("/activities/{activity_id}/results.csv")
+def results_csv(
+    activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+) -> Response:
+    """All valid submissions as CSV, from the same data as the results page (FR-M07-05)."""
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
+    if activity.state != "ENDED":
+        raise ApiError(409, "NOT_STARTED", "活動結束後才能下載結果 CSV。")
+    data = csv_export.render(export.teacher_results(request.app.state.engine, activity.id))
+    return Response(
+        data,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(csv_export.filename(activity.activity_code))}"},
+    )
+
+
 @router.post("/activities/{activity_id}/exports")
 def create_export(
     activity_id: uuid.UUID,
@@ -245,7 +306,7 @@ def create_export(
     if body.kind == "sheets":
         native_sheets.exportable_workbook(db, activity)
         state = request.app.state
-        token = google_oauth.access_token_for(db, state.cipher, state.settings, teacher.teacher_id)
+        token = google_oauth.access_token_for(db, state.cipher, google_config.settings_for(db, state.cipher, state.settings), teacher.teacher_id)
         status, view = native_sheets.create_export(db, activity, token, body.operationId)
         return JSONResponse(view, status_code=status)
     status, view = export.create_export(

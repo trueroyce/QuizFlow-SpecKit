@@ -28,7 +28,7 @@ export interface MappingView {
   sourceKind?: "XLSX" | "NATIVE_SHEETS";
   sheets: { identity: string; name: string; selected: boolean }[];
   confirmSheetQualifier: boolean;
-  warnings: { unsupportedObjects: string[] };
+  warnings: { unsupportedObjects: string[]; outputFolderSharing?: "PUBLIC" | "DOMAIN" | "PRIVATE" | "UNKNOWN" };
   questions: MappingQuestion[];
 }
 
@@ -100,6 +100,10 @@ export function MappingPreview({ activityId, onStarted, googleReady = false, onS
     const body = new FormData();
     body.append("file", file);
     void run(async () => show(await request<MappingView>(`${base}/workbooks`, { method: "POST", body })));
+  }
+
+  function loadExample(kind: "single" | "grouped") {
+    void run(async () => show(await request<MappingView>(`${base}/example`, { method: "POST", json: { kind } })));
   }
 
   function chooseFromGoogle() {
@@ -208,6 +212,13 @@ export function MappingPreview({ activityId, onStarted, googleReady = false, onS
         </label>
         <button type="submit" disabled={busy || !file}>匯入</button>
       </form>
+      {mapping?.status !== "FROZEN" && (
+        <p>
+          或載入範例學習單：
+          <button type="button" className="secondary" disabled={busy} onClick={() => loadExample("single")}>載入單題範例</button>{" "}
+          <button type="button" className="secondary" disabled={busy} onClick={() => loadExample("grouped")}>載入題組範例</button>
+        </p>
+      )}
       {googleReady && mapping?.status !== "FROZEN" && (
         <p>
           <button type="button" className="secondary" disabled={busy} onClick={() => void chooseFromGoogle()}>
@@ -217,6 +228,15 @@ export function MappingPreview({ activityId, onStarted, googleReady = false, onS
       )}
       {mapping?.sourceKind === "NATIVE_SHEETS" && (
         <p className="notice">來源是 Google 試算表的凍結快照；原件之後的修改不會影響這個活動。</p>
+      )}
+      {(mapping?.warnings.outputFolderSharing === "PUBLIC" || mapping?.warnings.outputFolderSharing === "DOMAIN") && (
+        <p className="warning">
+          提醒：輸出資料夾目前{mapping.warnings.outputFolderSharing === "PUBLIC" ? "任何知道連結的人都能開啟" : "整個網域的人都能開啟"}，
+          快照與完成版會放在這裡。若不希望學生看到，請先到 Google 雲端硬碟改成不公開。
+        </p>
+      )}
+      {mapping?.warnings.outputFolderSharing === "UNKNOWN" && (
+        <p className="muted">無法確認輸出資料夾是否公開，請自行到 Google 雲端硬碟確認。</p>
       )}
       {error && <p role="alert" className="error">{error}</p>}
       {mapping && (

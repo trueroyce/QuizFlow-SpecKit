@@ -9,8 +9,8 @@
 | POST /api/teacher/session | 管理密碼驗證；限流 | password | 200，HttpOnly teacher cookie；不回secret |
 | GET /api/teacher/session | 教師session | — | 200，供頁面重新整理時確認登入狀態 |
 | DELETE /api/teacher/session | 教師session | CSRF | 204，撤銷自己session |
-| GET /api/teacher/activities | 教師 | — | 200，自己擁有的活動清單 |
-| POST /api/teacher/activities | 教師 | groupCount（2～20的整數，本線立場待核定） | 201，activity＋恰N組；密碼分發資料僅owner；組別名稱「第 N 組」 |
+| GET /api/teacher/activities | 教師 | — | 200，自己擁有的活動清單（id、activityCode、name、state） |
+| POST /api/teacher/activities | 教師 | groupCount（2～20的整數，本線立場待核定）、name?（選填，去前後空白，最多 60 字、不含控制字元；本線，2026-11-12） | 201，activity＋恰N組＋name（未填為 null）；密碼分發資料僅owner；組別名稱「第 N 組」；name 只回給 owner，不出現在學生端回應 |
 | GET /api/teacher/activities/{id}/join-info | owning teacher | — | 200，活動碼與各組密碼；無公共cache |
 | GET /api/join-options | 匿名；統一限流 | activityCode | 200，活動基本狀態與組別label/id；不含密碼、成員數或進度 |
 | POST /api/member/session | WAITING/ACTIVE | activityCode,groupId,groupPassword（活動碼與密碼先轉大寫並去前後空白） | 201，member cookie；group由驗證結果固定 |
@@ -18,6 +18,7 @@
 | DELETE /api/member/session | member | CSRF | 204，撤銷自己session但不刪group提交 |
 | GET /api/activities/{id}/self | member/owner | — | 200，自己的role-scoped snapshot |
 | POST /api/teacher/activities/{id}/workbooks | owner,WAITING | multipart xlsx | 201 sourceId+candidate map/warnings（含不支援物件清單）；不自動確認；題組（一題多個小題）保留為同一題，不拆題（2026-11-12 起可確認，原為 P0 阻擋） |
+| POST /api/teacher/activities/{id}/example | owner,WAITING | kind：single（單題範例）或 grouped（題組範例） | 201 同 workbooks 的 preview；讀 `backend/app/samples/` 的兩份官方範本，走與上傳相同的 import_workbook；活動已開始 409 MAPPING_FROZEN；其他 kind 422；非 owner 404（本線，2026-11-12） |
 | GET /api/teacher/activities/{id}/mapping | owner | — | 200 preview，sheet/anchor/merge/previewText/confidence/reason |
 | PATCH /api/teacher/activities/{id}/mapping | owner,WAITING | expectedRevision,targets,selectedSheets（可改答案格、增刪題目；有文字的格子須overwriteConfirmed） | 200新revision；409 stale；不越過確認；公式、題目文字、小題標記一律拒絕 |
 | POST /api/teacher/activities/{id}/mapping/confirm | owner,WAITING | expectedRevision,acknowledgedWarnings | 200 confirmed version或422 mapping errors；有未確認的不支援物件警告時422 |
@@ -25,11 +26,19 @@
 | POST /api/activities/{id}/questions/{qid}/submissions | verified member | requestId,mappingVersionId,answers[{partId,text}] | 201只回本組receipt；重播200；新答案只能ACTIVE |
 | GET /api/teacher/activities/{id}/snapshot | owner | — | 200 phase+所有組別答案/順位/題提交數 |
 | POST /api/teacher/activities/{id}/end | owner,ACTIVE | confirmed:true | 200 ENDED；重送既有ENDED不增加序列 |
-| GET /api/activities/{id}/results | existing member/owner | — | member ENDED才200，否則403 RESULTS_NOT_PUBLIC；teacher可讀相應狀態全部結果；逐題winner、各組順位與答案 |
-| POST /api/teacher/activities/{id}/exports | owner,ENDED | kind:xlsx、csv或已授權sheets；operationId | 201已驗證artifact，或202 job；UNKNOWN只回待核對，不給成功或完成連結 |
+| GET /api/activities/{id}/results | existing member/owner | — | member ENDED才200，否則403 RESULTS_NOT_PUBLIC；teacher可讀相應狀態全部結果；逐題winner、各組順位與答案；`summary`：每組 groupId、groupName、submitted（有效提交題數）、fastest（最快題數），沒有提交的組別為 0，不含答對率（本線，FR-M07-06，2026-11-12） |
+| POST /api/teacher/activities/{id}/exports | owner,ENDED | kind:xlsx或已授權sheets（本線 csv 改由下一列 GET 提供，此處回 422 並指向該路徑，2026-11-12）；operationId | 201已驗證artifact，或202 job；UNKNOWN只回待核對，不給成功或完成連結 |
+| GET /api/teacher/activities/{id}/results.csv | owner,ENDED | — | 200 `text/csv; charset=utf-8`，UTF-8 BOM；欄位：題號、工作表（同號跨表時才有值）、小題（題組才有值）、組別、順位、是否最快、答案；每筆有效提交的每個小題一列，與 results 同一份資料；以 =、+、-、@、Tab、CR 開頭的儲存格前加單引號；未結束 409 NOT_STARTED；非 owner 404、未登入 401（本線，FR-M07-05，2026-11-12） |
 | GET /api/teacher/activities/{id}/exports/{eid} | owner | — | 200狀態；COMPLETE才附授權下載路徑或核實可存取的completed copy連結，並附unpreservedObjects與noWinners提示；不自動擴權 |
 | GET /api/teacher/activities/{id}/exports/{eid}/download | owner,COMPLETE | — | 200 binary，檔名「原檔名_完成版.xlsx」且經安全處理；不可藉eid跨活動下載 |
 | POST /api/teacher/activities/{id}/sheets-import | owner,WAITING,P1 | validatedSheetsUrl,operationId | 完整native workbook snapshot後同candidate→preview→confirm流程；權限不足明示，不退回宣稱成功 |
+| GET /api/teacher/google/status | 教師 | — | 200 connected、email、configured、pickerConfigured、source（environment／web／null）、unreadable、redirectUri、defaultRedirectUri；**任何情況都不回傳用戶端密鑰或 Picker API 金鑰**（本線，2026-11-12） |
+| POST /api/teacher/google/config | 教師；CSRF | clientId（須以 .apps.googleusercontent.com 結尾）、clientSecret、redirectUri?（空白時用 `{allowed_origins[0]}/api/teacher/google/callback`）、pickerApiKey?、projectNumber?（純數字，與 pickerApiKey 一起填或都不填）；前後空白去除 | 200 同 status；密鑰與 API 金鑰以 DisplayCipher 加密存本機資料庫；422 INVALID_REQUEST（details.field）；環境變數已提供完整用戶端時 409 GOOGLE_CONFIG_FROM_ENVIRONMENT；更換 clientId 會移除舊用戶端發出的帳號連結（本線，2026-11-12） |
+| DELETE /api/teacher/google/config | 教師；CSRF | — | 204 刪除網頁設定；當時未用環境變數時一併移除帳號連結；重複呼叫無副作用（本線，2026-11-12） |
+
+原生來源的 mapping preview（`google-source`、`GET/PATCH mapping`、`confirm`）在 `warnings.outputFolderSharing` 回報輸出資料夾的分享狀態：PUBLIC（anyone）、DOMAIN、PRIVATE、UNKNOWN（讀不到權限）。只提醒，不阻擋確認或開始；上傳 .xlsx 的 preview 沒有這個欄位（本線，2026-11-12，未對真實 Google 驗證）。
+
+Google 設定讀取順序（本線，2026-11-12）：環境變數有完整 OAuth 用戶端（ID、密鑰、重新導向網址）時整組使用環境變數（含 Picker 值），否則使用網頁設定；兩個來源不逐欄混用。其他 `/api/teacher/google/*` 端點（authorize、callback、account、check、picker-config）與 `google-source` 尚未寫入本表，見 docs/OPERATIONS-LOG.md 第 8 節。
 
 共同限流提案：每(輸入活動碼,目標組別,來源)的rolling60秒內10次failed join；第10次失敗本身回JOIN_INVALID，之後拒絕後續join60秒並附retry-after，拒絕請求不重設期限；成功驗證不累積失敗。值仍待實際兩組核定。
 

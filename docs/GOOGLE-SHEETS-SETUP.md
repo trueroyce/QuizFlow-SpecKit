@@ -2,7 +2,7 @@
 
 本文件只涵蓋 T077 最小 spike 的第一步：**讓教師帳號能連上 Google**。不涵蓋複製、凍結快照、映射或完成版寫入——那些仍是 common/SHEETS-FEASIBILITY.md 的 GS-F02～F08，全部 NOT_RUN。
 
-這一步需要你自己在 Google Cloud 建立憑證；本機程式不會、也不能代替你建立 Google 帳號或雲端專案。完成前，`/api/teacher/google/*` 端點會回應 `GOOGLE_NOT_CONFIGURED`。
+這一步需要你自己在 Google Cloud 建立憑證；本機程式不會、也不能代替你建立 Google 帳號或雲端專案。完成前，`/api/teacher/google/*` 端點會回應 `GOOGLE_NOT_CONFIGURED`。憑證可以用環境變數（第 2、5 節）或直接在教師頁填寫（第 1.5 節）。
 
 ## 1. 在 Google Cloud Console 建立 OAuth 用戶端
 
@@ -15,6 +15,24 @@
 
      （本線用 `run_local.py` 啟動時，頁面與 API 都在 8000，與 OpenSpec 的 3000/5173 不同，照這裡的值填。）
 5. 建立後會拿到 Client ID 與 Client secret。**不要貼進聊天、commit 或任何文件**。
+
+## 1.5 改用網頁填寫（不必設環境變數）
+
+2026-11-12 起，也可以不設任何 `QUIZFLOW_GOOGLE_*` 環境變數，直接在教師頁填：
+
+1. 用 `run_local.py --build` 啟動，開 `http://127.0.0.1:8000/teacher` 登入。
+2. 「原生 Google Sheets 連結」卡片會顯示表單：用戶端 ID、用戶端密鑰、重新導向網址（選填）、Picker API 金鑰（選填）、專案編號（選填）。卡片上會寫出要登記到 Google Cloud 的重新導向 URI（預設 `http://127.0.0.1:8000/api/teacher/google/callback`）。
+3. 按「儲存 Google 設定」。欄位會立刻清空，之後頁面只顯示「設定來源：網頁設定」與重新導向網址，**不會再顯示密鑰或 API 金鑰**。
+4. 再按「連結 Google 帳號」，流程同第 4 節。
+
+存放位置與注意事項：
+
+- 用戶端密鑰與 Picker API 金鑰用伺服器金鑰（`quizflow-local\config.json` 裡 `run_local.py` 產生的 secret key）**加密後**存在本機資料庫（`D:\BA\Competition\finalproject\quizflow-local`）；用戶端 ID、重新導向網址、專案編號不是機密，以明文存放。這些資料都不在 git 專案裡。
+- 若伺服器金鑰變了（例如刪掉 `quizflow-local\config.json`），舊設定會無法解密，卡片會提示「請清除後重新填寫」。
+- 「清除設定」會刪除網頁設定，並一併取消 Google 帳號連結（舊的授權屬於舊的用戶端）。更換成不同的用戶端 ID 時也會取消連結。
+- 選檔器需要 API 金鑰與專案編號**一起**填，只填一個會被拒絕。
+- **環境變數優先**：只要第 2 節的三個變數都設了，就整組使用環境變數（包含第 5 節的兩個 Picker 變數），網頁設定會被忽略，表單也不會出現；此時要改用網頁設定，請關掉 PowerShell 視窗（或移除那些變數）後重新啟動。
+- 用網頁填的憑證實際登入 Google 這件事，2026-11-12 夜間只做了模擬測試，尚未由使用者實測。
 
 ## 2. 啟動前在 PowerShell 設定三個變數
 
@@ -80,7 +98,7 @@ $env:QUIZFLOW_GOOGLE_PROJECT_NUMBER = "<專案編號>"
 
 ## 7. 還沒做的事
 
-- 檢查輸出資料夾是否公開（OpenSpec 組有做，本線只在選檔視窗標題提醒）。
+- 輸出資料夾公開檢查：2026-11-12 起，選完資料夾後會另外向 Google 查這個資料夾的分享設定；任何知道連結的人或整個網域可開啟時，對應預覽會顯示提醒，但**不會擋下**。查不到（Google 拒絕、沒有回傳這個欄位、連線失敗）時只顯示「無法確認」。這個查詢**尚未對真實 Google 測過**，不知道 `drive.file` 權限下是否讀得到；OpenSpec 組是直接擋下，本線只提醒。
 - 上面三項新功能的真實 Google 測試。
 - GS-F01～GS-F08 的實際證據：需要你用真實帳號和兩份官方範本各跑一次，並人工開表覆核。
 

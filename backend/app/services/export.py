@@ -14,7 +14,8 @@ from sqlalchemy.orm import Session
 
 from app.errors import ApiError
 from app.models import Activity, AnswerTarget, ExportArtifact, MappingVersion, MemberSession, Question, Workbook
-from app.services import projection, xlsx_adapter
+from app.services import activity as activity_service
+from app.services import projection, summary, xlsx_adapter
 from app.services.xlsx_adapter import AnswerWrite, WorkbookRejected
 from app.storage.workbooks import StorageError, WorkbookStore
 
@@ -41,8 +42,9 @@ def _final_results(db: Session, activity_id: uuid.UUID) -> dict[str, Any]:
     activity = db.get(Activity, activity_id)
     if activity is None:
         raise ApiError(404, "RESOURCE_NOT_FOUND", "找不到資源。")
+    groups = [(str(g.id), g.display_name) for g in activity_service.groups_of(db, activity_id)]
     if activity.frozen_mapping_version_id is None:
-        return {"state": activity.state, "questions": []}
+        return {"state": activity.state, "questions": [], "summary": summary.summarize(groups, [])}
     questions = list(
         db.execute(
             select(Question).where(Question.mapping_version_id == activity.frozen_mapping_version_id).order_by(Question.display_order)
@@ -72,7 +74,7 @@ def _final_results(db: Session, activity_id: uuid.UUID) -> dict[str, Any]:
                 "submissions": rows,
             }
         )
-    return {"state": activity.state, "questions": output}
+    return {"state": activity.state, "questions": output, "summary": summary.summarize(groups, output)}
 
 
 def _winner_writes(db: Session, activity: Activity) -> list[AnswerWrite]:
@@ -136,6 +138,9 @@ def _fail(db: Session, artifact: ExportArtifact, code: str, cause: Exception | N
 def create_export(
     db: Session, source_store: WorkbookStore, export_store: WorkbookStore, activity: Activity, kind: str, operation_id: str
 ) -> tuple[int, dict[str, Any]]:
+    if kind == "csv":
+        # CSV is not a completed workbook; it is a plain GET of the results (results.csv).
+        raise ApiError(422, "INVALID_REQUEST", "結果 CSV 請改用 GET /api/teacher/activities/{id}/results.csv 下載。")
     if kind != "xlsx":
         raise ApiError(422, "INVALID_REQUEST", "本輪只提供 xlsx 完成版。")
     if activity.state != "ENDED":

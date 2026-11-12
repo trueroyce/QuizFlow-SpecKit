@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import select
@@ -17,13 +18,31 @@ GROUP_COUNT_MAX = 20
 CODE_ATTEMPTS = 5
 
 
-def create_activity(db: Session, owner_id: uuid.UUID, group_count: int, cipher: auth.DisplayCipher) -> Activity:
+MAX_ACTIVITY_NAME = 60
+
+
+def clean_name(name: str | None) -> str | None:
+    """Trimmed; blank means no name. Control characters and over-long names are refused."""
+    text = (name or "").strip()
+    if not text:
+        return None
+    if len(text) > MAX_ACTIVITY_NAME or any(not c.isprintable() for c in text):
+        raise ApiError(400, "INVALID_REQUEST", f"活動名稱最多 {MAX_ACTIVITY_NAME} 個字，且不能含控制字元。")
+    return text
+
+
+def create_activity(
+    db: Session, owner_id: uuid.UUID, group_count: int, cipher: auth.DisplayCipher, name: str | None = None
+) -> Activity:
     if not GROUP_COUNT_MIN <= group_count <= GROUP_COUNT_MAX:
         raise ApiError(400, "INVALID_REQUEST", f"組數必須是 {GROUP_COUNT_MIN} 到 {GROUP_COUNT_MAX} 的整數。")
+    name = clean_name(name)
     secrets_by_group = [auth.random_code(auth.GROUP_PASSWORD_LENGTH) for _ in range(group_count)]
     verifiers = [auth.hash_password(p) for p in secrets_by_group]
     for _ in range(CODE_ATTEMPTS):
-        activity = Activity(id=uuid.uuid4(), owner_id=owner_id, activity_code=auth.random_code(auth.ACTIVITY_CODE_LENGTH))
+        activity = Activity(
+            id=uuid.uuid4(), owner_id=owner_id, activity_code=auth.random_code(auth.ACTIVITY_CODE_LENGTH), name=name
+        )
         db.add(activity)
         try:
             db.flush()
@@ -79,6 +98,22 @@ def join_options(db: Session, code: str) -> dict[str, Any]:
         "state": activity.state,
         "groups": [{"id": str(g.id), "name": g.display_name} for g in groups_of(db, activity.id)],
     }
+
+
+def set_archived(db: Session, activity: Activity, archived: bool, now: datetime) -> Activity:
+    """`activity` must already be locked. Archiving only hides it from the list; results and files stay.
+
+    A running activity cannot be archived: students are still using it. An archived activity
+    that never started must be restored before it can start, so nothing runs while hidden.
+    """
+    if archived and activity.state == "ACTIVE":
+        raise ApiError(409, "ACTIVITY_ACTIVE", "進行中的活動不能封存，請先結束活動。")
+    if archived and activity.archived_at is None:
+        activity.archived_at = now
+    if not archived:
+        activity.archived_at = None
+    db.commit()
+    return activity
 
 
 def end_activity(db: Session, activity: Activity) -> Activity:

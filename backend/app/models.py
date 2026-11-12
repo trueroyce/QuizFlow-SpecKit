@@ -49,10 +49,14 @@ class Activity(Base):
     id: Mapped[uuid.UUID] = _uuid_pk()
     owner_id: Mapped[uuid.UUID] = mapped_column(Uuid)
     activity_code: Mapped[str] = mapped_column(Text, unique=True)
+    # Optional label shown only to the owning teacher (migration 0005).
+    name: Mapped[Optional[str]] = mapped_column(Text)
     state: Mapped[str] = mapped_column(Text, default="WAITING", server_default="WAITING")
     event_seq: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     frozen_mapping_version_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid)
     ended_event_seq: Mapped[Optional[int]] = mapped_column(BigInteger)
+    # Hidden from the teacher's list when set (migration 0006). Nothing is deleted and the phase is untouched.
+    archived_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
         CheckConstraint("state IN ('WAITING','ACTIVE','ENDED')", name="state_known"),
@@ -274,6 +278,24 @@ class GoogleAccount(Base):
     scope: Mapped[str] = mapped_column(Text)
     encrypted_refresh_token: Mapped[bytes] = mapped_column(LargeBinary)
     connected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class GoogleClientConfig(Base):
+    """The teacher's own Google Cloud OAuth client, typed into the teacher page instead of
+    environment variables. The client secret and the Picker API key are stored encrypted
+    (DisplayCipher) and are never returned by any endpoint. Environment variables, when
+    set, take precedence over this row (see app/services/google_config.py).
+    """
+
+    __tablename__ = "google_client_configs"
+
+    teacher_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    client_id: Mapped[str] = mapped_column(Text)
+    encrypted_client_secret: Mapped[bytes] = mapped_column(LargeBinary)
+    redirect_uri: Mapped[Optional[str]] = mapped_column(Text)
+    encrypted_picker_api_key: Mapped[Optional[bytes]] = mapped_column(LargeBinary)
+    project_number: Mapped[Optional[str]] = mapped_column(Text)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 

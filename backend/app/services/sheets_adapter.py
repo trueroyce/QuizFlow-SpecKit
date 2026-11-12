@@ -86,6 +86,29 @@ def file_info(token: str, file_id: str) -> dict[str, Any]:
     ).json()
 
 
+def folder_sharing(token: str, folder_id: str) -> str:
+    """PUBLIC (anyone with the link), DOMAIN, PRIVATE, or UNKNOWN. Advisory only, never raises.
+
+    Asked in a call of its own so that a refusal of the permissions field (possible under
+    the drive.file grant, not yet tried against real Google) cannot break file_info.
+    """
+    try:
+        body = _call(
+            "GET", f"{DRIVE_FILES}/{folder_id}", token, params={"fields": "permissions(type,role)", "supportsAllDrives": "true"}
+        ).json()
+    except (GoogleFailure, ValueError):
+        return "UNKNOWN"
+    permissions = body.get("permissions") if isinstance(body, dict) else None
+    if not isinstance(permissions, list):
+        return "UNKNOWN"
+    kinds = {p.get("type") for p in permissions if isinstance(p, dict)}
+    if "anyone" in kinds:
+        return "PUBLIC"
+    if "domain" in kinds:
+        return "DOMAIN"
+    return "PRIVATE"
+
+
 def find_copies(token: str, operation: str) -> list[str]:
     """Files this app created for one operation id. Used before any copy is made or repeated."""
     escaped = operation.replace("\\", "\\\\").replace("'", "\\'")
