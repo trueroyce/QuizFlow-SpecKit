@@ -17,7 +17,7 @@
 | GET /api/member/session | member | — | 200，自己的activityId、groupId、組別名稱；供重新整理恢復原組 |
 | DELETE /api/member/session | member | CSRF | 204，撤銷自己session但不刪group提交 |
 | GET /api/activities/{id}/self | member/owner | — | 200，自己的role-scoped snapshot |
-| POST /api/teacher/activities/{id}/workbooks | owner,WAITING | multipart xlsx | 201 sourceId+candidate map/warnings（含不支援物件清單）；不自動確認；P0遇題組標歧義 |
+| POST /api/teacher/activities/{id}/workbooks | owner,WAITING | multipart xlsx | 201 sourceId+candidate map/warnings（含不支援物件清單）；不自動確認；題組（一題多個小題）保留為同一題，不拆題（2026-11-12 起可確認，原為 P0 阻擋） |
 | GET /api/teacher/activities/{id}/mapping | owner | — | 200 preview，sheet/anchor/merge/previewText/confidence/reason |
 | PATCH /api/teacher/activities/{id}/mapping | owner,WAITING | expectedRevision,targets,selectedSheets（可改答案格、增刪題目；有文字的格子須overwriteConfirmed） | 200新revision；409 stale；不越過確認；公式、題目文字、小題標記一律拒絕 |
 | POST /api/teacher/activities/{id}/mapping/confirm | owner,WAITING | expectedRevision,acknowledgedWarnings | 200 confirmed version或422 mapping errors；有未確認的不支援物件警告時422 |

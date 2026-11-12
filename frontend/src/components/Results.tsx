@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiRequestError, request } from "../api/client";
 import { newId } from "../api/ids";
 
@@ -54,7 +54,7 @@ export function Results({ activityId, highlightGroupId }: { activityId: string; 
                   <tr key={row.groupId} className={row.groupId === highlightGroupId ? "own" : undefined}>
                     <td className={row.winner ? "winner" : undefined}>{row.rank}</td>
                     <td>{row.groupName}</td>
-                    <td style={{ whiteSpace: "pre-wrap" }}>{row.answers.map((a) => a.text).join("\n")}</td>
+                    <td style={{ whiteSpace: "pre-wrap" }}>{row.answers.map((a) => (row.answers.length > 1 ? `${a.label} ${a.text}` : a.text)).join("\n")}</td>
                   </tr>
                 ))}
               </tbody>
@@ -72,9 +72,12 @@ interface ExportView {
   noWinners: boolean;
   unpreservedObjects: string[];
   downloadPath: string | null;
+  openUrl?: string | null;
 }
 
-export function ExportPanel({ activityId }: { activityId: string }) {
+export function ExportPanel({ activityId, native = false }: { activityId: string; native?: boolean }) {
+  // A native copy keeps one operation id, so pressing again checks the earlier attempt instead of copying twice.
+  const nativeOperation = useRef(newId());
   const [view, setView] = useState<ExportView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -86,7 +89,7 @@ export function ExportPanel({ activityId }: { activityId: string }) {
       setView(
         await request<ExportView>(`/api/teacher/activities/${activityId}/exports`, {
           method: "POST",
-          json: { kind: "xlsx", operationId: newId() },
+          json: native ? { kind: "sheets", operationId: nativeOperation.current } : { kind: "xlsx", operationId: newId() },
         }),
       );
     } catch (caught) {
@@ -100,8 +103,16 @@ export function ExportPanel({ activityId }: { activityId: string }) {
   return (
     <section className="card">
       <h2>完成版學習單</h2>
-      <button type="button" disabled={busy} onClick={() => void create()}>{busy ? "產生中…" : "產生完成版"}</button>
+      <button type="button" disabled={busy} onClick={() => void create()}>
+        {busy ? "產生中…" : native ? "建立／驗證 Google 完成版" : "產生完成版"}
+      </button>
       {error && <p role="alert" className="error">{error}</p>}
+      {view?.status === "COMPLETE" && view.openUrl && (
+        <>
+          {view.noWinners && <p className="notice">本次沒有勝出答案，內容與來源快照相同。</p>}
+          <p><a href={view.openUrl} target="_blank" rel="noopener noreferrer">開啟 Google 完成版（已讀回驗證）</a></p>
+        </>
+      )}
       {view?.status === "COMPLETE" && view.downloadPath && (
         <>
           {view.noWinners && <p className="notice">本次沒有勝出答案，內容與原學習單相同。</p>}

@@ -79,8 +79,6 @@ def _issues(document: dict[str, Any]) -> dict[int, list[dict[str, str]]]:
         per_sheet.add(key)
         if len(seen[question["displayNumber"]]) > 1 and not document.get("confirmSheetQualifier"):
             found.append({"code": "AMBIGUOUS_SHEET", "message": "不同工作表有相同題號，請選擇工作表或確認同時使用。"})
-        if len(question["parts"]) > 1:
-            found.append({"code": "GROUP_UNSUPPORTED", "message": "題組尚未支援。"})
         for part in question["parts"]:
             if part["anchor"] is None:
                 found.append({"code": part.get("blocked") or "MISSING_TARGET", "message": part["reason"] or "尚未指定答案格。"})
@@ -99,6 +97,7 @@ def preview(version: MappingVersion) -> dict[str, Any]:
         "mappingVersionId": str(version.id),
         "revision": version.revision,
         "status": version.status,
+        "sourceKind": document.get("sourceKind", "XLSX"),
         "sheets": document["sheets"],
         "confirmSheetQualifier": document.get("confirmSheetQualifier", False),
         "warnings": {"unsupportedObjects": document["unsupportedObjects"]},
@@ -294,8 +293,6 @@ def confirm_mapping(db: Session, activity: Activity, expected_revision: int, ack
     if not view["questions"]:
         raise ApiError(422, "INVALID_MAPPING", "至少需要一題才能確認。")
     codes = {issue["code"] for question in view["questions"] for issue in question["issues"]}
-    if "GROUP_UNSUPPORTED" in codes:
-        raise ApiError(422, "GROUP_QUESTION_UNSUPPORTED", "題組尚未支援，請移除題組題目或改用單題學習單。")
     if codes:
         raise ApiError(422, "INVALID_MAPPING", "映射還有未解決的問題。", details={"codes": sorted(codes)})
     if view["warnings"]["unsupportedObjects"] and not acknowledged:

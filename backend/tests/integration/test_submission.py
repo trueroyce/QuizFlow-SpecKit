@@ -8,8 +8,8 @@ import pytest
 from sqlalchemy import select
 
 from app.models import Activity, Submission, SubmissionAnswer
-from tests.builders import answer_body, end, member_of, scenario, submit, table_count
-from tests.harness import Gate, ResponseLost, drop_next_response, race
+from tests.builders import answer_body, end, member_of, scenario, submit, submit_parts, table_count
+from tests.harness import Gate, ResponseLost, drop_next_response, fixture_workbook, race
 
 qf = pytest.mark.qf
 
@@ -352,3 +352,68 @@ def test_lost_response_leaves_one_submission_and_can_be_found_again(clients, ses
     assert snapshot["ownSubmissions"][0]["requestId"] == "lost"
     assert submit(s["a1"], s, question, "答案", request_id="lost").status_code == 200
     assert table_count(session, "submissions") == 1
+
+
+# QF-M03-03: group questions (P1) --------------------------------------------
+
+GROUP = "軟工期末專案_題組_範例.xlsx"
+
+
+def group_scenario(clients) -> dict:
+    return scenario(clients, workbook=fixture_workbook(GROUP).read_bytes())
+
+
+@qf("QF-M03-03")
+def test_group_template_gives_students_four_questions_with_their_parts(clients):
+    s = group_scenario(clients)
+    assert [(q["displayNumber"], [p["label"] for p in q["parts"]]) for q in s["questions"]] == [
+        ("1", ["（1）", "（2）"]), ("2", ["（1）", "（2）"]), ("3", ["3"]), ("4", ["4"]),
+    ]
+
+
+@qf("QF-M03-03")
+def test_group_missing_a_part_takes_no_place_and_the_complete_one_is_accepted_whole(clients, session):
+    s = group_scenario(clients)
+    question = s["questions"][0]
+    partial = submit_parts(s["a1"], s, question, ["只有第一小題"])
+    assert partial.status_code == 422
+    assert partial.json()["error"]["code"] == "INVALID_PART_SET"
+    assert table_count(session, "submissions") == 0 and table_count(session, "submission_answers") == 0
+    session.expire_all()
+    assert session.execute(select(Activity.event_seq)).scalar() == 0
+
+    complete = submit_parts(s["b1"], s, question, ["B 一", "B 二"])
+    assert complete.status_code == 201
+    assert [a["text"] for a in complete.json()["answers"]] == ["B 一", "B 二"]
+    late = submit_parts(s["a1"], s, question, ["A 一", "A 二"])
+    assert late.status_code == 201
+    view = s["teacher"].get(f"/api/teacher/activities/{s['id']}/snapshot").json()["questions"][0]
+    assert [(x["groupName"], x["rank"]) for x in view["submissions"]] == [("第 2 組", 1), ("第 1 組", 2)]
+    rows = rows_for(session, question["id"])
+    assert len(rows) == 2
+    assert table_count(session, "submission_answers") == 4
+
+
+@qf("QF-M03-03")
+@pytest.mark.parametrize("texts", [["有填", "  "], ["", "有填"]])
+def test_group_with_a_blank_part_is_rejected_whole(clients, session, texts):
+    s = group_scenario(clients)
+    response = submit_parts(s["a1"], s, s["questions"][1], texts)
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "INCOMPLETE_ANSWER"
+    assert table_count(session, "submissions") == 0 and table_count(session, "submission_answers") == 0
+
+
+@qf("QF-M03-03")
+def test_group_parts_cannot_be_repeated_or_borrowed_from_another_question(clients, session):
+    s = group_scenario(clients)
+    q1, q2 = s["questions"][:2]
+    base = {"requestId": str(uuid.uuid4()), "mappingVersionId": s["mappingVersionId"]}
+    path = f"/api/activities/{s['id']}/questions/{q1['id']}/submissions"
+    twice = [{"partId": q1["parts"][0]["id"], "text": "x"}, {"partId": q1["parts"][0]["id"], "text": "y"}]
+    mixed = [{"partId": q1["parts"][0]["id"], "text": "x"}, {"partId": q2["parts"][1]["id"], "text": "y"}]
+    for answers in (twice, mixed):
+        response = s["a1"].post(path, json={**base, "answers": answers})
+        assert response.status_code == 422
+        assert response.json()["error"]["code"] == "INVALID_PART_SET"
+    assert table_count(session, "submissions") == 0

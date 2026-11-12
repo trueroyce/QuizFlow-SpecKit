@@ -14,6 +14,7 @@ from app.db import build_engine, build_sessions
 from app.errors import install_error_handlers
 from app.security import BodyLimit, install_request_rules
 from app.services import auth
+from app.services.google_oauth import StateStore
 from app.storage.workbooks import WorkbookStore
 
 
@@ -37,6 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.hooks = {}
     app.state.workbook_store = WorkbookStore(settings.workbook_dir)
     app.state.export_store = WorkbookStore(Path(settings.workbook_dir) / "exports")
+    app.state.google_states = StateStore(lambda: app.state.clock())
     install_error_handlers(app)
     install_request_rules(app, settings.allowed_origins)
     app.add_middleware(BodyLimit)

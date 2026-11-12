@@ -149,6 +149,13 @@ def main() -> None:
             workbook_dir=str(data / "workbooks"),
             allowed_origins=(f"http://127.0.0.1:{args.port}", f"http://localhost:{args.port}"),
             static_dir=str(DIST),
+            # Optional native-Sheets login; see docs/GOOGLE-SHEETS-SETUP.md. Values come
+            # from the shell, never from the repo.
+            google_client_id=os.environ.get("QUIZFLOW_GOOGLE_CLIENT_ID") or None,
+            google_client_secret=os.environ.get("QUIZFLOW_GOOGLE_CLIENT_SECRET") or None,
+            google_redirect_uri=os.environ.get("QUIZFLOW_GOOGLE_REDIRECT_URI") or None,
+            google_picker_api_key=os.environ.get("QUIZFLOW_GOOGLE_PICKER_API_KEY") or None,
+            google_project_number=os.environ.get("QUIZFLOW_GOOGLE_PROJECT_NUMBER") or None,
         )
         print(f"QuizFlow：教師端 http://127.0.0.1:{args.port}/teacher　學生端 http://127.0.0.1:{args.port}/")
         print(f"資料位置：{data}")

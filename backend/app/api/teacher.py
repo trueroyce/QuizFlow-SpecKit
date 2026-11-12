@@ -18,7 +18,7 @@ from app.errors import ApiError
 from app.limits import MAX_WORKBOOK_BYTES
 from app.models import Activity, TeacherSession
 from app.services import activity as activity_service
-from app.services import auth, export, mapping, projection
+from app.services import auth, export, google_oauth, mapping, native_sheets, projection
 
 router = APIRouter(prefix="/teacher")
 
@@ -65,6 +65,13 @@ class ExportRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     kind: str
     operationId: str = Field(min_length=1, max_length=128)
+
+
+class GoogleSource(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    spreadsheetId: str = Field(min_length=1, max_length=200, pattern=r"^[A-Za-z0-9_-]+$")
+    folderId: str = Field(min_length=1, max_length=200, pattern=r"^[A-Za-z0-9_-]+$")
+    requestId: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
 
 
 class ActivityEnd(BaseModel):
@@ -146,6 +153,24 @@ def upload_workbook(
     return mapping.preview(mapping.import_workbook(db, request.app.state.workbook_store, activity, file.filename or "", data))
 
 
+@router.post("/activities/{activity_id}/google-source", status_code=201)
+def choose_google_source(
+    activity_id: uuid.UUID,
+    body: GoogleSource,
+    request: Request,
+    teacher: TeacherSession = Depends(require_teacher),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Copy a native Google Sheet into a frozen snapshot and use it as the activity's source."""
+    state = request.app.state
+    token = google_oauth.access_token_for(db, state.cipher, state.settings, teacher.teacher_id)
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    version = native_sheets.import_source(
+        db, state.workbook_store, activity, token, body.spreadsheetId, body.folderId, body.requestId
+    )
+    return mapping.preview(version)
+
+
 @router.get("/activities/{activity_id}/mapping")
 def get_mapping(activity_id: uuid.UUID, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)) -> dict[str, Any]:
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
@@ -217,6 +242,12 @@ def create_export(
     db: Session = Depends(get_db),
 ) -> JSONResponse:
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
+    if body.kind == "sheets":
+        native_sheets.exportable_workbook(db, activity)
+        state = request.app.state
+        token = google_oauth.access_token_for(db, state.cipher, state.settings, teacher.teacher_id)
+        status, view = native_sheets.create_export(db, activity, token, body.operationId)
+        return JSONResponse(view, status_code=status)
     status, view = export.create_export(
         db, request.app.state.workbook_store, request.app.state.export_store, activity, body.kind, body.operationId
     )
@@ -232,6 +263,9 @@ def export_status(
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
+    artifact = export.owned_export(db, activity, export_id)
+    if artifact.kind == native_sheets.SOURCE_KIND:
+        return native_sheets.status(artifact)
     return export.export_status(db, request.app.state.workbook_store, activity, export_id)
 
 

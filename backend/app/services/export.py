@@ -140,6 +140,9 @@ def create_export(
         raise ApiError(422, "INVALID_REQUEST", "本輪只提供 xlsx 完成版。")
     if activity.state != "ENDED":
         raise ApiError(409, "NOT_STARTED", "活動結束後才能匯出。")
+    if _workbook_of(db, activity.frozen_mapping_version_id).source_kind != "XLSX":
+        # The stored .xlsx of a native source is a parsing aid without Google's full formatting.
+        raise ApiError(422, "GOOGLE_NATIVE_EXPORT", "這個活動使用原生 Google 試算表，請改用「建立 Google 完成版」。")
     existing = db.execute(
         select(ExportArtifact).where(ExportArtifact.activity_id == activity.id, ExportArtifact.operation_id == operation_id)
     ).scalar_one_or_none()

@@ -1,5 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { ApiRequestError, request } from "../api/client";
+import { chooseSheetAndFolder, PickerConfig } from "../api/googlePicker";
+import { newId } from "../api/ids";
 
 export interface MappingPart {
   label: string;
@@ -23,6 +25,7 @@ export interface MappingView {
   mappingVersionId: string;
   revision: number;
   status: "DRAFT" | "CONFIRMED" | "FROZEN";
+  sourceKind?: "XLSX" | "NATIVE_SHEETS";
   sheets: { identity: string; name: string; selected: boolean }[];
   confirmSheetQualifier: boolean;
   warnings: { unsupportedObjects: string[] };
@@ -46,7 +49,14 @@ function problemText(error: ApiRequestError): string {
   return `${error.message}（${lines.join("；")}）`;
 }
 
-export function MappingPreview({ activityId, onStarted }: { activityId: string; onStarted: () => void }) {
+interface Props {
+  activityId: string;
+  onStarted: () => void;
+  googleReady?: boolean;
+  onSource?: (kind: "XLSX" | "NATIVE_SHEETS") => void;
+}
+
+export function MappingPreview({ activityId, onStarted, googleReady = false, onSource }: Props) {
   const base = `/api/teacher/activities/${activityId}`;
   const [mapping, setMapping] = useState<MappingView | null>(null);
   const [questions, setQuestions] = useState<MappingQuestion[]>([]);
@@ -55,8 +65,12 @@ export function MappingPreview({ activityId, onStarted }: { activityId: string; 
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // One id per chosen source, kept across retries so a lost reply never makes a second snapshot.
+  const [pending, setPending] = useState<{ spreadsheetId: string; folderId: string; requestId: string } | null>(null);
+
   function show(next: MappingView) {
     setMapping(next);
+    onSource?.(next.sourceKind ?? "XLSX");
     setQuestions(next.questions);
   }
 
@@ -86,6 +100,27 @@ export function MappingPreview({ activityId, onStarted }: { activityId: string; 
     const body = new FormData();
     body.append("file", file);
     void run(async () => show(await request<MappingView>(`${base}/workbooks`, { method: "POST", body })));
+  }
+
+  function chooseFromGoogle() {
+    return run(async () => {
+      let source = pending;
+      if (!source) {
+        const config = await request<PickerConfig>("/api/teacher/google/picker-config");
+        const picked = await chooseSheetAndFolder(config);
+        if (!picked) return;
+        source = { ...picked, requestId: newId() };
+        setPending(source);
+      }
+      try {
+        show(await request<MappingView>(`${base}/google-source`, { method: "POST", json: source }));
+        setPending(null);
+      } catch (caught) {
+        // Only an unknown result keeps the same request for "check again"; anything else starts over.
+        if (!(caught as ApiRequestError).retryable) setPending(null);
+        throw caught;
+      }
+    });
   }
 
   function patch(extra: Record<string, unknown>) {
@@ -173,6 +208,16 @@ export function MappingPreview({ activityId, onStarted }: { activityId: string; 
         </label>
         <button type="submit" disabled={busy || !file}>匯入</button>
       </form>
+      {googleReady && mapping?.status !== "FROZEN" && (
+        <p>
+          <button type="button" className="secondary" disabled={busy} onClick={() => void chooseFromGoogle()}>
+            {pending ? "重新查證 Google 來源" : "改用原生 Google 試算表"}
+          </button>
+        </p>
+      )}
+      {mapping?.sourceKind === "NATIVE_SHEETS" && (
+        <p className="notice">來源是 Google 試算表的凍結快照；原件之後的修改不會影響這個活動。</p>
+      )}
       {error && <p role="alert" className="error">{error}</p>}
       {mapping && (
         <>
@@ -233,6 +278,7 @@ export function MappingPreview({ activityId, onStarted }: { activityId: string; 
                     <td>
                       {question.parts.map((part, p) => (
                         <div key={p}>
+                          {question.parts.length > 1 && <span className="muted">小題 {part.label} </span>}
                           <input
                             aria-label={`第 ${question.displayNumber} 題 ${part.label} 的答案格`}
                             value={part.anchor ?? ""}

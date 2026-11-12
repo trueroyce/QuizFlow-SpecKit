@@ -258,6 +258,25 @@ class SubmissionAnswer(Base):
     )
 
 
+class GoogleAccount(Base):
+    """One teacher's linked Google OAuth grant for the native Sheets path.
+
+    Single-teacher app, so teacher_id doubles as the primary key. The refresh token is
+    stored encrypted (DisplayCipher) and is never logged or returned to the client; see
+    common/SHEETS-FEASIBILITY.md section 3 on token handling. Scope stays drive.file —
+    never a blanket Drive/Sheets grant.
+    """
+
+    __tablename__ = "google_accounts"
+
+    teacher_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    google_email: Mapped[Optional[str]] = mapped_column(Text)
+    scope: Mapped[str] = mapped_column(Text)
+    encrypted_refresh_token: Mapped[bytes] = mapped_column(LargeBinary)
+    connected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class ExportArtifact(Base):
     __tablename__ = "export_artifacts"
 

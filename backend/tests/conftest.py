@@ -149,8 +149,7 @@ def app(settings):
     return create_app(settings)
 
 
-@pytest.fixture
-def clients(app):
+def _clients_for(app):
     """Factory of named clients, one cookie jar each, like isolated browser contexts."""
     created: dict[str, TestClient] = {}
 
@@ -164,6 +163,30 @@ def clients(app):
             )
         return created[name]
 
-    yield get
-    for client in created.values():
-        client.close()
+    try:
+        yield get
+    finally:
+        for client in created.values():
+            client.close()
+
+
+@pytest.fixture
+def clients(app):
+    yield from _clients_for(app)
+
+
+@pytest.fixture
+def clients_factory():
+    """For a test that needs a second app (different Settings) in the same case —
+    see tests/integration/test_google_oauth.py's configured_clients."""
+    made = []
+
+    def build(app):
+        gen = _clients_for(app)
+        get = next(gen)
+        made.append(gen)
+        return get
+
+    yield build
+    for gen in made:
+        next(gen, None)  # run the generator's teardown (closes its clients)

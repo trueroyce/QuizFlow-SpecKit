@@ -97,14 +97,17 @@ def test_official_group_template_is_detected_as_four_questions_six_cells(teacher
 
 
 @qf("QF-M02-01")
-def test_group_question_blocks_confirmation_in_p0_and_is_never_split(teacher, activity):
+def test_group_question_is_confirmed_as_one_question_and_never_split(teacher, activity, session):
     preview = upload(teacher, activity, GROUP).json()
     grouped = [q for q in preview["questions"] if len(q["parts"]) == 2]
     assert [q["displayNumber"] for q in grouped] == ["1", "2"]
-    assert all("GROUP_UNSUPPORTED" in issue_codes(q) for q in grouped)
+    assert all(issue_codes(q) == set() for q in preview["questions"])
     response = confirm(teacher, activity, preview)
-    assert response.status_code == 422
-    assert response.json()["error"]["code"] == "GROUP_QUESTION_UNSUPPORTED"
+    assert response.status_code == 200, response.text
+    assert session.execute(select(Question)).scalars().all().__len__() == 4
+    assert session.execute(select(QuestionPart)).scalars().all().__len__() == 6
+    anchors = sorted(session.execute(select(AnswerTarget.canonical_merged_anchor)).scalars())
+    assert anchors == sorted(a for cells in MANIFEST[GROUP]["targets"].values() for a in cells)
 
 
 @qf("QF-M02-02")
