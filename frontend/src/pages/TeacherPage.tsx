@@ -9,6 +9,7 @@ interface ActivitySummary {
   activityCode: string;
   name?: string | null;
   state: string;
+  archived?: boolean;
 }
 
 interface JoinInfo {
@@ -67,6 +68,7 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [googleReady, setGoogleReady] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
 
   const load = useCallback(async () => {
     const body = await request<{ activities: ActivitySummary[] }>("/api/teacher/activities");
@@ -94,6 +96,22 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
     }
   }
 
+  // Archiving hides an activity from this list. Its results and files stay and it can be restored.
+  async function setArchived(activity: ActivitySummary, archived: boolean) {
+    setError(null);
+    try {
+      await request(`/api/teacher/activities/${activity.id}/${archived ? "archive" : "unarchive"}`, { method: "POST" });
+      setActivities((rows) => rows.map((row) => (row.id === activity.id ? { ...row, archived } : row)));
+      if (archived) setSelected(null);
+    } catch (caught) {
+      setError((caught as ApiRequestError).message);
+    }
+  }
+
+  const archivedCount = activities.filter((activity) => activity.archived).length;
+  const visible = activities.filter((activity) => showArchived || !activity.archived);
+  const current = activities.find((activity) => activity.id === selected) ?? null;
+
   async function signOut() {
     await request("/api/teacher/session", { method: "DELETE" }).catch(() => undefined);
     onSignedOut();
@@ -119,16 +137,36 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
       <GoogleAccountPanel onReady={setGoogleReady} />
       {activities.length > 0 && (
         <nav aria-label="活動清單" className="card">
-          {activities.map((activity) => (
+          {visible.map((activity) => (
             <button
               key={activity.id}
               type="button"
               className={activity.id === selected ? "activity current" : "activity"}
               onClick={() => setSelected(activity.id)}
             >
-              {activity.name ? `${activity.name}・` : ""}{activity.activityCode}（{activity.state}）
+              {activity.name ? `${activity.name}・` : ""}{activity.activityCode}（{activity.state}）{activity.archived ? "（已封存）" : ""}
             </button>
           ))}
+          {visible.length === 0 && <p className="muted">沒有未封存的活動。</p>}
+          {archivedCount > 0 && (
+            <label className="muted">
+              <input
+                type="checkbox"
+                style={{ display: "inline", width: "auto", marginRight: 4 }}
+                checked={showArchived}
+                onChange={(e) => setShowArchived(e.target.checked)}
+              />
+              顯示已封存的活動（{archivedCount}）
+            </label>
+          )}
+          {current && (
+            <p>
+              <button type="button" className="secondary" onClick={() => void setArchived(current, !current.archived)}>
+                {current.archived ? "還原這個活動" : "封存這個活動"}
+              </button>
+              <span className="muted"> 封存只是從清單隱藏，結果與檔案都會保留，可以還原。</span>
+            </p>
+          )}
         </nav>
       )}
       {error && <p role="alert" className="error">{error}</p>}

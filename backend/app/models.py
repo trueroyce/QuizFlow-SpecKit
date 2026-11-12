@@ -55,6 +55,8 @@ class Activity(Base):
     event_seq: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     frozen_mapping_version_id: Mapped[Optional[uuid.UUID]] = mapped_column(Uuid)
     ended_event_seq: Mapped[Optional[int]] = mapped_column(BigInteger)
+    # Hidden from the teacher's list when set (migration 0006). Nothing is deleted and the phase is untouched.
+    archived_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
     __table_args__ = (
         CheckConstraint("state IN ('WAITING','ACTIVE','ENDED')", name="state_known"),

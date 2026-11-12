@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import select
@@ -97,6 +98,22 @@ def join_options(db: Session, code: str) -> dict[str, Any]:
         "state": activity.state,
         "groups": [{"id": str(g.id), "name": g.display_name} for g in groups_of(db, activity.id)],
     }
+
+
+def set_archived(db: Session, activity: Activity, archived: bool, now: datetime) -> Activity:
+    """`activity` must already be locked. Archiving only hides it from the list; results and files stay.
+
+    A running activity cannot be archived: students are still using it. An archived activity
+    that never started must be restored before it can start, so nothing runs while hidden.
+    """
+    if archived and activity.state == "ACTIVE":
+        raise ApiError(409, "ACTIVITY_ACTIVE", "進行中的活動不能封存，請先結束活動。")
+    if archived and activity.archived_at is None:
+        activity.archived_at = now
+    if not archived:
+        activity.archived_at = None
+    db.commit()
+    return activity
 
 
 def end_activity(db: Session, activity: Activity) -> Activity:

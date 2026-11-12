@@ -135,7 +135,28 @@ def create_activity(
 @router.get("/activities")
 def list_activities(teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)) -> dict[str, Any]:
     rows = db.execute(select(Activity).where(Activity.owner_id == teacher.teacher_id)).scalars().all()
-    return {"activities": [{"id": str(a.id), "activityCode": a.activity_code, "name": a.name, "state": a.state} for a in rows]}
+    return {
+        "activities": [
+            {"id": str(a.id), "activityCode": a.activity_code, "name": a.name, "state": a.state, "archived": a.archived_at is not None}
+            for a in rows
+        ]
+    }
+
+
+@router.post("/activities/{activity_id}/archive")
+def archive_activity(
+    activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+) -> dict[str, bool]:
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    return {"archived": activity_service.set_archived(db, activity, True, now(request)).archived_at is not None}
+
+
+@router.post("/activities/{activity_id}/unarchive")
+def unarchive_activity(
+    activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+) -> dict[str, bool]:
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    return {"archived": activity_service.set_archived(db, activity, False, now(request)).archived_at is not None}
 
 
 @router.get("/activities/{activity_id}/join-info")
@@ -236,6 +257,8 @@ def start_activity(
     activity_id: uuid.UUID, body: ActivityStart, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
 ) -> dict[str, str]:
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    if activity.archived_at is not None and activity.state == "WAITING":
+        raise ApiError(409, "ACTIVITY_ARCHIVED", "這個活動已封存，請先還原再開始。")
     started = mapping.start_activity(db, activity, body.mappingVersionId)
     return {"state": started.state}
 

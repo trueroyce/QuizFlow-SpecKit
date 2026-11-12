@@ -31,6 +31,27 @@ interface FinalResults {
   summary?: SummaryRow[];
 }
 
+// The reveal is decoration only: every result is in the page from the start, the order of
+// appearance is the question order, and nothing here decides or changes a result.
+const REVEAL_STEP_MS = 700;
+const REVEAL_TOTAL_MS = 8000;
+
+function alreadyRevealed(activityId: string): boolean {
+  try {
+    return window.sessionStorage.getItem(`quizflow-revealed-${activityId}`) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function rememberRevealed(activityId: string): void {
+  try {
+    window.sessionStorage.setItem(`quizflow-revealed-${activityId}`, "1");
+  } catch {
+    // Storage can be unavailable; the reveal then simply plays again next time.
+  }
+}
+
 export function Results({
   activityId,
   highlightGroupId,
@@ -42,12 +63,26 @@ export function Results({
 }) {
   const [results, setResults] = useState<FinalResults | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [revealing, setRevealing] = useState(false);
 
   useEffect(() => {
     request<FinalResults>(`/api/activities/${activityId}/results`)
       .then(setResults)
       .catch((caught: ApiRequestError) => setError(caught.message));
   }, [activityId]);
+
+  const ended = results?.state === "ENDED";
+  const count = results?.questions.length ?? 0;
+  const step = count > 0 ? Math.min(REVEAL_STEP_MS, REVEAL_TOTAL_MS / count) : 0;
+
+  // Plays once per activity in this tab, only for final results, and ends by itself.
+  useEffect(() => {
+    if (!ended || count === 0 || alreadyRevealed(activityId)) return;
+    rememberRevealed(activityId);
+    setRevealing(true);
+    const timer = window.setTimeout(() => setRevealing(false), step * count + 600);
+    return () => window.clearTimeout(timer);
+  }, [activityId, ended, count, step]);
 
   if (error) return <p role="alert" className="error">{error}</p>;
   if (!results) return <p>結果載入中…</p>;
@@ -74,8 +109,18 @@ export function Results({
           </tbody>
         </table>
       )}
-      {results.questions.map((question) => (
-        <article key={question.id} className="result">
+      {revealing && (
+        <p className="reveal-bar">
+          <span>結果揭曉中…</span>
+          <button type="button" className="secondary" onClick={() => setRevealing(false)}>略過動畫，直接看全部結果</button>
+        </p>
+      )}
+      {results.questions.map((question, index) => (
+        <article
+          key={question.id}
+          className={revealing ? "result reveal" : "result"}
+          style={revealing ? { animationDelay: `${Math.round(index * step)}ms` } : undefined}
+        >
           <h3>
             第 {question.displayNumber} 題{question.sheetName ? `（${question.sheetName}）` : ""}：
             {question.winner ? <span className="winner">最快有效提交 {question.winner.groupName}</span> : <span>無人有效提交</span>}
