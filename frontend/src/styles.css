@@ -1,59 +1,231 @@
+/* QuizFlow design values. Signal (號誌) increment: one palette for teacher, student and results — deep sea
+   blue on warm white with a little amber. The three states never rely on colour alone:
+   wait = light field, dashed frame, □; live = whole field dark, ▶; done = light field with a dark block on
+   the left, ■. Greyscale screenshots must still tell them apart by where the dark area is. */
 :root {
+  --font-sm: 0.9rem;
+  --font-md: 1rem;
+  --font-lg: 1.15rem;
+  --font-xl: 1.5rem;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --radius: 6px;
+  --radius-lg: 10px;
+
+  --sea-950: #0b2536;
+  --sea-700: #1d4f6f;
+  --sea-100: #e3edf3;
+  --paper: #fbf7ef;
+  --paper-deep: #f1ead9;
+  --amber: #b35f00;
+  --amber-soft: #f0b44c;
+  --ink: #16212b;
+  --ink-muted: #4c5a66;
+
+  --text: var(--ink);
+  --text-muted: var(--ink-muted);
+  --page: var(--paper);
+  --surface: #fff;
+  --border: #d8d2c4;
+  --border-strong: #8d97a0;
+  --teacher: var(--sea-700);
+  --teacher-soft: var(--sea-100);
+  --student: var(--sea-700);
+  --student-soft: var(--sea-100);
+  --success-text: #0b4f3a;
+  --success-bg: #e3f7ee;
+  --warning-text: #6b4e00;
+  --warning-bg: #fff4d6;
+  --error-text: #7a1212;
+  --error-bg: #fde8e8;
+  --danger: #a61b1b;
+  --focus: var(--amber);
+  --own-bg: #e8eff4;
+  --reveal-flash: #ffe7a3;
+
   font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
-  color: #1f2933;
-  background: #f5f7fa;
+  color: var(--text);
+  background: var(--page);
   line-height: 1.5;
+  /* The student's sticky action bar is about this tall; focus scrolling keeps fields clear of it. */
+  scroll-padding-bottom: 96px;
 }
 
 * { box-sizing: border-box; }
 body { margin: 0; }
-main { max-width: 960px; margin: 0 auto; padding: 16px; }
-h1 { font-size: 1.5rem; margin: 8px 0 16px; }
-h2 { font-size: 1.15rem; margin: 0 0 12px; }
-label { display: block; font-weight: 600; margin-bottom: 12px; }
-input, select, textarea { display: block; width: 100%; margin: 4px 0 12px; padding: 10px; font: inherit; border: 1px solid #9aa5b1; border-radius: 6px; background: #fff; }
-button { padding: 10px 16px; font: inherit; font-weight: 600; color: #fff; background: #1f5f8b; border: 0; border-radius: 6px; cursor: pointer; margin: 0 8px 8px 0; min-height: 44px; }
+main { max-width: 960px; margin: 0 auto; padding: var(--space-4); }
+h1 { font-size: var(--font-xl); margin: var(--space-2) 0 var(--space-4); }
+h2 { font-size: var(--font-lg); margin: 0 0 var(--space-3); }
+label { display: block; font-weight: 600; margin-bottom: var(--space-3); }
+input, select, textarea { display: block; width: 100%; margin: var(--space-1) 0 var(--space-3); padding: 10px; font: inherit; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); }
+button { padding: 10px var(--space-4); font: inherit; font-weight: 600; color: #fff; background: var(--teacher); border: 0; border-radius: var(--radius); cursor: pointer; margin: 0 var(--space-2) var(--space-2) 0; min-height: 44px; }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
-button.secondary { color: #1f5f8b; background: #e4ecf2; }
-button.danger { background: #a61b1b; }
-:focus-visible { outline: 3px solid #e07b00; outline-offset: 2px; }
+button.secondary { color: var(--teacher); background: var(--teacher-soft); }
+button.danger { background: var(--danger); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 table { width: 100%; border-collapse: collapse; }
-th, td { padding: 8px; text-align: left; border-bottom: 1px solid #d9e2ec; vertical-align: top; overflow-wrap: anywhere; }
-.card { padding: 16px; margin-bottom: 16px; background: #fff; border: 1px solid #d9e2ec; border-radius: 8px; }
-.card.inline { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+th, td { padding: var(--space-2); text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+.card { padding: var(--space-4); margin-bottom: var(--space-4); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+.card.inline { display: flex; gap: var(--space-3); align-items: flex-end; flex-wrap: wrap; }
 .card.inline label { flex: 0 1 140px; margin: 0; }
-.topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
-.activity { color: #1f2933; background: #eef2f6; }
-.activity.current { color: #fff; background: #1f5f8b; }
-.code { font-family: Consolas, "Courier New", monospace; font-size: 1.05em; letter-spacing: 0.05em; }
-.error { padding: 10px 12px; color: #7a1212; background: #fde8e8; border-radius: 6px; }
-.warning { padding: 10px 12px; color: #6b4e00; background: #fff4d6; border-radius: 6px; }
-.notice { padding: 10px 12px; color: #0b4f3a; background: #e3f7ee; border-radius: 6px; }
-.muted { color: #52606d; font-size: 0.9rem; }
-pre.draft { white-space: pre-wrap; overflow-wrap: anywhere; padding: 8px; background: #f0f4f8; border-radius: 6px; user-select: all; }
+.topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; border-bottom: 3px solid var(--sea-950); margin-bottom: var(--space-3); }
+.topbar h1 { margin: var(--space-2) 0; letter-spacing: 0.02em; }
+.activity { color: var(--text); background: var(--paper-deep); }
+.activity.current { color: #fff; background: var(--sea-950); }
+.code { font-family: Consolas, "Courier New", monospace; font-size: 1.05em; letter-spacing: 0.05em; overflow-wrap: anywhere; }
+.error { padding: 10px var(--space-3); color: var(--error-text); background: var(--error-bg); border-radius: var(--radius); }
+.warning { padding: 10px var(--space-3); color: var(--warning-text); background: var(--warning-bg); border-radius: var(--radius); }
+.notice { padding: 10px var(--space-3); color: var(--success-text); background: var(--success-bg); border-radius: var(--radius); }
+.muted { color: var(--text-muted); font-size: var(--font-sm); }
+pre.draft { white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--space-2); background: var(--paper-deep); border-radius: var(--radius); user-select: all; }
 
-/* Student side: a little more playful, still readable on a phone */
+/* Teacher steps: a thin rail. The current step is bold and underlined, not just coloured. */
+.steps { display: flex; flex-wrap: wrap; gap: 0 var(--space-1); padding: 2px var(--space-2); margin: 0 0 var(--space-3); list-style: none; font-size: var(--font-sm); }
+.steps li { padding: 2px var(--space-2); color: var(--text-muted); border-radius: var(--radius); }
+.steps li[aria-current="step"] { color: var(--sea-950); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; background: var(--sea-100); }
+
+/* ---- Signal band: the one place that says what state we are in and what to do next. ---- */
+.signal-band {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  grid-template-areas: "mark main action" "mark facts action" "mark dialog dialog";
+  column-gap: var(--space-5);
+  align-items: center;
+  margin: 0 0 var(--space-4);
+  padding: 0 var(--space-5) 0 0;
+  border-radius: var(--radius-lg);
+  overflow-wrap: anywhere;
+}
+.signal-mark { grid-area: mark; align-self: stretch; display: flex; align-items: center; justify-content: center; min-height: 72px; font-size: 2.4rem; line-height: 1; border-radius: var(--radius-lg) 0 0 var(--radius-lg); }
+.signal-main { grid-area: main; padding-top: var(--space-3); }
+.signal-kicker { margin: 0; font-size: var(--font-sm); font-weight: 700; letter-spacing: 0.08em; }
+.signal-title { margin: 0; font-size: 2.5rem; font-weight: 800; line-height: 1.1; letter-spacing: 0.06em; }
+.signal-sub { margin: 2px 0 0; font-size: var(--font-md); }
+.signal-facts { grid-area: facts; display: flex; flex-wrap: wrap; gap: 2px var(--space-5); margin: var(--space-2) 0 var(--space-3); padding: 0; list-style: none; font-size: var(--font-md); }
+.signal-facts p { margin: 0; }
+.signal-action { grid-area: action; padding: var(--space-3) 0; }
+.signal-action button { margin: 0; min-height: 52px; padding: 12px var(--space-5); font-size: 1.1rem; }
+.signal-band .end-confirm { grid-area: dialog; margin: 0 0 var(--space-3); }
+.band-code { font-weight: 700; }
+
+/* wait: light field, dashed frame, hollow square */
+.signal-wait { background: var(--surface); border: 3px dashed var(--sea-700); }
+.signal-wait .signal-mark { color: var(--sea-950); }
+/* live: the whole field goes dark */
+.signal-live { color: #fff; background: var(--sea-950); }
+.signal-live .signal-mark { color: var(--amber-soft); }
+.signal-live .muted { color: #c8d5de; }
+.signal-live .warning { color: var(--warning-text); }
+/* done: light field, dark block on the left */
+.signal-done { background: var(--surface); border: 2px solid var(--sea-950); }
+.signal-done .signal-mark { color: #fff; background: var(--sea-950); }
+
+/* Student-sized bands: same three looks, one line. */
+.answer-state, .student-wait { grid-template-columns: 52px minmax(0, 1fr); grid-template-areas: "mark main"; padding: 0 var(--space-3) 0 0; margin-bottom: var(--space-3); }
+.answer-state .signal-mark, .student-wait .signal-mark { min-height: 52px; font-size: 1.6rem; }
+.answer-state .signal-main, .student-wait .signal-main { padding: var(--space-2) 0; }
+.answer-state .signal-title, .student-wait .signal-title { font-size: 1.25rem; letter-spacing: 0.04em; }
+.answer-state .signal-sub { margin: 0; font-size: var(--font-sm); }
+.answer-state .notice { padding: 0; background: none; color: inherit; font-size: 1.25rem; font-weight: 800; margin: 0; }
+.answer-state .feedback-sent::before, .answer-state .feedback-done::before, .answer-state .feedback-member::before { content: none; }
+.student-wait .waiting { padding: 0; margin: 2px 0 0; text-align: left; font-size: var(--font-md); background: none; }
+/* unknown connection: dashed amber frame and a question mark, never mistaken for the three states */
+.signal-unknown { padding: 10px var(--space-3); color: var(--warning-text); background: var(--warning-bg); border: 2px dashed var(--amber); border-radius: var(--radius); font-weight: 600; }
+.signal-unknown::before { content: "? "; font-weight: 800; }
+
+/* The optional Google block sits last and stays folded unless something needs attention. */
+.optional { padding: 0; }
+.optional > details > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); padding: var(--space-3) var(--space-4); cursor: pointer; min-height: 44px; }
+.optional > details > summary .summary-title { font-weight: 600; }
+.optional > details[open] > summary { border-bottom: 1px solid var(--border); }
+.optional .optional-body { padding: var(--space-4); }
+.optional > p { margin: 0 var(--space-4) var(--space-4); }
+
+/* ---- Student ---- */
 .student { max-width: 640px; }
-.student h1 { color: #5b2a9d; }
-.group-banner { padding: 12px 16px; margin-bottom: 16px; font-weight: 700; color: #fff; background: linear-gradient(90deg, #5b2a9d, #d9480f); border-radius: 12px; }
-.waiting { padding: 32px 16px; font-size: 1.2rem; text-align: center; background: #fff; border-radius: 12px; }
-.student button { background: #5b2a9d; }
-.student button.secondary { color: #5b2a9d; background: #efe6fb; }
-.question-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; margin-bottom: 16px; }
-.question-list button { width: 100%; margin: 0; }
-.question-list button.submitted { color: #0b4f3a; background: #cdeedd; }
-.question-list button.current { outline: 3px solid #d9480f; }
-.winner { font-weight: 700; color: #0b4f3a; }
-.result h3 { font-size: 1rem; margin: 16px 0 8px; }
-tr.own { background: #f3ecfd; }
+.student h1 { color: var(--sea-950); }
+.student-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) 0; margin-bottom: var(--space-3); font-weight: 800; font-size: var(--font-lg); color: var(--sea-950); border-bottom: 3px solid var(--sea-950); overflow-wrap: anywhere; }
+.waiting { padding: 32px var(--space-4); font-size: 1.2rem; text-align: center; background: var(--surface); border-radius: var(--radius-lg); }
+.student button { background: var(--sea-700); }
+.student button.secondary { color: var(--sea-700); background: var(--sea-100); }
+/* A long list scrolls inside itself, so the answer card stays right below it on a phone. */
+.question-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: var(--space-2); margin-bottom: var(--space-4); max-height: 40vh; overflow-y: auto; overscroll-behavior: contain; padding: 6px; /* room for the 3px focus ring + 2px offset inside the scroll box */ }
+.student .question-list button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; min-width: 44px; min-height: 52px; margin: 0; padding: 6px 4px; color: var(--sea-950); background: var(--surface); border: 2px solid var(--sea-700); overflow-wrap: anywhere; }
+.q-num { font-weight: 700; }
+.q-done { font-size: 0.8rem; font-weight: 700; }
+/* submitted = done: light with a dark block on the left */
+.student .question-list button.submitted { background: var(--surface); box-shadow: inset 8px 0 0 var(--sea-950); }
+/* current = live: whole button dark */
+.student .question-list button.current { color: #fff; background: var(--sea-950); border-color: var(--sea-950); font-weight: 800; }
+/* Keyboard focus must win over the "current" look, or the focused number looks like any current one. */
+.question-list button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.student textarea { font-size: var(--font-md); }
+.answer-part { font-size: var(--font-md); }
+/* Sticky send bar: stays in the flow (keeps its own space) and sticks to the bottom while the card is on screen. */
+.answer-actions { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-3) calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); padding: var(--space-3) var(--space-4); background: var(--paper); border-top: 3px solid var(--sea-950); border-radius: 0 0 8px 8px; }
+.answer-actions button { margin: 0; }
+.feedback-sent::before { content: "✓ "; }
+.feedback-member { color: var(--warning-text); background: var(--warning-bg); }
+.feedback-member::before { content: "! "; }
+.feedback-done::before { content: "✓ "; }
+.feedback-error::before { content: "✕ "; }
+button.sending { opacity: 1; background: var(--text-muted); }
+
+/* ---- Results ---- */
+/* "Fastest valid submission" is a speed fact, not a grade: dark bold, never green, no tick. */
+.winner, .fastest { font-weight: 800; color: var(--ink); }
+.result h3 { font-size: var(--font-md); margin: var(--space-4) 0 var(--space-2); overflow-wrap: anywhere; }
+tr.own { background: var(--own-bg); }
+.result-note { padding: var(--space-2) var(--space-3); border-left: 4px solid var(--amber); background: var(--paper); font-size: var(--font-md); }
+.result-overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin: 0 0 var(--space-4); padding: 0; list-style: none; }
+.result-overview li { display: flex; flex-direction: column; gap: 2px; min-height: 64px; padding: var(--space-2) var(--space-3); background: var(--surface); border: 2px solid var(--sea-950); border-radius: var(--radius); overflow-wrap: anywhere; }
+.ov-num { font-size: var(--font-sm); color: var(--ink-muted); }
+.ov-group { font-size: 1.25rem; font-weight: 800; color: var(--ink); }
+.result-overview li.ov-none { border-style: dashed; border-color: var(--border-strong); }
+.result-overview li.ov-none .ov-group { font-size: var(--font-md); font-weight: 400; color: var(--ink-muted); }
+@media (max-width: 480px) {
+  .result-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 340px) {
+  .result-overview { grid-template-columns: 1fr; }
+  .result-overview li { flex-direction: row; align-items: baseline; justify-content: space-between; min-height: 0; }
+}
+
+/* 004: ending, the completed workbook and results. Appearance only. */
+.end-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-3) 0; }
+.end-confirm p { flex-basis: 100%; margin: 0; }
+.end-confirm button { margin: 0; }
+.export-panel { border-left: 4px solid var(--sea-950); }
+.export-panel p { margin: var(--space-2) 0 0; }
+a.button-link { display: inline-flex; align-items: center; min-height: 44px; padding: 10px var(--space-4); font-weight: 600; color: #fff; background: var(--teacher); border-radius: var(--radius); text-decoration: none; overflow-wrap: anywhere; }
+a.button-link.secondary { color: var(--teacher); background: var(--teacher-soft); }
+.result-table { margin-bottom: var(--space-3); }
+.result-table caption { padding-bottom: var(--space-2); text-align: left; font-weight: 600; }
+/* Fixed columns: rank and group stay narrow so a long answer keeps over half of a phone's width. */
+.result-table.answers { table-layout: fixed; }
+.result-table .col-rank { width: 3.5em; }
+.result-table .col-group { width: 24%; }
+.answer-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.own-tag { display: inline-block; padding: 0 6px; font-size: var(--font-sm); font-weight: 700; color: var(--sea-950); border: 1px solid var(--sea-950); border-radius: var(--radius); }
+.monitor-joined { margin: 0 0 var(--space-3); }
 
 /* Results reveal: appearance only. Each question fades in after the one before it. */
-.reveal-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; color: #5b2a9d; background: #f3ecfd; border-radius: 8px; }
+.reveal-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3); color: var(--sea-950); background: var(--own-bg); border-radius: 8px; }
 .reveal-bar button { margin: 0; }
 .result.reveal { animation: quizflow-reveal 500ms ease-out both; }
-.result.reveal .winner { animation: quizflow-pop 500ms ease-out both; animation-delay: inherit; }
+.result.reveal .fastest { animation: quizflow-pop 500ms ease-out both; animation-delay: inherit; }
 @keyframes quizflow-reveal { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-@keyframes quizflow-pop { 0% { background: #ffe066; } 100% { background: transparent; } }
+@keyframes quizflow-pop { 0% { background: var(--reveal-flash); } 100% { background: transparent; } }
+
+/* Narrow screens: the band stacks; the action drops under the text. */
+@media (max-width: 600px) {
+  .signal-band { grid-template-columns: 56px minmax(0, 1fr); grid-template-areas: "mark main" "mark facts" "mark action" "mark dialog"; column-gap: var(--space-3); padding-right: var(--space-3); }
+  .signal-title { font-size: 1.8rem; }
+  .signal-action { padding-top: 0; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }

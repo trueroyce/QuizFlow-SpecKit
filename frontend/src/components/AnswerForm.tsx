@@ -82,10 +82,17 @@ export function AnswerForm({ activityId, mappingVersionId, question, submission,
     const unsent = answers.filter((answer) => answer.text.trim() !== "");
     const leftover = !mine && unsent.length > 0 ? unsent.map((answer) => withLabel(answer.partId, answer.text)).join("\n") : null;
     const title = mine ? "已成功提交" : leftover ? "組員已送出" : "本組已提交";
+    const look = mine ? "feedback-sent" : leftover ? "feedback-member" : "feedback-done";
     return (
       <section className="card">
         <h2>第 {question.displayNumber} 題</h2>
-        <p className="notice">{title}</p>
+        {/* Done: light field with a dark block on the left and ■; no box and no send bar below. */}
+        <div className="signal-band signal-done answer-state">
+          <span className="signal-mark" aria-hidden="true">■</span>
+          <div className="signal-main">
+            <p role="status" className={`notice ${look}`}>{title}</p>
+          </div>
+        </div>
         <p className="muted">本組已接受的答案（不能修改）：</p>
         <pre className="draft">{submission.answers.map((a) => withLabel(a.partId, a.text)).join("\n")}</pre>
         {leftover && (
@@ -101,9 +108,18 @@ export function AnswerForm({ activityId, mappingVersionId, question, submission,
   return (
     <section className="card">
       <h2>第 {question.displayNumber} 題{question.sheetName ? `（${question.sheetName}）` : ""}</h2>
+      {/* Live: the whole strip is dark with ▶. */}
+      <div className="signal-band signal-live answer-state">
+        <span className="signal-mark" aria-hidden="true">▶</span>
+        <div className="signal-main">
+          {/* Two layers instead of one long line: at 320px the single line broke with one character left over. */}
+          <p className="signal-title">作答中</p>
+          <p className="signal-sub">本題尚未提交</p>
+        </div>
+      </div>
       {grouped && <p className="muted">這是題組，共 {question.parts.length} 個小題，要全部填完一起送出，送出後不能修改。</p>}
       {question.parts.map((part, index) => (
-        <label key={part.id}>
+        <label key={part.id} className="answer-part">
           {grouped ? `小題 ${part.label} 的答案` : "答案"}
           <textarea
             rows={grouped ? 2 : 4}
@@ -114,10 +130,13 @@ export function AnswerForm({ activityId, mappingVersionId, question, submission,
           />
         </label>
       ))}
-      <button type="button" disabled={sending} onClick={() => void send()}>
-        {sending ? "傳送中…" : "送出答案"}
-      </button>
-      {error && <p role="alert" className="error">{error}</p>}
+      {error && <p role="alert" className="error feedback-error">{error}</p>}
+      {/* Sticky send bar: it keeps its own space at the end of the card; focus scrolling leaves room for it. */}
+      <div className="answer-actions">
+        <button type="button" className={sending ? "sending" : undefined} disabled={sending} onClick={() => void send()}>
+          {sending ? "傳送中…" : "送出答案"}
+        </button>
+      </div>
     </section>
   );
 }

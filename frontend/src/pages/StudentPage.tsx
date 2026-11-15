@@ -157,9 +157,17 @@ function StudentRoom({ session, onExpired }: { session: MemberSession; onExpired
 
   return (
     <main className="student">
-      <header className="group-banner">{session.groupName}</header>
-      {!sync.connected && <p role="status" className="warning">連線中斷，狀態未知，正在重新連線…</p>}
-      {snapshot?.state === "WAITING" && <p className="waiting">等待教師開始活動…</p>}
+      <header className="student-top">{session.groupName}</header>
+      {!sync.connected && <p role="status" className="signal-unknown">連線中斷，狀態未知，正在重新連線…</p>}
+      {snapshot?.state === "WAITING" && (
+        <div className="signal-band signal-wait student-wait">
+          <span className="signal-mark" aria-hidden="true">□</span>
+          <div className="signal-main">
+            <p className="signal-title">等待中</p>
+            <p className="waiting">等待教師開始活動…</p>
+          </div>
+        </div>
+      )}
       {snapshot?.state === "ACTIVE" && (
         <>
           <nav aria-label="題目清單" className="question-list">
@@ -168,8 +176,10 @@ function StudentRoom({ session, onExpired }: { session: MemberSession; onExpired
               const name = `第 ${item.displayNumber} 題${item.sheetName ? `（${item.sheetName}）` : ""}${done ? "（已提交）" : ""}`;
               const classes = [done ? "submitted" : "", item.id === selected ? "current" : ""].join(" ").trim();
               return (
-                <button key={item.id} type="button" className={classes} onClick={() => setSelected(item.id)}>
-                  {name}
+                // The accessible name stays exactly as before; the visible text is split into two lines with ■.
+                <button key={item.id} type="button" className={classes} aria-label={name} onClick={() => setSelected(item.id)}>
+                  <span className="q-num">第 {item.displayNumber} 題{item.sheetName ? `（${item.sheetName}）` : ""}</span>
+                  {done && <span className="q-done">■ 已提交</span>}
                 </button>
               );
             })}
@@ -193,7 +203,12 @@ function StudentRoom({ session, onExpired }: { session: MemberSession; onExpired
       )}
       {snapshot?.state === "ENDED" && (
         <>
-          <p role="status" className="notice">活動已結束</p>
+          <div className="signal-band signal-done student-wait">
+            <span className="signal-mark" aria-hidden="true">■</span>
+            <div className="signal-main">
+              <p role="status" className="signal-title">活動已結束</p>
+            </div>
+          </div>
           {unsent.length > 0 && (
             <section className="card">
               <h2>未送出的文字</h2>

@@ -1,0 +1,364 @@
+/* Teacher v2 (003 T116): warm white, deep blue and vermilion, after the prototype Royce approved.
+   Vite loads this file on every page, so scope comes only from selectors: every rule starts with the teacher
+   root `.tv2.teacher` (both classes sit on each teacher <main>). The doubled class is on purpose: Vite puts this
+   file before styles.css in the bundle, so equal-weight shared rules would otherwise win. Nothing here touches :root, bare elements or the shared student and
+   results classes; inside `.tv2.teacher .tv2-legacy` (the results host) only resets back to the original values live.
+   Contrast pairs are worked out with the WCAG relative-luminance formula; see docs/OPERATIONS-LOG.md. */
+
+.tv2.teacher {
+  --tv-paper: #f4efe5;
+  --tv-paper2: #faf7f1;
+  --tv-card: #fff;
+  --tv-ink: #1c2333;
+  --tv-ink2: #465065;
+  --tv-mute: #5c6270;
+  --tv-line: #dcd2c0;
+  --tv-line2: #ebe4d6;
+  --tv-accent: #c4421a;
+  --tv-accent-soft: #fbe5da;
+  --tv-ok: #2d6a4d;
+  --tv-ok-soft: #e2f0e7;
+  --tv-warn: #8a5005;
+  --tv-warn-soft: #fcefd2;
+  --tv-danger: #b3261e;
+  --tv-danger-soft: #fde5e2;
+  --tv-link: #2f5fb3;
+  --tv-cell: #edf1f7;
+  --tv-cell-line: #c9d3e2;
+  --tv-night: #0c1413;
+  --tv-night2: #121e1c;
+  --tv-night-line: #22342f;
+  --tv-phos: #5fe3a6;
+  --tv-amber: #f3b63f;
+  --tv-fog: #d9e6e0;
+  --tv-fog2: #b7cbc3;
+  --tv-sans: "Microsoft JhengHei UI", "Microsoft JhengHei", "Segoe UI", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+  --tv-mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+  font-family: var(--tv-sans);
+  color: var(--tv-ink);
+  line-height: 1.55;
+}
+
+/* ---- page frames ---- */
+.tv2.teacher.tv2-app { max-width: none; min-height: 100vh; padding: 0; background: var(--tv-paper); }
+.tv2.teacher.tv2-login-page { max-width: none; min-height: 100vh; padding: 88px 24px 120px; background: var(--tv-paper); }
+
+/* ---- buttons in teacher areas (the results host is never one of these areas) ---- */
+.tv2.teacher .tv2-btn,
+.tv2.teacher .tv2-setup button,
+.tv2.teacher .tv2-rail button,
+.tv2.teacher .tv2-entry button,
+.tv2.teacher .tv2-mon button,
+.tv2.teacher .tv2-confirm button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px;
+  margin: 0; padding: 8px 16px; font-family: var(--tv-sans); font-weight: 700; line-height: 1.3; white-space: nowrap;
+  color: #fff; background: var(--tv-ink); border: 1.5px solid var(--tv-ink); border-radius: 10px;
+}
+.tv2.teacher .tv2-setup button.secondary,
+.tv2.teacher .tv2-rail button.secondary,
+.tv2.teacher .tv2-rail button.activity,
+.tv2.teacher .tv2-entry button.activity,
+.tv2.teacher .tv2-confirm button.secondary,
+.tv2.teacher .tv2-btn.tv2-secondary { color: var(--tv-ink); background: var(--tv-card); }
+.tv2.teacher .tv2-mon button.danger,
+.tv2.teacher .tv2-confirm button.danger { background: var(--tv-danger); border-color: var(--tv-danger); }
+.tv2.teacher .tv2-btn.tv2-big,
+.tv2.teacher .tv2-setup .signal-action button,
+.tv2.teacher .tv2-mon .signal-action button { min-height: 48px; padding: 10px 26px; font-size: 1.1rem; border-radius: 12px; }
+.tv2.teacher .tv2-btn.tv2-sm { min-height: 34px; padding: 4px 12px; font-size: 0.9rem; font-weight: 600; border-radius: 8px; }
+.tv2.teacher .tv2-btn.tv2-block { display: flex; width: 100%; min-height: 48px; font-size: 1.1rem; }
+.tv2.teacher .tv2-btn.tv2-on-dark { color: #f4efe4; background: transparent; border-color: #69728a; }
+.tv2.teacher .tv2-setup button:disabled,
+.tv2.teacher .tv2-rail button:disabled,
+.tv2.teacher .tv2-entry button:disabled { opacity: 0.45; }
+
+/* ---- fields ---- */
+.tv2.teacher .tv2-field { display: grid; gap: 6px; margin: 0; font-size: 0.92rem; font-weight: 700; color: var(--tv-ink2); }
+.tv2.teacher .tv2-field input { height: 44px; margin: 0; padding: 0 12px; font-family: var(--tv-sans); font-weight: 400; color: var(--tv-ink); border: 1.5px solid var(--tv-line); border-radius: 10px; }
+.tv2.teacher .tv2-field input[type="file"] { height: auto; padding: 8px 10px; }
+.tv2.teacher .tv2-chk { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-weight: 400; }
+.tv2.teacher .tv2-chk input { display: inline-block; width: auto; margin: 0; }
+.tv2.teacher .tv2-kick { margin: 0; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.04em; color: var(--tv-accent); }
+
+/* ---- login: one focused card ---- */
+.tv2.teacher .tv2-login { width: min(460px, 100%); margin: 0 auto; padding: 32px 36px 30px; background: var(--tv-card); border: 1.5px solid var(--tv-ink); border-top: 6px solid var(--tv-accent); border-radius: 16px; box-shadow: 0 18px 40px rgba(28, 35, 51, 0.1); }
+.tv2.teacher .tv2-login h1 { margin: 6px 0 20px; font-size: 1.9rem; font-weight: 700; line-height: 1.25; }
+.tv2.teacher .tv2-login form { display: grid; gap: 18px; }
+.tv2.teacher .tv2-login .error { margin: 16px 0 0; }
+
+/* ---- top bar ---- */
+.tv2.teacher .tv2-top { display: flex; align-items: center; gap: 16px; flex-wrap: nowrap; margin: 0; padding: 10px 28px; color: #f4efe4; background: var(--tv-ink); border-bottom: 0; }
+.tv2.teacher .tv2-brand { display: flex; align-items: center; gap: 11px; margin: 0; font-size: 1.2rem; font-weight: 800; letter-spacing: 0.03em; white-space: nowrap; }
+.tv2.teacher .tv2-logo { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 2px; width: 24px; height: 24px; }
+.tv2.teacher .tv2-logo i { background: #f4efe4; border-radius: 2px; }
+.tv2.teacher .tv2-logo i:nth-child(4) { background: var(--tv-accent); }
+.tv2.teacher .tv2-current { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 12px; font-size: 0.9rem; color: #d6dae5; border: 1px solid #48516a; border-radius: 999px; }
+.tv2.teacher .tv2-top .tv2-btn { margin-left: auto; }
+
+/* ---- shell: main first in the document, the rail drawn on the left, Google under the rail ---- */
+.tv2.teacher .tv2-shell { display: grid; grid-template-columns: 260px minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: "rail main" "google main"; max-width: 1440px; margin: 0 auto; }
+.tv2.teacher .tv2-main { grid-area: main; min-width: 0; padding: 20px 24px 48px; }
+.tv2.teacher .tv2-rail { grid-area: rail; min-width: 0; padding: 22px 16px 8px; border-right: 1px solid var(--tv-line); }
+.tv2.teacher .tv2-google { grid-area: google; min-width: 0; padding: 8px 16px 32px; border-right: 1px solid var(--tv-line); }
+.tv2.teacher .tv2-rail-h { margin: 0 0 10px; font-size: 0.82rem; font-weight: 800; letter-spacing: 0.04em; color: var(--tv-mute); }
+.tv2.teacher .tv2-rail .steps { display: block; margin: 0 0 6px; padding: 0; font-size: 0.95rem; }
+.tv2.teacher .tv2-rail .steps li { display: flex; align-items: center; gap: 10px; padding: 6px 9px; color: var(--tv-ink2); border-radius: 9px; background: none; text-decoration: none; }
+.tv2.teacher .tv2-rail .steps .n { display: grid; place-items: center; flex: none; width: 24px; height: 24px; font: 700 0.8rem var(--tv-mono); border: 1.5px solid #8f8571; border-radius: 50%; }
+.tv2.teacher .tv2-rail .steps li.done { color: var(--tv-ink); }
+.tv2.teacher .tv2-rail .steps li.done .n { color: #fff; background: var(--tv-ink); border-color: var(--tv-ink); }
+.tv2.teacher .tv2-rail .steps li[aria-current="step"] { color: var(--tv-ink); font-weight: 800; background: var(--tv-card); box-shadow: inset 0 0 0 1.5px var(--tv-accent); text-decoration: none; }
+.tv2.teacher .tv2-rail .steps li[aria-current="step"] .n { color: #fff; background: var(--tv-accent); border-color: var(--tv-accent); }
+.tv2.teacher .tv2-steps-note { margin: 0 0 22px 4px; font-size: 0.82rem; color: var(--tv-mute); }
+
+/* rail list and create */
+.tv2.teacher .tv2-list-rail { margin: 0 0 14px; padding: 10px; background: var(--tv-paper2); border: 1px solid var(--tv-line); border-radius: 12px; }
+.tv2.teacher .tv2-list-rail .tv2-arow { display: block; width: 100%; min-height: 0; margin: 0 0 4px; padding: 7px 9px; font-weight: 400; text-align: left; white-space: normal; overflow-wrap: anywhere; border-color: transparent; border-radius: 8px; }
+.tv2.teacher .tv2-list-rail .tv2-arow.current { font-weight: 700; color: var(--tv-ink); background: var(--tv-card); border-color: var(--tv-ink); }
+.tv2.teacher .tv2-list-rail .tv2-ac { font-family: var(--tv-mono); font-size: 0.9rem; }
+.tv2.teacher .tv2-list-rail .muted { font-size: 0.82rem; }
+.tv2.teacher .tv2-archive { margin: 10px 0 0; font-size: 0.82rem; }
+.tv2.teacher .tv2-archive .muted { display: block; margin-top: 6px; }
+.tv2.teacher .tv2-create-rail { margin: 0 0 14px; padding: 12px; background: var(--tv-paper2); border: 1px solid var(--tv-line); border-radius: 12px; }
+.tv2.teacher .tv2-create-rail .tv2-create-row { display: grid; gap: 8px; }
+.tv2.teacher .tv2-create-rail .tv2-field { font-size: 0.85rem; }
+.tv2.teacher .tv2-create-rail .tv2-field input { height: 36px; }
+.tv2.teacher .tv2-create-rail .tv2-btn { justify-self: start; }
+
+/* Google: a quiet line at the bottom of the rail */
+.tv2.teacher .tv2-google .optional { margin: 0; padding: 0; background: none; border: 0; border-top: 1px solid var(--tv-line); border-radius: 0; }
+.tv2.teacher .tv2-google .optional > details > summary { min-height: 44px; padding: 12px 4px; font-size: 0.88rem; color: var(--tv-mute); }
+.tv2.teacher .tv2-google .optional > details > summary .summary-title { font-weight: 600; color: var(--tv-ink2); }
+.tv2.teacher .tv2-google .optional .optional-body { padding: 8px 4px; font-size: 0.88rem; }
+.tv2.teacher .tv2-google .optional > p { margin: 0 4px 10px; font-size: 0.88rem; }
+
+/* ---- entry page ---- */
+.tv2.teacher .tv2-pagehead { max-width: 880px; margin: 10px 0 26px; padding-bottom: 18px; border-bottom: 1.5px solid var(--tv-ink); }
+.tv2.teacher .tv2-ptitle { margin: 6px 0; font-size: 1.9rem; font-weight: 700; line-height: 1.25; }
+.tv2.teacher .tv2-psub { margin: 0; font-size: 0.95rem; color: var(--tv-ink2); }
+.tv2.teacher .tv2-card-title { margin: 0 0 14px; font-size: 1.2rem; font-weight: 700; }
+.tv2.teacher .tv2-create-entry,
+.tv2.teacher .tv2-list-entry { max-width: 880px; margin: 0 0 24px; padding: 22px 26px; background: var(--tv-card); border: 1px solid var(--tv-line); border-radius: 16px; }
+.tv2.teacher .tv2-create-entry { padding-left: 34px; border: 1.5px solid var(--tv-ink); box-shadow: inset 6px 0 0 var(--tv-accent); }
+.tv2.teacher .tv2-create-entry .tv2-create-row { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.tv2.teacher .tv2-create-entry .tv2-w-num { flex: 0 0 120px; }
+.tv2.teacher .tv2-create-entry .tv2-w-name { flex: 1 1 220px; min-width: 0; }
+.tv2.teacher .tv2-create-entry .tv2-btn { height: 48px; }
+.tv2.teacher .tv2-list-entry .tv2-arow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; width: 100%; min-height: 0; margin: 10px 0 0; padding: 13px 18px; font-weight: 400; text-align: left; white-space: normal; border-color: var(--tv-line); border-radius: 12px; }
+.tv2.teacher .tv2-list-entry .tv2-arow:hover { border-color: var(--tv-ink); background: var(--tv-paper2); }
+.tv2.teacher .tv2-list-entry .tv2-an { font-weight: 700; overflow-wrap: anywhere; }
+.tv2.teacher .tv2-list-entry .tv2-ac { font-family: var(--tv-mono); font-size: 0.92rem; white-space: nowrap; }
+.tv2.teacher .tv2-list-entry .tv2-chk { font-size: 0.9rem; color: var(--tv-mute); }
+
+/* ---- setup (waiting) ---- */
+.tv2.teacher .tv2-setup { padding: 0; margin: 0; background: none; border: 0; }
+.tv2.teacher .tv2-setup .signal-band.tv2-band { padding: 14px 22px 14px 0; background: var(--tv-card); border: 1.5px solid var(--tv-ink); border-radius: 16px; box-shadow: 0 8px 24px rgba(28, 35, 51, 0.08); }
+.tv2.teacher .tv2-setup .tv2-band .signal-mark { min-height: 0; color: var(--tv-ink); }
+.tv2.teacher .tv2-setup .tv2-band .signal-title { font-size: 1.9rem; font-weight: 900; letter-spacing: 0.02em; }
+.tv2.teacher .tv2-setup .tv2-band .signal-kicker { color: var(--tv-mute); }
+.tv2.teacher .tv2-setup .tv2-band .signal-sub { color: var(--tv-ink2); }
+.tv2.teacher .tv2-setup .tv2-band .band-code { white-space: nowrap; font-family: var(--tv-mono); color: var(--tv-ink2); }
+.tv2.teacher .tv2-setup .tv2-band .signal-action button { color: #fff; background: var(--tv-ok); border-color: var(--tv-ok); }
+.tv2.teacher .tv2-sec { margin: 26px 0 12px; font-size: 1.35rem; letter-spacing: 0.02em; }
+.tv2.teacher .tv2-import { display: grid; gap: 14px; padding: 30px 34px; background: var(--tv-card); border: 2px dashed #a89b82; border-radius: 18px; }
+.tv2.teacher .tv2-import-text h3 { margin: 0 0 6px; font-size: 1.3rem; }
+.tv2.teacher .tv2-import-text p { margin: 0; color: var(--tv-ink2); }
+.tv2.teacher .tv2-source { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; padding: 12px 16px; background: var(--tv-card); border: 1px solid var(--tv-line); border-radius: 14px; }
+.tv2.teacher .tv2-upload { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.tv2.teacher .tv2-upload .tv2-field { min-width: 0; }
+.tv2.teacher .tv2-source .tv2-field { font-size: 0.85rem; }
+.tv2.teacher .tv2-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 0.92rem; color: var(--tv-ink2); }
+.tv2.teacher .tv2-setup .tv2-examples button,
+.tv2.teacher .tv2-source .tv2-upload button { min-height: 34px; padding: 4px 12px; font-size: 0.9rem; font-weight: 600; border-radius: 8px; }
+.tv2.teacher .tv2-setup > .error,
+.tv2.teacher .tv2-setup > .warning,
+.tv2.teacher .tv2-setup > .notice,
+.tv2.teacher .tv2-setup > .muted { margin: 12px 0 0; }
+
+/* safety summary */
+.tv2.teacher .tv2-safety { margin-top: 16px; overflow: hidden; background: var(--tv-card); border: 2px solid var(--tv-ink); border-radius: 16px; }
+.tv2.teacher .tv2-safety-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 7px 16px; font-size: 0.9rem; font-weight: 800; letter-spacing: 0.04em; color: #f4efe4; background: var(--tv-ink); }
+.tv2.teacher .tv2-safety-basis { margin-left: auto; font-weight: 500; letter-spacing: 0; }
+.tv2.teacher .tv2-safety-grid { display: grid; grid-template-columns: 1.25fr 0.9fr 1.55fr 1fr; }
+.tv2.teacher .tv2-tile { min-width: 0; padding: 14px 18px; border-right: 1px solid var(--tv-line2); }
+.tv2.teacher .tv2-tile:last-child { border-right: 0; }
+.tv2.teacher .tv2-lab { margin: 0 0 4px; font-size: 0.8rem; font-weight: 800; letter-spacing: 0.04em; color: var(--tv-mute); }
+.tv2.teacher .tv2-val { margin: 0; font-size: 1.2rem; font-weight: 900; line-height: 1.35; }
+.tv2.teacher .tv2-sheetval { overflow-wrap: anywhere; }
+.tv2.teacher .tv2-sub { margin: 4px 0 0; font-size: 0.88rem; line-height: 1.7; color: var(--tv-ink2); }
+.tv2.teacher .tv2-ow-ok { background: var(--tv-ok-soft); }
+.tv2.teacher .tv2-ow-ok .tv2-val { color: var(--tv-ok); }
+.tv2.teacher .tv2-ow-warn { background: var(--tv-warn-soft); }
+.tv2.teacher .tv2-ow-warn .tv2-val { color: var(--tv-warn); }
+.tv2.teacher .tv2-ow-hot { background: var(--tv-danger-soft); }
+.tv2.teacher .tv2-ow-hot .tv2-val { color: var(--tv-danger); }
+.tv2.teacher .tv2-dirtynote { font-weight: 700; color: var(--tv-link); }
+.tv2.teacher .tv2-cellref { display: inline-block; margin-right: 12px; white-space: nowrap; }
+.tv2.teacher .tv2-safety-foot { margin: 0; padding: 7px 18px; font-size: 0.85rem; color: var(--tv-mute); background: var(--tv-paper2); border-top: 1px solid var(--tv-line2); }
+
+/* sheet strip and mapping table */
+.tv2.teacher .tv2-sheets { margin: 14px 0 0; padding: 10px 14px; border: 1px solid var(--tv-line); border-radius: 12px; }
+.tv2.teacher .tv2-sheetstrip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 22px 0 8px; }
+.tv2.teacher .tv2-strip-lab { font-size: 0.85rem; font-weight: 800; letter-spacing: 0.02em; color: var(--tv-mute); white-space: nowrap; }
+.tv2.teacher .tv2-sheetname { font-size: 1.2rem; font-weight: 900; overflow-wrap: anywhere; }
+.tv2.teacher .tv2-tablewrap { position: relative; overflow-x: auto; background: var(--tv-card); border: 1px solid var(--tv-line); border-radius: 14px; }
+.tv2.teacher .tv2-map { width: 100%; min-width: 900px; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 0.95rem; }
+.tv2.teacher .tv2-map .tv2-c-num { width: 56px; }
+.tv2.teacher .tv2-map .tv2-c-sheet { width: 128px; }
+.tv2.teacher .tv2-map .tv2-c-anchor { width: 180px; }
+.tv2.teacher .tv2-map .tv2-c-cur { width: 176px; }
+.tv2.teacher .tv2-map .tv2-c-state { width: 148px; }
+.tv2.teacher .tv2-map .tv2-c-act { width: 72px; }
+.tv2.teacher .tv2-map th { padding: 10px; font-size: 0.88rem; font-weight: 800; letter-spacing: 0.02em; white-space: nowrap; color: var(--tv-ink2); background: var(--tv-paper2); border-bottom: 1px solid var(--tv-line); overflow-wrap: normal; }
+.tv2.teacher .tv2-map td { padding: 12px 10px; line-height: 1.6; vertical-align: top; border-bottom: 1px solid var(--tv-line2); overflow-wrap: normal; word-break: normal; }
+.tv2.teacher .tv2-map tr:last-child td { border-bottom: 0; }
+/* Text cells start on the same baseline as the text inside the address inputs next to them. */
+.tv2.teacher .tv2-map td:nth-child(4),
+.tv2.teacher .tv2-map td:nth-child(5),
+.tv2.teacher .tv2-map td:nth-child(6) { padding-top: 16px; }
+.tv2.teacher .tv2-map tr.tv2-need td { background: #fff7f4; }
+.tv2.teacher .tv2-map tr.tv2-need td:first-child { box-shadow: inset 4px 0 0 var(--tv-danger); }
+.tv2.teacher .tv2-map tr.tv2-bad td:first-child { box-shadow: inset 4px 0 0 var(--tv-warn); }
+.tv2.teacher .tv2-map tr.tv2-dirty td:first-child { box-shadow: inset 4px 0 0 var(--tv-link); }
+.tv2.teacher .tv2-map input.tv2-num { display: block; width: 44px; margin: 0; padding: 5px 6px; font-weight: 800; text-align: center; border: 1px solid var(--tv-line); border-radius: 7px; }
+.tv2.teacher .tv2-map select { display: block; width: 100%; margin: 0; padding: 5px 6px; white-space: nowrap; border: 1px solid var(--tv-line); border-radius: 7px; }
+/* The address never wraps; a long merged-range chip drops to its own line instead of running into the next column. */
+.tv2.teacher .tv2-map .tv2-anc { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-bottom: 6px; white-space: nowrap; }
+.tv2.teacher .tv2-map .tv2-anc .muted { font-size: 0.82rem; }
+.tv2.teacher .tv2-map input.tv2-coord { display: inline-block; flex: none; width: 64px; margin: 0; padding: 5px 7px; font: 700 0.95rem var(--tv-mono); letter-spacing: 0.03em; text-transform: uppercase; background: var(--tv-cell); border: 1.5px solid var(--tv-cell-line); border-radius: 7px; }
+.tv2.teacher .tv2-chip { padding: 1px 6px; font: 0.82rem var(--tv-sans); white-space: nowrap; color: #3c4a63; background: #fff; border: 1px solid var(--tv-cell-line); border-radius: 6px; }
+.tv2.teacher .tv2-mono { font-family: var(--tv-mono); }
+.tv2.teacher .tv2-cur { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 8px; }
+.tv2.teacher .tv2-partlab { font-size: 0.8rem; white-space: nowrap; }
+.tv2.teacher .tv2-curtext { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv2.teacher .tv2-ow-empty { font-size: 0.88rem; white-space: nowrap; color: var(--tv-ok); }
+.tv2.teacher .tv2-pendtext { font-size: 0.85rem; font-weight: 700; color: var(--tv-link); }
+.tv2.teacher .tv2-hotnote { font-size: 0.85rem; font-weight: 800; color: var(--tv-danger); white-space: nowrap; }
+.tv2.teacher .tv2-willnote { font-size: 0.85rem; font-weight: 700; color: var(--tv-warn); white-space: nowrap; }
+.tv2.teacher .tv2-ow { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 0.88rem; font-weight: 600; white-space: nowrap; color: var(--tv-ink2); cursor: pointer; }
+.tv2.teacher .tv2-ow input { display: inline-block; width: 16px; height: 16px; margin: 0; }
+.tv2.teacher .tv2-ow.tv2-hot { padding: 2px 9px; color: var(--tv-danger); background: var(--tv-danger-soft); border: 1px solid #efb4ac; border-radius: 999px; }
+.tv2.teacher .tv2-stem summary { display: flex; align-items: baseline; gap: 8px; color: var(--tv-ink2); cursor: pointer; list-style: none; }
+.tv2.teacher .tv2-stem summary::-webkit-details-marker { display: none; }
+.tv2.teacher .tv2-stem-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv2.teacher .tv2-stem[open] .tv2-stem-text { padding: 6px 8px; color: var(--tv-ink); white-space: normal; overflow-wrap: anywhere; background: var(--tv-paper2); border-radius: 8px; }
+.tv2.teacher .tv2-more { flex: none; font-size: 0.85rem; white-space: nowrap; color: var(--tv-link); }
+.tv2.teacher .tv2-more::before { content: "展開"; }
+.tv2.teacher .tv2-stem[open] .tv2-more::before { content: "收合"; }
+.tv2.teacher .tv2-st { font-size: 0.88rem; }
+.tv2.teacher .tv2-st > span { display: block; }
+.tv2.teacher .tv2-st .tv2-reason.warning { margin-top: 4px; padding: 4px 8px; font-size: 0.85rem; }
+.tv2.teacher .tv2-st .tv2-reason.muted { font-size: 0.85rem; }
+.tv2.teacher .tv2-okline { font-weight: 700; color: var(--tv-ok); white-space: nowrap; }
+.tv2.teacher .tv2-iss { font-weight: 800; color: var(--tv-danger); white-space: nowrap; }
+.tv2.teacher .tv2-iss.tv2-warnc { color: var(--tv-warn); }
+.tv2.teacher .tv2-pend { font-weight: 800; color: var(--tv-link); white-space: nowrap; }
+.tv2.teacher .tv2-map td.tv2-act button { min-height: 34px; padding: 4px 12px; font-size: 0.9rem; font-weight: 600; white-space: nowrap; border-radius: 8px; }
+.tv2.teacher .tv2-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* action bar: a normal block under the table, never fixed or sticky */
+.tv2.teacher .tv2-actionbar { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 16px; background: var(--tv-paper2); border: 1.5px solid var(--tv-ink); border-radius: 14px; }
+.tv2.teacher .tv2-hint { flex: 1 1 260px; min-width: 0; font-size: 0.95rem; color: var(--tv-ink2); }
+.tv2.teacher .tv2-hint-dirty b { color: var(--tv-link); }
+.tv2.teacher .tv2-hint-warn b { color: var(--tv-warn); }
+.tv2.teacher .tv2-hint-ok b { color: var(--tv-ok); }
+.tv2.teacher .tv2-setup .tv2-actionbar > button:last-child:not(.secondary) { min-height: 48px; padding: 10px 26px; font-size: 1.1rem; border-radius: 12px; }
+.tv2.teacher .tv2-setup > .error[role="alert"] { margin-top: 16px; }
+
+/* join info in setup */
+.tv2.teacher .tv2-join { margin-top: 28px; padding: 16px 20px; background: var(--tv-card); border: 1px solid var(--tv-line); border-radius: 14px; }
+.tv2.teacher .tv2-join h2 { font-size: 1.05rem; }
+.tv2.teacher .tv2-join .code { font-family: var(--tv-mono); font-weight: 800; letter-spacing: 0.1em; }
+.tv2.teacher .tv2-join table { width: auto; }
+.tv2.teacher .tv2-join th,
+.tv2.teacher .tv2-join td { padding: 5px 18px 5px 0; white-space: nowrap; overflow-wrap: normal; }
+
+/* ---- monitor: its own area, apart from setup ---- */
+.tv2.teacher .tv2-monitor { margin: 0; padding: 16px; color: var(--tv-fog); background: var(--tv-night); border: 0; border-radius: 16px; }
+.tv2.teacher .tv2-monitor > .error { margin: 12px 0 0; }
+.tv2.teacher .signal-band.tv2-mon { grid-template-columns: auto minmax(max-content, 1fr) auto; grid-template-areas: "mark main action" "facts facts facts" "dialog dialog dialog"; row-gap: 10px; column-gap: 22px; margin: 0; padding: 14px 22px 12px 0; border-radius: 16px; overflow-wrap: normal; }
+.tv2.teacher .tv2-mon .signal-mark { grid-area: mark; min-height: 64px; width: 64px; font-size: 2.2rem; }
+.tv2.teacher .tv2-mon .tv2-stat { grid-area: main; min-width: max-content; padding-top: 0; }
+.tv2.teacher .tv2-mon .tv2-stat .signal-kicker,
+.tv2.teacher .tv2-mon .tv2-stat .signal-title,
+.tv2.teacher .tv2-mon .tv2-stat .signal-sub { white-space: nowrap; }
+.tv2.teacher .tv2-mon .signal-title { font-size: 1.9rem; font-weight: 900; letter-spacing: 0.02em; }
+.tv2.teacher .tv2-mon .tv2-end { grid-area: action; justify-self: end; padding: 0; }
+.tv2.teacher .tv2-mon .signal-facts { grid-area: facts; flex-wrap: wrap; gap: 6px 24px; min-width: 0; margin: 0 0 0 22px; padding-top: 10px; border-top: 1px solid var(--tv-line2); }
+.tv2.teacher .tv2-mon .signal-facts p { flex: none; white-space: nowrap; }
+.tv2.teacher .tv2-mon .band-code { font-family: var(--tv-mono); }
+.tv2.teacher .signal-band.tv2-mon.signal-live { color: var(--tv-fog); background: linear-gradient(180deg, #14231f, #0f1b18); border: 1.5px solid #2b4a41; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+.tv2.teacher .tv2-mon.signal-live .signal-mark { color: var(--tv-phos); background: none; }
+.tv2.teacher .tv2-mon.signal-live .signal-title { color: var(--tv-phos); }
+.tv2.teacher .tv2-mon.signal-live .signal-kicker { color: #8fb3a5; }
+.tv2.teacher .tv2-mon.signal-live .signal-sub,
+.tv2.teacher .tv2-mon.signal-live .signal-facts p { color: var(--tv-fog2); }
+.tv2.teacher .tv2-mon.signal-live .signal-facts { border-top-color: #2b4a41; }
+.tv2.teacher .tv2-mon.signal-live .signal-facts .warning { color: var(--tv-amber); background: none; padding: 0; font-weight: 800; }
+.tv2.teacher .signal-band.tv2-mon.signal-done { color: var(--tv-ink); background: var(--tv-card); border: 2px solid var(--tv-ink); }
+.tv2.teacher .tv2-mon.signal-done .signal-mark { color: #fff; background: var(--tv-ink); border-radius: 14px 0 0 14px; align-self: stretch; }
+.tv2.teacher .tv2-mon.signal-done .signal-facts p { color: var(--tv-ink2); }
+.tv2.teacher .tv2-mon.signal-live :focus-visible,
+.tv2.teacher .tv2-console :focus-visible,
+.tv2.teacher .tv2-confirm :focus-visible { outline-color: var(--tv-amber); }
+@media (prefers-reduced-motion: no-preference) {
+  .tv2.teacher .tv2-mon.signal-live .signal-mark { animation: tv2-pulse 1.6s ease-in-out infinite; }
+}
+@keyframes tv2-pulse { 50% { opacity: 0.35; } }
+
+.tv2.teacher .tv2-confirm { grid-area: dialog; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 4px 0 0 22px; padding: 14px 18px; color: #ffe3da; background: #2a1612; border: 2px solid #e46b4f; border-radius: 14px; }
+.tv2.teacher .tv2-confirm p { flex: 1 1 320px; margin: 0; font-size: 1rem; }
+.tv2.teacher .tv2-confirm button.secondary { color: #ffe3da; background: transparent; border-color: #a86a5c; }
+
+/* the results host keeps the results' own look: reset everything this file sets on the way down */
+.tv2.teacher .tv2-legacy { width: 100%; max-width: 894px; margin: 16px 0 0; font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; font-size: 1rem; line-height: 1.5; letter-spacing: normal; color: var(--text); background: var(--page); border-radius: 12px; }
+
+/* console: joined groups and join info on the side, one card per question */
+.tv2.teacher .tv2-console { display: grid; grid-template-columns: 268px minmax(0, 1fr); gap: 18px; margin-top: 18px; }
+.tv2.teacher .tv2-side { align-self: start; min-width: 0; padding: 16px; background: var(--tv-night2); border: 1px solid var(--tv-night-line); border-radius: 14px; }
+.tv2.teacher .tv2-side-h { margin: 0 0 8px; font-size: 0.85rem; letter-spacing: 0.04em; color: #8fb3a5; }
+.tv2.teacher .tv2-side .monitor-joined { margin: 0 0 16px; font-size: 0.92rem; color: var(--tv-fog); overflow-wrap: anywhere; }
+.tv2.teacher .tv2-console .tv2-join { margin: 0; padding: 0; color: var(--tv-fog); background: none; border: 0; }
+.tv2.teacher .tv2-console .tv2-join h2 { margin: 0 0 8px; font-size: 0.85rem; letter-spacing: 0.04em; color: #8fb3a5; }
+.tv2.teacher .tv2-console .tv2-join .code { color: #fff; }
+.tv2.teacher .tv2-console .tv2-join th { color: #8fb3a5; border-bottom-color: var(--tv-night-line); }
+.tv2.teacher .tv2-console .tv2-join td { color: var(--tv-fog); border-bottom-color: var(--tv-night-line); }
+.tv2.teacher .tv2-qgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; align-content: start; min-width: 0; }
+.tv2.teacher .tv2-qcard { min-width: 0; padding: 13px 16px; background: var(--tv-night2); border: 1px solid var(--tv-night-line); border-radius: 14px; }
+.tv2.teacher .tv2-qcard.tv2-has { border-color: #2f6050; }
+.tv2.teacher .tv2-qcard h3 { margin: 0; font-size: 1.05rem; font-weight: 800; color: #fff; }
+.tv2.teacher .tv2-qsheet { margin: 2px 0 0; font-size: 0.82rem; color: #8fb3a5; overflow-wrap: anywhere; }
+.tv2.teacher .tv2-qcard .result-table { margin: 10px 0 0; font-size: 0.95rem; }
+.tv2.teacher .tv2-qcard .result-table th { padding: 4px 6px; font-size: 0.82rem; color: #8fb3a5; border-bottom-color: var(--tv-night-line); }
+.tv2.teacher .tv2-qcard .result-table td { padding: 6px; color: var(--tv-fog); border-bottom-color: #1b2b27; }
+.tv2.teacher .tv2-qcard .result-table td.winner { font-family: var(--tv-mono); font-weight: 800; color: var(--tv-amber); }
+.tv2.teacher .tv2-qcard .result-table td.winner::after { content: " 最快"; font-family: var(--tv-sans); font-size: 0.78rem; }
+.tv2.teacher .tv2-qcard .answer-text { color: #fff; }
+.tv2.teacher .tv2-empty { margin: 10px 0 2px; font-size: 0.92rem; color: #8aa69c; }
+
+/* ---- narrower screens: one column in document order; nothing stacks letter by letter ---- */
+@media (max-width: 1199px) {
+  .tv2.teacher .tv2-shell { grid-template-columns: minmax(0, 1fr); grid-template-areas: "main" "rail" "google"; grid-template-rows: auto; }
+  .tv2.teacher .tv2-rail,
+  .tv2.teacher .tv2-google { border-right: 0; border-top: 1px solid var(--tv-line); }
+  .tv2.teacher .tv2-console { grid-template-columns: minmax(0, 1fr); }
+  .tv2.teacher .tv2-safety-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tv2.teacher .tv2-tile:nth-child(2) { border-right: 0; }
+  .tv2.teacher .tv2-tile:nth-child(-n + 2) { border-bottom: 1px solid var(--tv-line2); }
+}
+@media (max-width: 600px) {
+  .tv2.teacher .tv2-top { flex-wrap: wrap; padding: 10px 16px; }
+  .tv2.teacher .tv2-main { padding: 16px 12px 32px; }
+  .tv2.teacher.tv2-login-page { padding: 32px 12px; }
+  .tv2.teacher .tv2-login { padding: 24px 20px; }
+  .tv2.teacher .signal-band.tv2-mon { grid-template-columns: 52px minmax(0, 1fr); grid-template-areas: "mark main" "action action" "facts facts" "dialog dialog"; column-gap: 12px; padding-right: 12px; }
+  .tv2.teacher .tv2-confirm { margin-left: 12px; }
+  .tv2.teacher .tv2-mon .tv2-stat { min-width: 0; }
+  .tv2.teacher .tv2-mon .tv2-end { justify-self: start; padding-left: 12px; }
+  .tv2.teacher .tv2-mon .signal-facts { margin-left: 12px; }
+  .tv2.teacher .tv2-mon .signal-title { font-size: 1.6rem; }
+  .tv2.teacher .tv2-safety-grid { grid-template-columns: minmax(0, 1fr); }
+  .tv2.teacher .tv2-tile { border-right: 0; border-bottom: 1px solid var(--tv-line2); }
+  .tv2.teacher .tv2-import { padding: 20px 16px; }
+  .tv2.teacher .tv2-create-entry { padding: 18px 16px 18px 24px; }
+  .tv2.teacher .tv2-qgrid { grid-template-columns: minmax(0, 1fr); }
+}

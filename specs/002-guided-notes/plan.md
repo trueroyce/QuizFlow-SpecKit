@@ -39,3 +39,21 @@ Given 官方單題、P1 題組及移位／多表 fixture，When 匯入、校正�
 工程次序為T076文件／唯讀盤點→通過三圖CLI PNG、人工看圖及G2→T077真實Sheets fixture spike→T065 P1 URL整合。T065仍保留F002_P0前置；未將URL UI升為P0，未改47FR或DEC-010。詳細協定只維護於[共同Sheets計畫](../../common/SHEETS-FEASIBILITY.md)、[共享模型](../_shared/data-model.md)與[API契約](../_shared/contracts/api-contract.md)。
 
 完整原生workbook先copy成frozen snapshot，再以同一snapshot產completed copy；禁止寫原件／snapshot，copy後sheetId必須核對。固定winner fixture只能驗adapter；GS-F08須T066/T071完成教師與至少兩組的真產品E2E及實際完成副本比對。GS-F01～08皆NOT_RUN，新的OAuth／服務帳號／token保存／持續存取未授權且現階段不做；xlsx與EXT-01/02保留。
+
+## 教師端 v2 規劃對齊（2026-11-15）
+
+**主文件：** 匯入卡、安全摘要、逐子題覆寫風險、dirty 判定與確認守門的規劃，見 [003 plan](../003-live-quiz/plan.md) 檔尾「教師端 v2 規劃」。本輪 `/speckit-plan` 只對 active feature 003 執行，本段是手動協調的對齊說明。
+
+**MappingService 與 xlsx adapter 不變：** 下列行為都不變，`mapping.py` 與 `xlsx_adapter.py` 不動。
+- PATCH 檢查 `expectedRevision`，不符時回 409；
+- 有文字的目標格沒勾覆寫時回 422；
+- 確認後再 PATCH 會退回草稿；
+- confirm 只確認伺服器的最新版本。
+
+**前端的改動：** 只在 `MappingPreview.tsx`。
+- 摘要只依伺服器最後一次回應計算；
+- 改過的格位不推測內容；
+- 有未儲存修改時，停用確認與會覆蓋草稿的操作；
+- 請求的 payload 逐字不變。
+
+**任務：** 不新增；呈現任務在 003 的 tasks。

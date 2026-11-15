@@ -29,3 +29,16 @@ Given 隔離的教師、A1/A2 同組與 B1 另一組，When 建立兩組並以�
 風險優先：錯誤密碼、直接教師 API 越權、他活動憑證、hash 驗證期間發生 end、重登入不能重設提交。
 
 任務依賴 gate 的展開見 [feature map](../feature-map.json)；它是待達成的前置清單，不是完成證明。跨 feature 以共享契約和 fixture 起步；同檔案不平行改，API／模型／三圖由指定整合者 review。全系統測試、人工驗收與交付任務只在 [共享 tasks](../_shared/tasks.md)。
+
+## 教師端 v2 規劃對齊（2026-11-15）
+
+**主文件：** 登入卡片、活動入口、側欄建立活動的規劃，見 [003 plan](../003-live-quiz/plan.md) 檔尾「教師端 v2 規劃」。本輪 `/speckit-plan` 的 `setup-plan.ps1` 只對 active feature 003 執行，沒有對本 feature 另外執行；本段是手動協調的對齊說明。
+
+**AuthService、ActivityService 不變：** 請求、教師授權、組數與活動碼規則都不變，`test_identity.py` 不動。
+
+**前端的改動：**
+- `TeacherPage.tsx` 的 LoginForm 與入口頁只改呈現；
+- 活動清單按鈕的可存取名稱逐字不變；
+- 「建立活動」表單同時只能有一份。
+
+**任務：** 不新增；呈現任務在 003 的 tasks。
