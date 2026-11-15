@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { ApiRequestError, request } from "../api/client";
-import { MappingPreview } from "../components/MappingPreview";
+import { MappingPreview, MappingView } from "../components/MappingPreview";
 import { Monitor, TeacherSnapshot } from "../components/Monitor";
 import { ExportPanel, Results } from "../components/Results";
 
@@ -16,6 +16,9 @@ interface JoinInfo {
   activityCode: string;
   groups: { id: string; name: string; password: string }[];
 }
+
+// Display only: worked out from what the page already loaded. It never blocks a button or calls the server.
+const STEPS = ["建立活動", "匯入 xlsx", "預覽、校正並確認映射", "開始", "監控", "結束並下載完成版"];
 
 export function TeacherPage() {
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
@@ -69,6 +72,10 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [googleReady, setGoogleReady] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
+  // null while the chosen activity is still loading, so no wrong step is shown.
+  // Kept with its activity id, so a step from the previously chosen activity is never shown.
+  const [activityStep, setActivityStep] = useState<{ activityId: string; step: number | null } | null>(null);
+  const step = !selected ? 1 : activityStep?.activityId === selected ? activityStep.step : null;
 
   const load = useCallback(async () => {
     const body = await request<{ activities: ActivitySummary[] }>("/api/teacher/activities");
@@ -123,6 +130,13 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
         <h1>QuizFlow 教師端</h1>
         <button type="button" className="secondary" onClick={signOut}>登出</button>
       </header>
+      <ol className="steps" aria-label="教學步驟">
+        {STEPS.map((label, index) => (
+          <li key={label} aria-current={step === index + 1 ? "step" : undefined}>{index + 1} {label}</li>
+        ))}
+      </ol>
+      {/* With an activity chosen, its state band and monitor come first; creating and switching come after. */}
+      {selected && <ActivityPanel key={selected} activityId={selected} googleReady={googleReady} onStep={setActivityStep} />}
       <form onSubmit={create} className="card inline">
         <label>
           組數
@@ -134,7 +148,6 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
         </label>
         <button type="submit">建立活動</button>
       </form>
-      <GoogleAccountPanel onReady={setGoogleReady} />
       {activities.length > 0 && (
         <nav aria-label="活動清單" className="card">
           {visible.map((activity) => (
@@ -170,7 +183,7 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
         </nav>
       )}
       {error && <p role="alert" className="error">{error}</p>}
-      {selected && <ActivityPanel key={selected} activityId={selected} googleReady={googleReady} />}
+      <GoogleAccountPanel onReady={setGoogleReady} />
     </main>
   );
 }
@@ -194,6 +207,8 @@ export function GoogleAccountPanel({ onReady }: { onReady: (ready: boolean) => v
   const [notice, setNotice] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [busy, setBusy] = useState(false);
+  // A failed OAuth return opens the folded block so the teacher can retry right away.
+  const [callbackFailed, setCallbackFailed] = useState(false);
 
   const load = useCallback(() => {
     request<GoogleStatus>("/api/teacher/google/status")
@@ -208,7 +223,10 @@ export function GoogleAccountPanel({ onReady }: { onReady: (ready: boolean) => v
     // The OAuth callback redirects back to /teacher?google=connected|error.
     const result = new URLSearchParams(window.location.search).get("google");
     if (result === "connected") setNotice("Google 帳號已連結。");
-    if (result === "error") setError("Google 連結失敗，請重試一次。");
+    if (result === "error") {
+      setError("Google 連結失敗，請重試一次。");
+      setCallbackFailed(true);
+    }
     if (result) window.history.replaceState(null, "", window.location.pathname);
     load();
   }, [load]);
@@ -270,17 +288,25 @@ export function GoogleAccountPanel({ onReady }: { onReady: (ready: boolean) => v
 
   if (!status) return null;
 
+  // One short line for the folded block; the full wording stays inside.
+  const summary = status.unreadable ? "設定無法讀取"
+    : status.connected ? "已連結帳號"
+    : status.configured ? "已設定，尚未連結帳號"
+    : "未設定";
+
   return (
-    <section className="card">
-      <h2>原生 Google Sheets 連結</h2>
+    <section className="card optional" aria-label="Google Sheets 連結（選用）">
+      <details open={callbackFailed || !!status.unreadable || undefined}>
+        <summary>
+          <span className="summary-title">Google Sheets 連結（選用）</span>
+          <span className="muted">{summary}</span>
+        </summary>
+        <div className="optional-body">
       {status.configured && (
         <p>
           Google 設定來源：{status.source === "environment" ? "環境變數" : "網頁設定（密鑰已加密存在本機資料庫）"}
           {status.redirectUri && <><br />重新導向網址：<span className="code">{status.redirectUri}</span></>}
         </p>
-      )}
-      {status.unreadable && (
-        <p role="alert" className="error">已儲存的 Google 設定無法解密（伺服器金鑰可能已變更），請清除後重新填寫。</p>
       )}
       {!status.configured && !status.unreadable && (
         <form onSubmit={saveConfig} aria-label="Google 設定">
@@ -310,21 +336,54 @@ export function GoogleAccountPanel({ onReady }: { onReady: (ready: boolean) => v
           <button type="button" className="secondary" onClick={disconnect}>取消連結</button>
         </>
       )}
+        </div>
+      </details>
+      {status.unreadable && (
+        <p role="alert" className="error">已儲存的 Google 設定無法解密（伺服器金鑰可能已變更），請清除後重新填寫。</p>
+      )}
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert" className="error">{error}</p>}
     </section>
   );
 }
 
-function ActivityPanel({ activityId, googleReady }: { activityId: string; googleReady: boolean }) {
+function ActivityPanel({
+  activityId,
+  googleReady,
+  onStep,
+}: {
+  activityId: string;
+  googleReady: boolean;
+  onStep: (current: { activityId: string; step: number | null }) => void;
+}) {
   const [info, setInfo] = useState<JoinInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [started, setStarted] = useState(false);
   const [native, setNative] = useState(false);
+  // Only for the step display: the phase from the snapshot already requested here (kept current by the
+  // Monitor's own polling), and the mapping state reported by MappingPreview (undefined = not known yet,
+  // null = nothing imported).
+  const [phase, setPhase] = useState<TeacherSnapshot["state"] | null>(null);
+  const [mappingStatus, setMappingStatus] = useState<MappingView["status"] | null | undefined>(undefined);
+
+  const step =
+    phase === "ENDED" ? 6
+    : started ? 5
+    : phase === null || mappingStatus === undefined ? null
+    : mappingStatus === null ? 2
+    : mappingStatus === "DRAFT" ? 3
+    : 4;
+
+  useEffect(() => {
+    onStep({ activityId, step });
+  }, [activityId, step, onStep]);
 
   useEffect(() => {
     request<TeacherSnapshot>(`/api/teacher/activities/${activityId}/snapshot`)
-      .then((snapshot) => setStarted(snapshot.state !== "WAITING"))
+      .then((snapshot) => {
+        setPhase(snapshot.state);
+        setStarted(snapshot.state !== "WAITING");
+      })
       .catch(() => undefined);
     request<{ sourceKind?: string }>(`/api/teacher/activities/${activityId}/mapping`)
       .then((mapping) => setNative(mapping.sourceKind === "NATIVE_SHEETS"))
@@ -334,8 +393,31 @@ function ActivityPanel({ activityId, googleReady }: { activityId: string; google
       .catch((caught: ApiRequestError) => setError(caught.message));
   }, [activityId]);
 
+  // Signal layout: the state band (inside Monitor or MappingPreview) comes first, join information after it.
   return (
     <>
+      {started ? (
+        <Monitor
+          activityId={activityId}
+          activityCode={info?.activityCode}
+          onPhase={setPhase}
+          onResults={() => (
+            <>
+              <ExportPanel activityId={activityId} native={native} />
+              <Results activityId={activityId} teacher />
+            </>
+          )}
+        />
+      ) : (
+        <MappingPreview
+          activityId={activityId}
+          activityCode={info?.activityCode}
+          onStarted={() => setStarted(true)}
+          googleReady={googleReady}
+          onSource={(kind) => setNative(kind === "NATIVE_SHEETS")}
+          onStatus={setMappingStatus}
+        />
+      )}
       <section className="card">
         <h2>加入資訊</h2>
         {error && <p role="alert" className="error">{error}</p>}
@@ -353,24 +435,6 @@ function ActivityPanel({ activityId, googleReady }: { activityId: string; google
           </>
         )}
       </section>
-      {started ? (
-        <Monitor
-          activityId={activityId}
-          onResults={() => (
-            <>
-              <ExportPanel activityId={activityId} native={native} />
-              <Results activityId={activityId} teacher />
-            </>
-          )}
-        />
-      ) : (
-        <MappingPreview
-          activityId={activityId}
-          onStarted={() => setStarted(true)}
-          googleReady={googleReady}
-          onSource={(kind) => setNative(kind === "NATIVE_SHEETS")}
-        />
-      )}
     </>
   );
 }

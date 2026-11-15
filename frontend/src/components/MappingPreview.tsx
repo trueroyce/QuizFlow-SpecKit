@@ -54,9 +54,13 @@ interface Props {
   onStarted: () => void;
   googleReady?: boolean;
   onSource?: (kind: "XLSX" | "NATIVE_SHEETS") => void;
+  /** Reports the mapping state this panel already has (null = nothing imported), for the step display only. */
+  onStatus?: (status: MappingView["status"] | null) => void;
+  /** Already-loaded join information, shown in the waiting band only. */
+  activityCode?: string;
 }
 
-export function MappingPreview({ activityId, onStarted, googleReady = false, onSource }: Props) {
+export function MappingPreview({ activityId, onStarted, googleReady = false, onSource, onStatus, activityCode }: Props) {
   const base = `/api/teacher/activities/${activityId}`;
   const [mapping, setMapping] = useState<MappingView | null>(null);
   const [questions, setQuestions] = useState<MappingQuestion[]>([]);
@@ -71,6 +75,7 @@ export function MappingPreview({ activityId, onStarted, googleReady = false, onS
   function show(next: MappingView) {
     setMapping(next);
     onSource?.(next.sourceKind ?? "XLSX");
+    onStatus?.(next.status);
     setQuestions(next.questions);
   }
 
@@ -78,7 +83,8 @@ export function MappingPreview({ activityId, onStarted, googleReady = false, onS
     request<MappingView>(`${base}/mapping`)
       .then(show)
       .catch((caught: ApiRequestError) => {
-        if (caught.status !== 404) setError(caught.message);
+        if (caught.status === 404) onStatus?.(null);
+        else setError(caught.message);
       });
   }, [base]);
 
@@ -202,15 +208,43 @@ export function MappingPreview({ activityId, onStarted, googleReady = false, onS
   const ambiguous = mapping?.questions.some((q) => q.issues.some((i) => i.code === "AMBIGUOUS_SHEET")) ?? false;
   const canConfirm = !!mapping && mapping.status === "DRAFT" && !hasIssues && (objects.length === 0 || acknowledged);
 
+  const confirmed = mapping?.status === "CONFIRMED";
+
   return (
     <section className="card">
+      {/* Signal band, waiting state: what is going on and the one next action, before the long mapping table. */}
+      <div className="signal-band signal-wait">
+        <span className="signal-mark" aria-hidden="true">□</span>
+        <div className="signal-main">
+          <p className="signal-kicker">活動狀態</p>
+          <p className="signal-title">等待中</p>
+          <p className="signal-sub">
+            {confirmed
+              ? `映射已確認，共 ${mapping?.questions.length ?? 0} 題。`
+              : mapping
+                ? "映射尚未確認，請完成下方校正後按「確認映射」。"
+                : "尚未匯入學習單，請先在下方匯入。"}
+          </p>
+        </div>
+        {activityCode && (
+          <div className="signal-facts">
+            {/* One element for label and code: join information keeps the only element whose text is just the code. */}
+            <p className="band-code">活動碼 {activityCode}</p>
+          </div>
+        )}
+        {confirmed && (
+          <div className="signal-action">
+            <button type="button" disabled={busy} onClick={() => void start()}>開始活動</button>
+          </div>
+        )}
+      </div>
       <h2>學習單與答案格</h2>
       <form onSubmit={upload}>
         <label>
           學習單檔案（.xlsx）
           <input type="file" accept=".xlsx" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
         </label>
-        <button type="submit" disabled={busy || !file}>匯入</button>
+        <button type="submit" className={mapping ? "secondary" : undefined} disabled={busy || !file}>匯入</button>
       </form>
       {mapping?.status !== "FROZEN" && (
         <p>
@@ -338,7 +372,7 @@ export function MappingPreview({ activityId, onStarted, googleReady = false, onS
           </div>
           <p>
             <button type="button" className="secondary" onClick={addQuestion}>新增題目</button>
-            <button type="button" disabled={busy} onClick={() => void saveCorrections()}>儲存校正</button>
+            <button type="button" className="secondary" disabled={busy} onClick={() => void saveCorrections()}>儲存校正</button>
           </p>
           {objects.length > 0 && (
             <div className="warning">
@@ -356,12 +390,6 @@ export function MappingPreview({ activityId, onStarted, googleReady = false, onS
           )}
           {mapping.status === "DRAFT" && (
             <button type="button" disabled={busy || !canConfirm} onClick={() => void confirm()}>確認映射</button>
-          )}
-          {mapping.status === "CONFIRMED" && (
-            <>
-              <p className="notice">映射已確認，共 {mapping.questions.length} 題。</p>
-              <button type="button" disabled={busy} onClick={() => void start()}>開始活動</button>
-            </>
           )}
         </>
       )}

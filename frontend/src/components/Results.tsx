@@ -52,6 +52,16 @@ function rememberRevealed(activityId: string): void {
   }
 }
 
+// The own group is marked in words as well as by the row colour.
+function GroupName({ name, own }: { name: string; own: boolean }) {
+  if (!own) return <>{name}</>;
+  return (
+    <>
+      <span>{name}</span> <span className="own-tag">本組</span>
+    </>
+  );
+}
+
 export function Results({
   activityId,
   highlightGroupId,
@@ -90,18 +100,28 @@ export function Results({
   return (
     <section className="card" aria-label="逐題結果">
       <h2>逐題結果</h2>
-      <p className="muted">「最快有效提交」只代表最先被伺服器接受的完整答案，不代表答案正確。</p>
+      <p className="result-note">「最快有效提交」只代表最先被伺服器接受的完整答案，不代表答案正確。</p>
       {teacher && results.state === "ENDED" && (
-        <p><a href={`/api/teacher/activities/${activityId}/results.csv`} download>下載結果 CSV</a></p>
+        <p><a className="button-link secondary" href={`/api/teacher/activities/${activityId}/results.csv`} download>下載結果 CSV</a></p>
       )}
+      {/* Fastest-first overview: the same results, one line per question, before the summary and the details.
+          Not part of the reveal, so it is complete from the start. Wording avoids repeating the detail texts. */}
+      <ol className="result-overview" aria-label="每題最快有效提交">
+        {results.questions.map((question) => (
+          <li key={question.id} className={question.winner ? "ov-item" : "ov-item ov-none"}>
+            <span className="ov-num">題號 {question.displayNumber}{question.sheetName ? `（${question.sheetName}）` : ""}</span>
+            <span className="ov-group">{question.winner ? question.winner.groupName : "本題無人有效提交"}</span>
+          </li>
+        ))}
+      </ol>
       {results.summary && results.summary.length > 0 && (
-        <table aria-label="參與摘要">
+        <table aria-label="參與摘要" className="result-table">
           <caption>參與摘要（只計算有效提交，不代表答案正確）</caption>
           <thead><tr><th>組別</th><th>有效提交題數</th><th>最快題數</th></tr></thead>
           <tbody>
             {results.summary.map((row) => (
               <tr key={row.groupId} className={row.groupId === highlightGroupId ? "own" : undefined}>
-                <td>{row.groupName}</td>
+                <td><GroupName name={row.groupName} own={row.groupId === highlightGroupId} /></td>
                 <td>{row.submitted}</td>
                 <td>{row.fastest}</td>
               </tr>
@@ -123,17 +143,19 @@ export function Results({
         >
           <h3>
             第 {question.displayNumber} 題{question.sheetName ? `（${question.sheetName}）` : ""}：
-            {question.winner ? <span className="winner">最快有效提交 {question.winner.groupName}</span> : <span>無人有效提交</span>}
+            {question.winner ? <span className="fastest">最快有效提交 {question.winner.groupName}</span> : <span>無人有效提交</span>}
           </h3>
           {question.submissions.length > 0 && (
-            <table>
+            <table className="result-table answers">
+              {/* Rank and group stay narrow so a long answer keeps most of a phone's width. */}
+              <colgroup><col className="col-rank" /><col className="col-group" /><col /></colgroup>
               <thead><tr><th>順位</th><th>組別</th><th>答案</th></tr></thead>
               <tbody>
                 {question.submissions.map((row) => (
                   <tr key={row.groupId} className={row.groupId === highlightGroupId ? "own" : undefined}>
                     <td className={row.winner ? "winner" : undefined}>{row.rank}</td>
-                    <td>{row.groupName}</td>
-                    <td style={{ whiteSpace: "pre-wrap" }}>{row.answers.map((a) => (row.answers.length > 1 ? `${a.label} ${a.text}` : a.text)).join("\n")}</td>
+                    <td><GroupName name={row.groupName} own={row.groupId === highlightGroupId} /></td>
+                    <td className="answer-text">{row.answers.map((a) => (row.answers.length > 1 ? `${a.label} ${a.text}` : a.text)).join("\n")}</td>
                   </tr>
                 ))}
               </tbody>
@@ -180,7 +202,7 @@ export function ExportPanel({ activityId, native = false }: { activityId: string
   }
 
   return (
-    <section className="card">
+    <section className="card export-panel">
       <h2>完成版學習單</h2>
       <button type="button" disabled={busy} onClick={() => void create()}>
         {busy ? "產生中…" : native ? "建立／驗證 Google 完成版" : "產生完成版"}
@@ -189,7 +211,7 @@ export function ExportPanel({ activityId, native = false }: { activityId: string
       {view?.status === "COMPLETE" && view.openUrl && (
         <>
           {view.noWinners && <p className="notice">本次沒有勝出答案，內容與來源快照相同。</p>}
-          <p><a href={view.openUrl} target="_blank" rel="noopener noreferrer">開啟 Google 完成版（已讀回驗證）</a></p>
+          <p><a className="button-link" href={view.openUrl} target="_blank" rel="noopener noreferrer">開啟 Google 完成版（已讀回驗證）</a></p>
         </>
       )}
       {view?.status === "COMPLETE" && view.downloadPath && (
@@ -198,7 +220,7 @@ export function ExportPanel({ activityId, native = false }: { activityId: string
           {view.unpreservedObjects.length > 0 && (
             <p className="warning">以下物件未保留：{view.unpreservedObjects.join("、")}</p>
           )}
-          <p><a href={view.downloadPath} download>下載完成版（.xlsx）</a></p>
+          <p><a className="button-link" href={view.downloadPath} download>下載完成版（.xlsx）</a></p>
         </>
       )}
     </section>
