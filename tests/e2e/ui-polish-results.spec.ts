@@ -40,7 +40,7 @@ for (const viewport of [{ width: 360, height: 740 }, { width: 1280, height: 800 
       await page.getByRole("button", { name: "產生完成版" }).click();
       await page.getByRole("heading", { name: "活動監控" }).evaluate((node) => node.scrollIntoView({ block: "start" }));
       await expect(page.getByRole("link", { name: "下載完成版（.xlsx）" })).toBeInViewport();
-      await page.screenshot({ path: test.info().outputPath(`results-teacher-${viewport.width}x${viewport.height}.png`), mask: [page.locator("strong.code"), page.locator(".band-code"), page.getByRole("navigation", { name: "活動清單" }).getByRole("button")] });
+      await page.screenshot({ path: test.info().outputPath(`results-teacher-${viewport.width}x${viewport.height}.png`), mask: [page.locator("strong.code"), page.locator(".band-code"), page.getByRole("navigation", { name: "活動清單" }).getByRole("button"), page.locator(".tv2-current")] });
 
       const order = await page.evaluate(() => {
         const panel = [...document.querySelectorAll("h2")].find((h) => h.textContent === "完成版學習單")!;

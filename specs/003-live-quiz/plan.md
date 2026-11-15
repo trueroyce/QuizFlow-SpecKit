@@ -187,3 +187,271 @@ tests/e2e/ui-polish-50q.fixture.ts   # 新增（獨立合成 50 題）
 
 - **教師端：** 1920×1080、25 個活動、20 組時，舊版首屏只有建立表單、活動清單與密碼表。新順序要讓指令區（含結束按鈕與摘要）落在首屏內，而且指令區高度 ≤240px。
 - **學生端：** 320×640、題組 3 小題、每格長答案時，sticky 操作列可能蓋住第 3 格的焦點；以逐格聚焦後的矩形不重疊來驗證。
+
+## 教師端 v2 規劃（2026-11-15，主文件；對應 spec 檔尾「教師端 v2 呈現增量」）
+
+狀態：Draft；尚未實作，所有檢查 NOT_RUN。分支 `work/teacher-v2-20261115`，基底 `a77046d`。
+
+**產生方式與保護性偏離：** 本段由 `/speckit-plan` 產生（args 見外部證據 `teacher-implementation-14/14b-plan-args.txt`）。執行方式：在同一條原生 PowerShell 命令內設 `SPECIFY_FEATURE_DIRECTORY=specs/003-live-quiz` 與 `SPECIFY_FEATURE_NO_PERSIST=1`，再跑 `setup-plan.ps1 -Json`。回傳的 FEATURE_DIR 為 003、BRANCH 為 `003-live-quiz`；plan 已存在，所以略過範本複製；`.specify/feature.json` 沒有被寫入。
+
+範本要求的 Phase 0 `research.md` 與 Phase 1 `data-model.md`、`contracts/`、`quickstart.md` **沒有另建檔案**，理由與先前各輪一致：
+- 資料模型與 API 契約的唯一來源是 `specs/_shared`，本輪不得修改，在 003 另寫一份會造成重複權威；
+- 本增量沒有新實體、沒有新介面。
+
+對應內容改收在本段：決策與理由就是 research；「前端狀態模型」取代 data-model；「畫面契約」取代 contracts；「驗證方式」取代 quickstart。001、002 的 plan 只追加對齊說明，004 plan 不動。
+
+### 技術背景
+
+- **技術棧：** TypeScript、React 19、Vite、vitest、Playwright（channel chrome），沿用既有設定，不新增套件，lockfile 不動。
+- **允許修改：**
+  - `frontend/src/pages/TeacherPage.tsx`（LoginForm、Dashboard、ActivityPanel、GoogleAccountPanel 的外框位置）；
+  - `frontend/src/components/MappingPreview.tsx`；
+  - `frontend/src/components/Monitor.tsx`；
+  - 新檔 `frontend/src/teacher-v2.css`，由 TeacherPage 匯入，內容只用教師區域的 class 選擇器；
+  - `styles.css` 只允許加一條註解指向新檔，不改任何既有規則；
+  - 新測試檔；
+  - 既有截圖 helper 的遮罩清單只允許**新增**定位器。
+- **零變更：** `backend/`、`frontend/src/api/`、`frontend/src/state/`、`AnswerForm.tsx`、`Results.tsx`、`StudentPage.tsx`、`specs/_shared`、`common`、`diagrams`、`tools`、`tests/fixtures`、`frontend/package*.json`。
+- **效能與規模：** 不新增請求；dirty 比對只在本機題目陣列上計算，最多 50 題、100 格，成本可以忽略。
+
+### Diagram First（藍圖對照；核對細節見外部 `stage-14a-specify-and-diagrams-record.md`）
+
+- **component：** 只動 `TeacherUI` 內部；它對 Auth、Activity、Mapping、Projection、Export 的呼叫與 payload 都不變。
+- **class：** 畫面上會顯示 MappingVersion 的「第 N 版」，但 `revision` 是既有欄位（圖上原本就沒畫），不是新資料。
+- **sequence：**
+  - 守門只發生在前端：「有未儲存修改就不送 confirm」，不新增或改變任何訊息。
+  - 圖上「preview／correct／confirm」的語意不變。
+- **結論：** 三圖不改、不重新 render。既有缺口（class 缺 revision、draft_document、created_at；sequence 缺 xlsx 匯入與 PATCH 衝突路徑）留到 T072，T072 不簽。
+
+### Constitution Check
+
+| 原則 | 結果 |
+|---|---|
+| I 同一產品 | 通過。只改呈現與純前端守門，不改 FR、DEC、P0／P1、共同限制。教師配色偏離 SIG-003-07，屬本線呈現決定，不影響產品結果，不需要同步 OpenSpec |
+| II 有效提交權威 | 通過。提交、排名、結束交易都不動 |
+| III 最小暴露 | 通過。顯示權限不變（教師原本就看得到密碼與答案）；新截圖遮罩活動碼、密碼與輸入（TV2-13） |
+| IV 動態映射 | 通過。前端不推測儲存格內容；改過的格位一律等伺服器檢查；確認仍由伺服器判定 |
+| V 先寫失敗測試 | 依任務順序：before 截圖 → 失敗測試 → 實作；未跑的項目一律 NOT_RUN |
+| VI 簡單、可恢復 | 通過。不新增服務或依賴；422／409 時保留本機修改，不宣稱已儲存 |
+| VII Diagram First | 通過。已核對三圖，不需改圖；實作後由 T072 做圖碼一致核對（仍是既有缺口，不簽） |
+
+無違反，不需例外。
+
+### 既有測試的硬限制（讀檔確認，實作必須同時滿足）
+
+1. **可存取名稱逐字不變：**
+   - 按鈕：「登入」「建立活動」「匯入」「載入單題範例」「載入題組範例」「儲存校正」「確認映射」「新增題目」「刪除」「開始活動」「結束活動」「確認結束」「取消」「封存這個活動」「還原這個活動」「連結 Google 帳號」「儲存 Google 設定」「取消連結」「重新查證 Google 來源」；
+   - 標籤：「教師密碼」「組數」「學習單檔案（.xlsx）」「第 N 列的題號」「第 N 列的工作表」「第 X 題 Y 的答案格」「我了解這些物件不會保留」；
+   - 活動清單按鈕名稱，例如「舊的・AAA111（ENDED）」「BBB222（ENDED）（已封存）」；
+   - 區域：`navigation「活動清單」`、`list「教學步驟」`、`region「Google Sheets 連結（選用）」`、`alertdialog「確認結束活動」`、`heading「學習單與答案格」「活動監控」「加入資訊」`。
+2. **逐字字樣，而且要在同一個元素內：**
+   - 「第 N 題：M 組已提交」（h3）；
+   - 「提交進度：X／Y 題」「已加入：N 人」「連線：正常」「最後更新：」「活動階段：進行中／已結束」；
+   - 「已有提交的題目 X 題／共 Y 題」「不可復原」；
+   - 步驟項目「6 結束並下載完成版」（數字與文字之間有空格）；
+   - 「沒有未封存的活動。」「未設定」；
+   - 「映射尚未確認」；「等待中」與 □（同元素各自存在）。
+3. **元素唯一性：**
+   - `strong.code` 全頁只有一個，就是加入資訊的活動碼；
+   - 頁面上不能有其他「文字恰好等於活動碼」的元素；頂欄目前活動要把名稱、活動碼、狀態放在同一個元素；
+   - 「開始活動」「結束活動」各只出現一次；
+   - 「建立活動」表單同時只能有一份（入口頁或側欄二擇一）。
+4. **表格順序：** 匯入前，頁面第一個 `table tbody tr` 必須是加入資訊（`td.code` 為密碼），也就是在加入資訊之前不能出現其他 table。
+5. **題幹唯一：** `getByText("電腦系統中負責執行程式指令")`、`getByText("題目一")` 只能命中一個元素。所以題幹只放在一個元素裡：收合時以 CSS 單行省略，展開時同一元素改成換行，不另外複製一份全文。
+6. **DOM 順序：**
+   - 選定活動後，狀態列（`.signal-band`）在「建立活動」表單之前；
+   - Google 區在「建立活動」表單之後，也在「學習單與答案格」標題之後。
+7. **既有版面保證：**
+   - 1920×1080 下 `.signal-band` 高度 ≤240px 且 ≤324px，「開始活動」「結束活動」、提交進度、連線、最後更新都在視窗內（SIG-003、SIG-004）；
+   - 已結束時 `.signal-band.signal-done` 在首屏；
+   - 360×740 不得出現水平捲動。
+8. **請求不變：** mapping、signal 測試會比對請求路徑與 payload，例如 PATCH 的 `expectedRevision`、`questions[].parts[].anchor` 大寫，以及 confirm body `{expectedRevision, acknowledgedWarnings}`。
+
+### 版面：DOM 順序與視覺位置分開處理
+
+- **工作區（選定活動）DOM 順序：**
+  1. 頂欄（品牌、目前活動、登出）；
+  2. 主區：狀態列 → 設定區或監看區 → 加入資訊；
+  3. 側欄：教學步驟 → 活動清單 → 建立活動（次要）；
+  4. Google 區。
+- **視覺：** 外框用 CSS grid `grid-template-columns: 260px minmax(0,1fr)`，`grid-template-areas: "rail main" "google main"`。主區跨兩列，側欄在左上，Google 緊接在側欄下方，也就是原型的「側欄底部」。這樣同時滿足限制 6，也符合原型的視覺位置。
+- **入口頁（未選活動）DOM 順序：** 頂欄 → 主區（入口標題、建立活動卡、活動清單卡）→ 側欄（教學步驟，第 1 步）→ Google 區。視覺排法同上。
+- **Tab 順序：** 跟著 DOM 走：先登出，再主區，再側欄，最後 Google。這屬於「主內容優先」的閱讀順序，等於讓教師不必每次 Tab 過整個側欄。視覺順序（側欄在左）和 Tab 順序不同，是刻意的取捨，寫入 OPERATIONS-LOG；鍵盤走查要確認每個焦點都看得到（SC-TV2-04、UI-003-07）。不用 `tabindex` 正數改順序。
+- **窄寬度：** 斷點 1200px（含）以上才是兩欄；以下改成單欄，依 DOM 順序堆疊。360×740 的既有保證，以既有測試與新增的 360 檢查守住。
+- **不浮動：** 教師區域內沒有 `position: fixed／sticky`；結束確認框、動作列都在文件流中。
+
+### 畫面契約（取代 contracts/）
+
+- **LoginForm**（`section.tv2-login`）：
+  - 一張卡片，含 kicker「QuizFlow 教師端」與標題「教師登入」；
+  - 「教師密碼」`input[type=password]`，加 `autoComplete="current-password"`，開頁時自動聚焦；
+  - 「登入」；
+  - 錯誤用 `role="alert"`。
+  - 請求與現狀相同。
+- **入口頁**（`Dashboard` 在 `selected === null` 時）：
+  - 頁首「活動入口／建立活動，或開啟既有活動」；
+  - 建立卡（唯一主要按鈕）；
+  - 清單卡（`nav aria-label="活動清單"`）：每列按鈕的文字節點依序是「名稱・」「活動碼」「（狀態）」「（已封存）」，用 span 排成欄位，但文字串接後與現狀逐字相同；
+  - 「顯示已封存的活動（N）」。
+- **工作區側欄：**
+  - 教學步驟：`ol.steps aria-label="教學步驟"`；項目寫成 `<span class="n">N</span> 標籤`，中間保留空格；已完成的步驟用實心記號，目前步驟加 `aria-current="step"` 並以框線標示；步驟推導函式不變。
+  - 活動清單（同一個 nav，精簡樣式）、封存或還原按鈕與說明；
+  - 次要樣式的建立活動表單。
+- **頂欄：** `span.tv2-current` 顯示「名稱・活動碼（狀態）」，單一元素；未選活動時不顯示。
+- **設定區（MappingPreview，WAITING）：**
+  - 等待狀態列：沿用 `.signal-band.signal-wait`，加教師 class；□、等待中、提示句；活動碼 `p.band-code`；確認後才有「開始活動」。
+  - 尚未匯入：匯入卡，含檔案輸入、匯入、兩個範例、Google 按鈕（已設定時）。
+  - 已匯入：
+    - 來源列：檔案輸入、匯入（次要）、範例、Google；原生來源與資料夾分享的提醒照舊。
+    - 安全摘要 `section aria-label="確認前安全摘要"`，用 div 排版，不用 table（限制 4）。
+    - 工作表標題：選用工作表的完整名稱，以及「N 題・題幹預設收合」。
+    - 映射表：欄位依原型順序為題號、工作表、答案格、目前內容／覆寫、題目、狀態、動作。表頭文字是「目前內容／覆寫」與「題目」；除了限制 1、5 以外，沒有任何既有測試依賴欄位順序（已確認既有測試沒有用欄位順序定位）。
+    - 動作列 `div.tv2-actionbar`：新增題目、儲存校正、提示、確認映射。
+    - 加入資訊。
+- **監看區（Monitor，ACTIVE／ENDED）：**
+  - 標頭：沿用 `.signal-band.signal-live／.signal-done`，加 `.tv2-mon`，grid areas 為 `"mark stat end" "facts facts facts"`；
+  - 結束確認框（文件流）；
+  - ENDED 時是結果承載區 `div.tv2-legacy`，放 `onResults()`；
+  - 主控台格：側欄放各組加入人數（保留 `p.monitor-joined` 的既有文字）與加入資訊（由 ActivityPanel 以 prop 傳入同一個 section，維持唯一的 `strong.code`）；右側是逐題卡片，h3 文字不變，答案表沿用 `result-table answers`。
+
+### 前端狀態模型（取代 data-model；沒有新的伺服器資料）
+
+- **`saved`：** 最後一次伺服器回應的 `MappingView`，也就是現有的 `mapping` state。
+- **`rows`：** 本機編輯中的題目。每列多一個本機欄位 `key`：載入時等於伺服器陣列的索引，新增的列為 `new-N`。送出 PATCH 時剝掉 `key`，所以 payload 不變。
+- **`deletedCount`：** 本機刪除、尚未儲存的列數。
+- **衍生值（每次 render 時計算，不存 state）：**
+  - `rowDirty(r)`：`r.key` 是新列，或 r 的投影（displayNumber、worksheetIdentity、每個 part 的 label、正規化後的 anchor、overwriteConfirmed）和 `saved.questions[r.key]` 不同。正規化方式與 `saveCorrections` 完全相同：trim、轉大寫、空字串變 null。
+  - `partTargetChanged(r, j)`：正規化後的 anchor 不等於 saved 中同一列同一 part 的 anchor，或該列是新列。
+  - `dirty`：任一列 dirty，或 `deletedCount > 0`。
+  - 每次伺服器回應成功（`show()`），`rows` 重設、`deletedCount` 歸零。
+  - 失敗時（422／409／網路錯誤）`rows` 保持不動，沿用現有 `run()` 的行為。
+- **逐子題風險 `partRisk`**：
+  - 只讀 saved 中同一列同一 part；
+  - `partTargetChanged` 時回傳 `pending`（儲存後由伺服器檢查）；
+  - 否則依序判斷：`anchor == null` → `missing`；`previewText` 非空且未勾 → `needs`；`previewText` 非空且已勾 → `will`；其他 → `blank`。
+- **無法歸屬：** saved 列有 `NEEDS_OVERWRITE_CONFIRMATION` issue，但沒有任何 part 是 `needs`，就標為 `unattributed`。此時該列每個 part 的覆寫勾選都顯示，訊息放在題目層級。
+- **覆寫勾選的顯示條件：** `partRisk` 為 `needs`、`will` 或 `pending`，或該列 `unattributed`，或本機已勾選。`blank`、`missing` 不顯示勾選。這是唯一「看不到」既有控制項的情形，但對空白格勾選覆寫，伺服器不採用，所以沒有刪掉任何有效操作。
+- **摘要 `summary`**（只讀 saved）：
+  - 工作表：選用工作表的名稱清單；
+  - 題數；part 總數；`mergedRange` 非空的 part 數；
+  - `needs` 清單、`will` 清單：格位、目前文字、題號、小題；
+  - 有 issue 的題數；`saved.status`；`saved.revision`；不支援物件。
+  - 另外帶 `dirty`、`dirtyRows`、`deletedCount` 作為「未儲存」提示，但**不**把它們算進摘要的數字。
+
+### 守門（TV2-09）
+
+- **條件：** `canConfirm = 既有條件 && !dirty`。
+- **停用但保留的操作：** 工作表勾選與「確認同時使用這些工作表」在 `dirty` 時 `disabled`，並以 `aria-describedby` 指向提示文字。
+- **為什麼要停用：** 這兩個操作送出的 PATCH 不帶題目，回應會被 `show()` 用來覆蓋本機草稿（已讀程式確認）。
+- **其他照舊：** 匯入、範例、Google、刪除、新增、儲存的行為不變。
+- **提示文字（動作列）依狀態四選一：**
+  - dirty：「先儲存校正，查看更新後預覽，再確認。」
+  - 草稿且有待處理題：「還有 N 題需要處理，處理並儲存後才能確認映射。」
+  - 草稿且可確認：「全部答案格可用，確認後即可開始活動。」
+  - 已確認：「映射已確認（第 N 版）。若再修改並儲存，映射會回到草稿，需要重新確認。」
+- **與原型的差異：** 原型確認後鎖表；產品不鎖表，保留既有的再校正。
+
+### 結果區不吃教師樣式（TV2-10、SC-TV2-06）
+
+- **作用範圍（Stage 15 依 analyze I1 補上）：** CSS 會被全站載入，所以每一條規則都要以教師專屬根 `.tv2` 開頭，見 T116。
+- **只用新 class：** 教師樣式全部寫在新的 `tv2-*` class 上，只作用在教師區域的元素。**不覆寫** `:root` 的任何變數，也**不改**全域的 `button`、`main`、`table`、`.card` 規則。
+- **按鈕：** 教師按鈕改用 `.tv2-btn` 系列 class 明確指定，不靠祖先選擇器，所以 ExportPanel 與 Results 裡的按鈕維持全域樣式。
+- **字型：** 教師字型堆疊只設在 `.tv2-shell`、`.tv2-login` 這類外框上。`div.tv2-legacy` 要重新宣告 `:root` 的原字型堆疊、`color: var(--text)`、`background: var(--page)`、`max-width: 928px`（等於原本 `main` 960px 扣掉左右 padding），讓結果區的字型、顏色與寬度都和改版前相同。
+- **暗色主控台：** 只設在 `.tv2-console`（逐題卡片格）與 `.signal-live.tv2-mon`，`div.tv2-legacy` 在 `.tv2-console` 之外。
+- **驗證：** SC-TV2-06 用 `getComputedStyle` 比對結果頁幾個元素的 font-family、color、background-color 和寬度，對照組是 before 截圖時同情境的值。逐題結果標題、最快總覽 li、結果表 td、「產生完成版」按鈕、「下載完成版」連結都要比對。
+
+### 配色、字型、對比、動態
+
+- **配色（教師限定，取自原型再校正）：**
+
+  | 變數 | 色值 | 用途 |
+  |---|---|---|
+  | `--tv-paper` | `#f4efe5` | 頁底 |
+  | `--tv-paper2` | `#faf7f1` | 次要底色 |
+  | `--tv-card` | `#fff` | 卡片 |
+  | `--tv-ink` | `#1c2333` | 主文字、深藍 |
+  | `--tv-ink2` | `#465065` | 次要文字 |
+  | `--tv-accent` | `#c4421a` | 朱紅 |
+  | `--tv-ok` | `#2d6a4d` | 可用 |
+  | `--tv-warn` | `#9a5a06` | 提醒 |
+  | `--tv-danger` | `#b3261e` | 危險 |
+  | `--tv-night` | `#0c1413` | 作答中主控台底色 |
+  | `--tv-phos` | `#5fe3a6` | 作答中強調 |
+  | `--tv-amber` | `#f3b63f` | 主控台提醒 |
+
+  - 原型的 `--mute: #7c8190` 在 `#f4efe5` 上約 3.7:1，未達 4.5:1，**不採用**。改成 `--tv-mute` 取 ≤ `#5f6474` 一類的色值，實作時計算確認 ≥4.5:1。
+  - 每一組前景與背景都以 WCAG 相對亮度公式實算，寫入 OPERATIONS-LOG；未達標就調暗或調亮，並記錄和原型的差異。
+  - 原型的紫色導覽色 `--tour` 不採用（導覽不搬入）。
+- **字型：**
+  - 教師文字：`"Microsoft JhengHei UI","Microsoft JhengHei","Segoe UI","PingFang TC","Noto Sans TC",system-ui,sans-serif`；
+  - ASCII 座標與活動碼：`"Cascadia Mono",Consolas,"Courier New",monospace`。中文 chip 不用等寬字（原型 13d 的修正）。
+  - 不載入外部字型。
+- **不換行：** 座標輸入、合併 chip、覆寫勾選、列內「刪除」、監看統計每一項、狀態大字、工作表名稱的標題都設 `white-space: nowrap`。工作表名稱在摘要格內允許整字換行、不截斷；題幹收合時是唯一允許省略號的地方。
+- **動態：** 作答中記號的脈動只在 `prefers-reduced-motion: no-preference` 時套用；既有的全域 reduce 規則保留。
+
+### 決策（取代 research.md）
+
+| # | 決策 | 理由 | 考慮過的替代方案 |
+|---|---|---|---|
+| D1 | 主文件放在 003，tasks 全部放在 003 | 教師流程的既有呈現增量都在 003；003 依賴 001、002，DAG 不會反向；同檔案（TeacherPage）不跨 feature 平行修改 | 依 FR 拆到 001／002／003 三份 tasks：任務需要跨 feature 反向依賴（before 截圖必須在最前），而且三個 feature 會同時改同一個檔 |
+| D2 | DOM 順序是主區 → 側欄 → Google，視覺上用 grid 放到左側 | 同時滿足 signal-003（狀態列在建立表單之前）與 ui-polish（Google 在最後）兩個既有斷言，不改測試 | 側欄放在 DOM 最前：會讓兩個既有斷言失敗 |
+| D3 | dirty 用列 key 對照伺服器回應來衍生 | 不新增請求；刪除某列不會讓後面的列被誤判成已修改 | 位置比對（刪除後誤報）；在每個 onChange 設旗標（改回原值後仍標 dirty） |
+| D4 | 前端不推測改過的格位內容 | 前端拿不到整份工作簿；原型的做法會造成「假安全」 | 在前端解析 xlsx：違反「只有 adapter 讀 xlsx」，也是新功能 |
+| D5 | 確認後不鎖表 | 保留既有的再校正，伺服器已經處理退回草稿 | 原型鎖表：等於刪掉一個合法操作 |
+| D6 | 教師樣式放在獨立檔、用 `tv2-*` class，不覆寫 `:root` | 結果頁會繼承 `:root` 變數與全域 button 規則 | 在 `.teacher` 上覆寫變數：會滲進 Results |
+| D7 | 不顯示檔案 SHA-256 與檔名晶片 | 伺服器 preview 不回傳 hash 與檔名；在前端自算屬於新功能，且容易誤認成伺服器指紋 | 用 `crypto.subtle` 計算：新功能 |
+| D8 | 原型的 toast、導覽、示範標籤都不搬入 | TV2-01 | 無 |
+| D9 | 既有截圖 helper 的遮罩清單補上 `.tv2-current` | 頂欄新增了活動碼，既有截圖會外露；只新增遮罩，屬於強化，不弱化測試 | 頂欄不顯示活動碼：違背原型 |
+
+### 已知／推測／未知
+
+- **已知（讀檔確認）：**
+  - API 行為（PATCH、confirm、確認後退回草稿）；
+  - preview 的 part 欄位；
+  - 8 條既有測試限制；
+  - 結果頁會繼承 `:root` 與全域規則；
+  - validator 55/56。
+- **推測（待實測）：**
+  - 1440×900 單題 6 題時，第 6 列與動作列約在 1.3 個螢幕高度內；
+  - 監看標頭在 1280 寬時兩排高度約 150～190px，且 ≤240px；
+  - 側欄 260px 在 1280 寬時可以放下 25 個活動按鈕（會換行，但不撐出水平捲動）。
+- **未知：**
+  - 實際對比值（實作時計算）；
+  - Windows 上 Microsoft JhengHei UI 的實際基線與行高（看截圖判定）；
+  - 人對新版面的觀感（不作通過條件）。
+
+### 最強反例與對應檢查
+
+- **假安全**（spec TV2-A）：測試先把第 1 題格位從 I8 改成 I7（表頭「作答」，可以安全測試的已有文字格），確認畫面沒有出現「I8」的空白提示、摘要仍標第 1 版且有「未儲存」提示、「確認映射」停用；儲存後收到 422，再勾選覆寫儲存，摘要變成第 2 版，並出現「將覆寫 I7「作答」」。
+- **猜配**（spec TV2-B）：用題組合成 fixture，(1) 指向空白格、(2) 指向有文字的格，斷言 (1) 那格顯示「空白，可寫入」、(2) 那格顯示它自己的文字，而且兩個文字不會出現在同一個格位旁。
+- **第 6 列被蓋住：** 1440×900、1280×800，捲到底後量矩形。
+- **結果頁滲色：** 用 computed style 比對（如上）。
+- **擠成一字一行：** 監看統計每一項的 `getBoundingClientRect().height` ≤ 1.5 倍行高。
+
+### 驗證方式（取代 quickstart.md）
+
+- **前置：**
+  - Windows 原生 PowerShell；
+  - 已安裝的 Google Chrome（Playwright `channel: chrome`）；
+  - 8765 埠：每次跑 E2E 前用 `Get-NetTCPConnection -LocalPort 8765 -State Listen` 重新查。若被占用就停下並回報，不殺任何行程、不停使用者的 server。
+- **E2E 伺服器：** 沿用既有 `playwright.config.ts` 的 `run_local.py --e2e`。它會建立獨立的暫存 PostgreSQL，以及每次執行隨機產生的教師密碼（只存在該行程中）。跑完後記錄暫存 cluster 的路徑與 PID。
+- **命令（每次只執行一條）：**
+  - `npm.cmd --prefix frontend test`
+  - `npm.cmd --prefix frontend run build`
+  - `npm.cmd --prefix frontend run e2e`
+  - `python tools/validate_documents.py`（設 `PYTHONUTF8=1`）
+  - 守門用的 `git diff --name-only a77046d -- <路徑>` 與 `git status --porcelain`
+- **真流程：** 新 spec 用真教師密碼登入，以入口頁建立活動，上傳 `single_shifted.xlsx`，並載入題組範例（官方 hash）。依序做 dirty → 422 → 勾選後 saved → 改回 → 確認 → 開始。兩組學生提交（含題組缺一個子題被拒），教師監看、結束、匯出，再以既有 `ui_polish_compare.py` 逐格比對。
+- **截圖：**
+  - 輸出到 repo 根的 `test-results/teacher-v2/{before,after}/`。`before/` 一旦存在就不覆寫；只有完整驗收那一次的 `after/` 才採用。
+  - 遮罩 `strong.code`、`td.code`、`.band-code`、`.tv2-current`、活動清單按鈕、`input`、`textarea`。
+  - 每張圖用 Read 實際看過，觀察寫入紀錄。
+  - 由操作方複製到外部證據 `teacher-implementation-14/`。
+  - 不碰真 Google：Google 狀態用既有的 `page.route` 合成資料，或維持「未設定」。
+
+### 既有證據限制（保留，不改判）
+
+- 106/106（vitest）與 37/37（E2E）屬上一版；本增量完成後要以新的實跑數字另外記錄。
+- 004 T096 的題組 6 格 `shrinkToFit` False→None 仍是 PARTIAL。
+- validator 55/56 在 `86033dc` 基底就能重現。
+- T072 與 sequence 缺 xlsx 匯入的缺口尚未驗收，本增量不簽。

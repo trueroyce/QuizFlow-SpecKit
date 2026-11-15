@@ -3,6 +3,7 @@ import { ApiRequestError, request } from "../api/client";
 import { MappingPreview, MappingView } from "../components/MappingPreview";
 import { Monitor, TeacherSnapshot } from "../components/Monitor";
 import { ExportPanel, Results } from "../components/Results";
+import "../teacher-v2.css";
 
 interface ActivitySummary {
   id: string;
@@ -29,7 +30,7 @@ export function TeacherPage() {
       .catch(() => setAuthenticated(false));
   }, []);
 
-  if (authenticated === null) return <main className="teacher"><p>載入中…</p></main>;
+  if (authenticated === null) return <main className="teacher tv2"><p>載入中…</p></main>;
   if (!authenticated) return <LoginForm onDone={() => setAuthenticated(true)} />;
   return <Dashboard onSignedOut={() => setAuthenticated(false)} />;
 }
@@ -49,17 +50,28 @@ function LoginForm({ onDone }: { onDone: () => void }) {
     }
   }
 
+  // Teacher v2: one centred card with one field and one button. Same request as before.
   return (
-    <main className="teacher">
-      <h1>QuizFlow 教師端</h1>
-      <form onSubmit={submit} className="card">
-        <label>
-          教師密碼
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        </label>
-        <button type="submit">登入</button>
-      </form>
-      {error && <p role="alert" className="error">{error}</p>}
+    <main className="teacher tv2 tv2-login-page">
+      <section className="tv2-login" aria-labelledby="tv2-login-title">
+        <p className="tv2-kick">QuizFlow 教師端</p>
+        <h1 id="tv2-login-title">教師登入</h1>
+        <form onSubmit={submit}>
+          <label className="tv2-field">
+            教師密碼
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              autoFocus
+              autoComplete="current-password"
+            />
+          </label>
+          <button type="submit" className="tv2-btn tv2-primary tv2-block">登入</button>
+        </form>
+        {error && <p role="alert" className="error">{error}</p>}
+      </section>
     </main>
   );
 }
@@ -76,6 +88,13 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
   // Kept with its activity id, so a step from the previously chosen activity is never shown.
   const [activityStep, setActivityStep] = useState<{ activityId: string; step: number | null } | null>(null);
   const step = !selected ? 1 : activityStep?.activityId === selected ? activityStep.step : null;
+
+  // Opening an activity shows its state band: on one-column screens the list sits below the work area,
+  // so without this the teacher would stay scrolled down at the list.
+  function choose(id: string) {
+    setSelected(id);
+    if (window.scrollY > 0) window.scrollTo(0, 0);
+  }
 
   const load = useCallback(async () => {
     const body = await request<{ activities: ActivitySummary[] }>("/api/teacher/activities");
@@ -97,7 +116,7 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
       });
       setName("");
       setActivities((rows) => [...rows, created]);
-      setSelected(created.id);
+      choose(created.id);
     } catch (caught) {
       setError((caught as ApiRequestError).message);
     }
@@ -124,66 +143,112 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
     onSignedOut();
   }
 
-  return (
-    <main className="teacher">
-      <header className="topbar">
-        <h1>QuizFlow 教師端</h1>
-        <button type="button" className="secondary" onClick={signOut}>登出</button>
-      </header>
-      <ol className="steps" aria-label="教學步驟">
-        {STEPS.map((label, index) => (
-          <li key={label} aria-current={step === index + 1 ? "step" : undefined}>{index + 1} {label}</li>
-        ))}
-      </ol>
-      {/* With an activity chosen, its state band and monitor come first; creating and switching come after. */}
-      {selected && <ActivityPanel key={selected} activityId={selected} googleReady={googleReady} onStep={setActivityStep} />}
-      <form onSubmit={create} className="card inline">
-        <label>
+  // One create form at a time: the entry page's main card, or the quieter one in the rail.
+  const createForm = (
+    <form onSubmit={create} className={selected ? "tv2-create tv2-create-rail" : "tv2-create tv2-create-entry"} aria-label="建立活動">
+      {!selected && <h3 className="tv2-card-title">建立活動</h3>}
+      <div className="tv2-create-row">
+        <label className="tv2-field tv2-w-num">
           組數
           <input type="number" min={2} max={20} step={1} value={groupCount} onChange={(e) => setGroupCount(e.target.value)} required />
         </label>
-        <label>
+        <label className="tv2-field tv2-w-name">
           活動名稱（選填）
           <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
         </label>
-        <button type="submit">建立活動</button>
-      </form>
-      {activities.length > 0 && (
-        <nav aria-label="活動清單" className="card">
-          {visible.map((activity) => (
-            <button
-              key={activity.id}
-              type="button"
-              className={activity.id === selected ? "activity current" : "activity"}
-              onClick={() => setSelected(activity.id)}
-            >
-              {activity.name ? `${activity.name}・` : ""}{activity.activityCode}（{activity.state}）{activity.archived ? "（已封存）" : ""}
-            </button>
-          ))}
-          {visible.length === 0 && <p className="muted">沒有未封存的活動。</p>}
-          {archivedCount > 0 && (
-            <label className="muted">
-              <input
-                type="checkbox"
-                style={{ display: "inline", width: "auto", marginRight: 4 }}
-                checked={showArchived}
-                onChange={(e) => setShowArchived(e.target.checked)}
-              />
-              顯示已封存的活動（{archivedCount}）
-            </label>
-          )}
-          {current && (
-            <p>
-              <button type="button" className="secondary" onClick={() => void setArchived(current, !current.archived)}>
-                {current.archived ? "還原這個活動" : "封存這個活動"}
-              </button>
-              <span className="muted"> 封存只是從清單隱藏，結果與檔案都會保留，可以還原。</span>
-            </p>
-          )}
-        </nav>
+        <button type="submit" className={selected ? "tv2-btn tv2-secondary tv2-sm" : "tv2-btn tv2-primary tv2-big"}>建立活動</button>
+      </div>
+    </form>
+  );
+
+  const list = activities.length > 0 && (
+    <nav aria-label="活動清單" className={selected ? "tv2-list tv2-list-rail" : "tv2-list tv2-list-entry"}>
+      {!selected && <h3 className="tv2-card-title">活動清單</h3>}
+      {visible.map((activity) => (
+        <button
+          key={activity.id}
+          type="button"
+          className={activity.id === selected ? "activity current tv2-arow" : "activity tv2-arow"}
+          onClick={() => choose(activity.id)}
+        >
+          {/* Text pieces join to exactly the old label; the spans only lay them out as columns. */}
+          <span className="tv2-an">{activity.name ? `${activity.name}・` : ""}</span>
+          <span className="tv2-ac">{activity.activityCode}（{activity.state}）{activity.archived ? "（已封存）" : ""}</span>
+        </button>
+      ))}
+      {visible.length === 0 && <p className="muted">沒有未封存的活動。</p>}
+      {archivedCount > 0 && (
+        <label className="muted tv2-chk">
+          <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
+          顯示已封存的活動（{archivedCount}）
+        </label>
       )}
-      {error && <p role="alert" className="error">{error}</p>}
-      <GoogleAccountPanel onReady={setGoogleReady} />
+      {current && (
+        <p className="tv2-archive">
+          <button type="button" className="secondary tv2-btn tv2-secondary tv2-sm" onClick={() => void setArchived(current, !current.archived)}>
+            {current.archived ? "還原這個活動" : "封存這個活動"}
+          </button>
+          <span className="muted"> 封存只是從清單隱藏，結果與檔案都會保留，可以還原。</span>
+        </p>
+      )}
+    </nav>
+  );
+
+  // Document order: main work first, then the rail (steps, list, create), then Google; the grid places the
+  // rail on the left. Keyboard order follows the document: the main task, then navigation, then Google.
+  return (
+    <main className="teacher tv2 tv2-app">
+      <header className="topbar tv2-top">
+        <h1 className="tv2-brand">
+          <span className="tv2-logo" aria-hidden="true"><i /><i /><i /><i /></span>
+          QuizFlow 教師端
+        </h1>
+        {current && <span className="tv2-current">目前活動：{current.name ? `${current.name}・` : ""}{current.activityCode}</span>}
+        <button type="button" className="secondary tv2-btn tv2-on-dark tv2-sm" onClick={signOut}>登出</button>
+      </header>
+      <div className={selected ? "tv2-shell tv2-work" : "tv2-shell tv2-entry"}>
+        <div className="tv2-main">
+          {selected ? (
+            <ActivityPanel key={selected} activityId={selected} googleReady={googleReady} onStep={setActivityStep} />
+          ) : (
+            <>
+              <header className="tv2-pagehead">
+                <p className="tv2-kick">活動入口</p>
+                <h2 className="tv2-ptitle">建立活動，或開啟既有活動</h2>
+                <p className="tv2-psub">建立後會進入「匯入 xlsx」。也可以從下方清單開啟既有活動。</p>
+              </header>
+              {createForm}
+              {list}
+            </>
+          )}
+          {error && <p role="alert" className="error">{error}</p>}
+        </div>
+        <aside className="tv2-rail" aria-label="教學步驟與活動">
+          <h2 className="tv2-rail-h">教學步驟</h2>
+          <ol className="steps" aria-label="教學步驟">
+            {STEPS.map((label, index) => (
+              <li
+                key={label}
+                className={step !== null && index + 1 < step ? "done" : undefined}
+                aria-current={step === index + 1 ? "step" : undefined}
+              >
+                <span className="n">{index + 1}</span> {label}
+              </li>
+            ))}
+          </ol>
+          <p className="tv2-steps-note">只顯示目前位置，不能點擊跳步。</p>
+          {selected && (
+            <>
+              <h2 className="tv2-rail-h">活動</h2>
+              {list}
+              {createForm}
+            </>
+          )}
+        </aside>
+        <div className="tv2-google">
+          <GoogleAccountPanel onReady={setGoogleReady} />
+        </div>
+      </div>
     </main>
   );
 }
@@ -393,48 +458,52 @@ function ActivityPanel({
       .catch((caught: ApiRequestError) => setError(caught.message));
   }, [activityId]);
 
-  // Signal layout: the state band (inside Monitor or MappingPreview) comes first, join information after it.
-  return (
-    <>
-      {started ? (
-        <Monitor
-          activityId={activityId}
-          activityCode={info?.activityCode}
-          onPhase={setPhase}
-          onResults={() => (
-            <>
-              <ExportPanel activityId={activityId} native={native} />
-              <Results activityId={activityId} teacher />
-            </>
-          )}
-        />
-      ) : (
-        <MappingPreview
-          activityId={activityId}
-          activityCode={info?.activityCode}
-          onStarted={() => setStarted(true)}
-          googleReady={googleReady}
-          onSource={(kind) => setNative(kind === "NATIVE_SHEETS")}
-          onStatus={setMappingStatus}
-        />
+  const join = (
+    <section className="card tv2-join" aria-label="加入資訊">
+      <h2>加入資訊</h2>
+      {error && <p role="alert" className="error">{error}</p>}
+      {info && (
+        <>
+          <p>活動碼：<strong className="code">{info.activityCode}</strong></p>
+          <table>
+            <thead><tr><th>組別</th><th>密碼</th></tr></thead>
+            <tbody>
+              {info.groups.map((group) => (
+                <tr key={group.id}><td>{group.name}</td><td className="code">{group.password}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </>
       )}
-      <section className="card">
-        <h2>加入資訊</h2>
-        {error && <p role="alert" className="error">{error}</p>}
-        {info && (
-          <>
-            <p>活動碼：<strong className="code">{info.activityCode}</strong></p>
-            <table>
-              <thead><tr><th>組別</th><th>密碼</th></tr></thead>
-              <tbody>
-                {info.groups.map((group) => (
-                  <tr key={group.id}><td>{group.name}</td><td className="code">{group.password}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </>
-        )}
-      </section>
+    </section>
+  );
+
+  // Signal layout: the state band (inside Monitor or MappingPreview) comes first. Join information ends the
+  // setup area while waiting and sits in the monitor's side column once the activity has started.
+  return started ? (
+    <Monitor
+      activityId={activityId}
+      activityCode={info?.activityCode}
+      onPhase={setPhase}
+      side={join}
+      onResults={() => (
+        <>
+          <ExportPanel activityId={activityId} native={native} />
+          <Results activityId={activityId} teacher />
+        </>
+      )}
+    />
+  ) : (
+    <>
+      <MappingPreview
+        activityId={activityId}
+        activityCode={info?.activityCode}
+        onStarted={() => setStarted(true)}
+        googleReady={googleReady}
+        onSource={(kind) => setNative(kind === "NATIVE_SHEETS")}
+        onStatus={setMappingStatus}
+      />
+      {join}
     </>
   );
 }

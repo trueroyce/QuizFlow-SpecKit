@@ -66,6 +66,8 @@ function masked(page: Page): Locator[] {
     page.locator("input"),
     page.locator("textarea"),
     page.getByRole("navigation", { name: "活動清單" }).getByRole("button"),
+    // Teacher v2: the top bar also shows the current activity code.
+    page.locator(".tv2-current"),
   ];
 }
 

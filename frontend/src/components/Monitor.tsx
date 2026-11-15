@@ -38,6 +38,7 @@ export function Monitor({
   activityCode,
   onResults,
   onPhase,
+  side,
 }: {
   activityId: string;
   /** Already-loaded join information, shown in the band only. */
@@ -45,6 +46,8 @@ export function Monitor({
   onResults: () => ReactNode;
   /** Reports the phase this monitor already polled, for the teacher step display only. */
   onPhase?: (state: TeacherSnapshot["state"]) => void;
+  /** Join information, shown in the console's side column. */
+  side?: ReactNode;
 }) {
   const sync = usePolling<TeacherSnapshot>(`/api/teacher/activities/${activityId}/snapshot`);
   const [confirming, setConfirming] = useState(false);
@@ -73,12 +76,13 @@ export function Monitor({
   const joined = snapshot.groups.reduce((sum, g) => sum + g.memberCount, 0);
   const signal = SIGNALS[snapshot.state];
 
+  // Teacher v2: the monitor is its own area, apart from the setup. Header row one: mark, state and the end
+  // button; row two: the figures. Results after the end sit in a plain host that keeps their own look.
   return (
-    <section className="card">
-      {/* Signal band: state, the one next action and the summary, compact enough to share the first screen. */}
-      <div className={`signal-band ${signal.look}`}>
+    <section className={`card tv2-monitor tv2-${snapshot.state.toLowerCase()}`}>
+      <div className={`signal-band ${signal.look} tv2-band tv2-mon`}>
         <span className="signal-mark" aria-hidden="true">{signal.mark}</span>
-        <div className="signal-main">
+        <div className="signal-main tv2-stat">
           <h2 className="signal-kicker">活動監控</h2>
           <p className="signal-title">{signal.title}</p>
           <p className="signal-sub">活動階段：{PHASES[snapshot.state]}</p>
@@ -92,12 +96,13 @@ export function Monitor({
           <p className="muted">最後更新：{sync.lastUpdated?.toLocaleTimeString() ?? "—"}</p>
         </div>
         {snapshot.state === "ACTIVE" && !confirming && (
-          <div className="signal-action">
+          <div className="signal-action tv2-end">
             <button type="button" className="danger" onClick={() => setConfirming(true)}>結束活動</button>
           </div>
         )}
+        {/* Stays inside the band (an existing SIG check), as its own full-width row in the normal flow. */}
         {confirming && snapshot.state === "ACTIVE" && (
-          <div role="alertdialog" aria-label="確認結束活動" className="warning end-confirm">
+          <div role="alertdialog" aria-label="確認結束活動" className="warning end-confirm tv2-confirm">
             <p>已有提交的題目 {answered} 題／共 {snapshot.questions.length} 題。結束後學生不能再提交，此操作不可復原。</p>
             <button type="button" className="danger" onClick={() => void end()}>確認結束</button>
             <button type="button" className="secondary" onClick={() => setConfirming(false)}>取消</button>
@@ -105,31 +110,41 @@ export function Monitor({
         )}
       </div>
       {error && <p role="alert" className="error">{error}</p>}
-      {snapshot.state === "ENDED" && onResults()}
-      <p className="muted monitor-joined">
-        已加入人數：{snapshot.groups.map((g) => `${g.name} ${g.memberCount} 人`).join("、")}
-      </p>
-      {snapshot.questions.map((question) => (
-        <div key={question.id}>
-          <h3>第 {question.displayNumber} 題：{question.submitCount} 組已提交</h3>
-          {question.submissions.length > 0 && (
-            <table className="result-table answers">
-              {/* Same fixed columns as the results: a long answer no longer squeezes rank and group to one character wide. */}
-              <colgroup><col className="col-rank" /><col className="col-group" /><col /></colgroup>
-              <thead><tr><th>順位</th><th>組別</th><th>答案</th></tr></thead>
-              <tbody>
-                {question.submissions.map((row) => (
-                  <tr key={row.groupId}>
-                    <td className={row.winner ? "winner" : undefined}>{row.rank}</td>
-                    <td>{row.groupName}</td>
-                    <td className="answer-text">{row.answers.map((a) => (row.answers.length > 1 ? `${a.label} ${a.text}` : a.text)).join("\n")}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+      {snapshot.state === "ENDED" && <div className="tv2-legacy">{onResults()}</div>}
+      <div className="tv2-console">
+        <aside className="tv2-side">
+          <p className="muted monitor-joined">
+            已加入人數：{snapshot.groups.map((g) => `${g.name} ${g.memberCount} 人`).join("、")}
+          </p>
+          {side}
+        </aside>
+        <div className="tv2-qgrid">
+          {snapshot.questions.map((question) => (
+            <div key={question.id} className={question.submissions.length > 0 ? "tv2-qcard tv2-has" : "tv2-qcard"}>
+              <h3>第 {question.displayNumber} 題：{question.submitCount} 組已提交</h3>
+              <p className="tv2-qsheet">{question.sheetName}</p>
+              {question.submissions.length > 0 ? (
+                <table className="result-table answers">
+                  {/* Same fixed columns as the results: a long answer no longer squeezes rank and group to one character wide. */}
+                  <colgroup><col className="col-rank" /><col className="col-group" /><col /></colgroup>
+                  <thead><tr><th>順位</th><th>組別</th><th>答案</th></tr></thead>
+                  <tbody>
+                    {question.submissions.map((row) => (
+                      <tr key={row.groupId}>
+                        <td className={row.winner ? "winner" : undefined}>{row.rank}</td>
+                        <td>{row.groupName}</td>
+                        <td className="answer-text">{row.answers.map((a) => (row.answers.length > 1 ? `${a.label} ${a.text}` : a.text)).join("\n")}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <p className="tv2-empty">尚無提交</p>
+              )}
+            </div>
+          ))}
         </div>
-      ))}
+      </div>
     </section>
   );
 }

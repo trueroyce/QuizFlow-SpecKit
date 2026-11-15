@@ -60,3 +60,25 @@ Done：範圍內 QF 有實測證據，必要人工檢查完成，三圖與程式
 工程次序為T076文件／唯讀盤點→通過三圖CLI PNG、人工看圖及G2→T077真實Sheets fixture spike→T065 P1 URL整合。T065仍保留F002_P0前置；未將URL UI升為P0，未改47FR或DEC-010。詳細協定只維護於[共同Sheets計畫](../../common/SHEETS-FEASIBILITY.md)、[共享模型](../_shared/data-model.md)與[API契約](../_shared/contracts/api-contract.md)。
 
 完整原生workbook先copy成frozen snapshot，再以同一snapshot產completed copy；禁止寫原件／snapshot，copy後sheetId必須核對。固定winner fixture只能驗adapter；GS-F08須T066/T071完成教師與至少兩組的真產品E2E及實際完成副本比對。GS-F01～08皆NOT_RUN，新的OAuth／服務帳號／token保存／持續存取未授權且現階段不做；xlsx與EXT-01/02保留。
+
+## 教師端 v2 呈現增量對齊（2026-11-15）
+
+本段只是對齊說明，不是另一份規格。
+
+**主文件：** 匯入區、確認前安全摘要、逐子題覆寫風險、映射表、動作列與確認守門的呈現補充，寫在 [003 spec](../003-live-quiz/spec.md) 檔尾「教師端 v2 呈現增量」的 TV2-05～TV2-09。由 `/speckit-specify` 產生，args 存於外部證據 `teacher-implementation-14/14a-specify-args.txt`。
+
+**本 feature 不變的部分：** 下列全部不變；不新增 FR，也不新增任務到本檔的 tasks。
+- 動態解析；
+- 小題標記與公式拒絕；
+- 有文字目標格須勾選覆寫；
+- 伺服器 revision 檢查；
+- 確認後凍結；
+- 回填與匯出規則；
+- Sheets 門檻。
+
+**對本 feature 的意義：**
+
+- 摘要只依伺服器最後一次儲存的版本計算；
+- 覆寫風險逐子題對準實際格位，不用整題合併字串猜配；
+- 有未儲存校正時，前端先停用確認。這是純前端守門，伺服器規則不變。
+- 映射確認後仍可再校正，沿用既有行為：儲存後伺服器退回草稿。

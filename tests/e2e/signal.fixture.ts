@@ -168,5 +168,7 @@ export function sensitive(page: Page) {
     page.locator(".band-code"),
     page.getByRole("navigation", { name: "活動清單" }).getByRole("button"),
     page.locator('input[type="password"]'),
+    // Teacher v2: the top bar also shows the current activity code.
+    page.locator(".tv2-current"),
   ];
 }
