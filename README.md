@@ -31,7 +31,7 @@ uv run python --version
 uv run python scripts/run_local.py --build
 ```
 
-`uv sync`依專案設定準備Python環境。最後一行是正常持久化啟動路線，**此次Windows只獨立測過隔離E2E啟動，尚未實測這條正常持久化路線**；不可將兩者混稱。
+`uv sync`依專案設定準備Python環境。最後一行是正常持久化啟動路線。2026-11-15使用者提供的Windows操作截圖與「可以用」回覆，已確認正常啟動及登入教師儀表板；**尚未確認重啟後資料保存，也未完成使用者手動.xlsx全流程**。這項使用者操作證據與先前的隔離E2E測試分開記錄。
 
 ### macOS(Terminal，文件路線、本次未實測)
 
@@ -60,7 +60,14 @@ macOS Intel/ARM64均未在本次重跑。不要搬用Windows的虛擬環境、no
 
 - 教師：**http://127.0.0.1:8000/teacher**；學生：**http://127.0.0.1:8000/**。
 - 第一次初始化會在終端機顯示一次教師密碼，請私下保存，不貼Git或公開截圖。已有資料時不一定再顯示，不要因忘記密碼就刪資料。
-- 教師建立活動/組別→上傳.xlsx→確認映射→讓各組加入→開始→作答→確認結束→下載完成版。最快代表首次有效提交，不等於答案正確。
+- 忘記教師密碼時：在原啟動終端機按Ctrl+C，等待服務停止；保留同一個終端機的PATH與UTF-8設定，確認仍在同一份repo的backend目錄，再執行下列命令。它會更換教師密碼並重新啟動，終端機顯示新密碼；沿用原資料目錄，不刪既有活動。這是依啟動器提供的重設操作說明，**不代表使用者已實際執行或本次另外測過重設**。
+
+  ```sh
+  uv run python scripts/run_local.py --reset-teacher-password
+  ```
+
+- 第一次測試可用內建範例或本機.xlsx，**不需要設定或連結Google帳號**；Google設定僅供另外的Google Sheets流程使用，可先略過。
+- 教師建立活動/組別→選內建範例或上傳.xlsx→確認映射→讓各組加入→開始→作答→確認結束→下載完成版。最快代表首次有效提交，不等於答案正確。
 - 同機測教師、A1/A2/B1時，使用不同瀏覽器設定檔或真正隔離的context；多個Chrome無痕視窗可能共用cookie，不算隔離。
 - 預設只監聽loopback，另一台電腦不能用你的127.0.0.1連入。
 - 正常資料放在repo**上一層**的`quizflow-local`，完整保留config.json、pgdata及workbooks。**同一父目錄的兩份SpecKit clone會共用此位置**，若要獨立實驗請使用不同父目錄；也不得與OpenSpec共用資料目錄。
@@ -75,7 +82,7 @@ macOS Intel/ARM64均未在本次重跑。不要搬用Windows的虛擬環境、no
 - 若資料庫仍在：先確認`pg_ctl -D "<本次資料目錄>/pgdata" status`及程序所屬，再對**同一個已確認目錄**執行`pg_ctl -D "<本次資料目錄>/pgdata" -m fast -w stop`。不要全域kill所有PostgreSQL，也不要刪資料目錄排錯。
 - WSL選用路線未驗證：在Linux家目錄獨立clone、準備Linux版Python/uv/Node/PostgreSQL18並依上述shell流程；不要共用Windows虛擬環境、node_modules或資料庫。
 
-### 2026-11-15獨立驗證範圍
+### 2026-11-15驗證範圍(區分獨立測試與使用者操作)
 
 程式版本[`8da46ae`](https://github.com/trueroyce/QuizFlow-SpecKit/commit/8da46aea196e7a8fa89fe8a0e24c4372268ab634)，未修改產品程式。Windows11 25H2 x64、Chrome157。
 
@@ -87,7 +94,9 @@ macOS Intel/ARM64均未在本次重跑。不要搬用Windows的虛擬環境、no
 | 前端測試 | 70/70，13個檔案 |
 | 工作簿獨立讀回 | 單題僅G5/G7改動，其他值、樣式、合併格、頁籤及來源保留 |
 | 移位工作表 | 僅adapter層驗證I8、原G5未改；不是完整移位UI流程 |
-| 正常持久化啟動、macOS、WSL、Google | 本次未驗證 |
+| Windows正常啟動與教師登入 | 使用者2026-11-15操作截圖及「可以用」回覆確認可進教師儀表板；不是隔離E2E結果 |
+| 重啟後資料保存、使用者手動.xlsx完整流程 | 尚未確認；不可由成功登入推定通過 |
+| macOS、WSL、Google | 本次未驗證 |
 
 合成資料的獨立測試不等於人工驗收T071或全數課程要求通過；既有操作日誌中的作者自述與本次獨立結果應分開閱讀。
 
