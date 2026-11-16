@@ -358,6 +358,15 @@ def publish(
     return export.teacher_results(request.app.state.engine, activity_id)
 
 
+@router.get("/activities/{activity_id}/export-preview")
+def export_preview(
+    activity_id: uuid.UUID, round: int | None = None, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+) -> dict[str, Any]:
+    """Bonus BF-06: figures shown beside the download buttons, no confirmation dialog."""
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
+    return export.preview(db, activity, round)
+
+
 @router.get("/activities/{activity_id}/review")
 def review(
     activity_id: uuid.UUID,

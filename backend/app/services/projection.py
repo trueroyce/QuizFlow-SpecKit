@@ -215,6 +215,11 @@ def teacher_snapshot(engine: Engine, activity_id: uuid.UUID, owner_id: uuid.UUID
             ).scalar_one_or_none()
         questions = _questions(db, version_id) if version_id else []
         ranked = ranked_submissions(db, activity_id, questions)
+        if rounds.mode_of(db, activity_id, activity.current_round) == "CORRECTNESS":
+            # Bonus BF-05: rank 1 is not the winner in correctness mode; winners come only from verdicts.
+            for rows in ranked.values():
+                for row in rows:
+                    row["winner"] = False
         views = question_views(db, questions)
         members = dict(
             db.execute(

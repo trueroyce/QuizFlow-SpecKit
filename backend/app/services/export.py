@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app.errors import ApiError
 from app.models import Activity, AnswerTarget, ExportArtifact, MappingVersion, MemberSession, Question, Workbook
 from app.services import activity as activity_service
-from app.services import correctness, projection, rounds, summary, xlsx_adapter
+from app.services import correctness, csv_export, projection, rounds, summary, xlsx_adapter
 from app.services.xlsx_adapter import AnswerWrite, WorkbookRejected
 from app.storage.workbooks import StorageError, WorkbookStore
 
@@ -126,6 +126,39 @@ def review(engine: Engine, activity_id: uuid.UUID, round_number: int | None = No
         return {"round": number, "mode": mode, "questions": rows}
 
 
+def preview(db: Session, activity: Activity, round_number: int | None = None) -> dict[str, Any]:
+    """Bonus BF-06: what the completed workbook and the CSV will contain, from the SAME winner
+    write set (`_winner_writes`) and the SAME result rows (`_final_results`) as the real export."""
+    number = rounds.resolve_round(activity, round_number)
+    rounds.require_ended(activity, number, "活動結束後才能看匯出前統計。")
+    version_id = rounds.frozen_version_id(db, activity, number)
+    writes = _winner_writes(db, activity, version_id)
+    result = _final_results(db, activity.id, number)
+    targets = db.execute(select(AnswerTarget).where(AnswerTarget.mapping_version_id == version_id)).scalars().all()
+    submitted = [q for q in result["questions"] if q["submissions"]]
+    no_winner_questions = no_winner_parts = 0
+    if result.get("mode") == "CORRECTNESS":
+        for question in submitted:
+            missing = [p for p in question["parts"] if p["status"] in ("NO_WINNER", "UNDETERMINED")]
+            no_winner_parts += len(missing)
+            if len(missing) == len(question["parts"]):
+                no_winner_questions += 1
+    view = {
+        "round": number,
+        "sourceName": _workbook_of(db, version_id).original_filename,
+        "questionCount": len(result["questions"]),
+        "targetCells": len(targets),
+        "fillCells": len(writes),
+        "unsubmittedQuestions": len(result["questions"]) - len(submitted),
+        "submittedNoWinnerQuestions": no_winner_questions,
+        "submittedNoWinnerParts": no_winner_parts,
+        "csvRows": len(csv_export.rows_of(result)),
+    }
+    if result.get("mode") == "CORRECTNESS":
+        view["published"] = bool(result.get("published"))
+    return view
+
+
 def _winner_writes(db: Session, activity: Activity, version_id: uuid.UUID) -> list[AnswerWrite]:
     """Every part of the first valid submission for each question. Groups are never mixed."""
     questions = list(db.execute(select(Question).where(Question.mapping_version_id == version_id)).scalars())
@@ -180,6 +213,7 @@ def _view(db: Session, artifact: ExportArtifact, store: WorkbookStore) -> dict[s
         "status": artifact.status,
         "errorCode": artifact.error_code,
         "noWinners": not artifact.expected_write_set,
+        "writtenCells": len(artifact.written_cells or []),  # bonus BF-06: checked against the preview
         "unpreservedObjects": objects,
         "downloadPath": (
             f"/api/teacher/activities/{artifact.activity_id}/exports/{artifact.id}/download" if artifact.status == "COMPLETE" else None

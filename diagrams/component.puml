@@ -36,7 +36,7 @@ TeacherUI --> MappingService : upload / preview / correct / confirm
 StudentUI --> SubmissionService : complete answer set
 TeacherUI --> ProjectionService : poll teacher-scoped snapshot
 StudentUI --> ProjectionService : poll member-scoped snapshot
-TeacherUI --> ExportService : export after ENDED
+TeacherUI --> ExportService : export after ENDED\nper round; preview before download
 Teacher --> ProjectorUI : opens second tab
 TeacherUI --> ActivityService : join link (BF-03)\nactivity code only, LAN URL if any
 StudentUI ..> AuthService : QR / link only prefills activity code\n(group password still required)
@@ -96,6 +96,15 @@ note bottom of SheetsAdapter
   No new OAuth/service account/token persistence in this draft.
   T077 requires PNG + human visual review + G2.
   GS-F08 uses real teacher + 2 groups, not a fixed winner fixture.
+end note
+note bottom of ExportService
+  BF-02: results CSV lists every valid submission and part with its
+  original rank; correctness mode adds verdict and part-winner columns
+  (speed-mode CSV unchanged).
+  BF-06: export preview uses the SAME winner write set as the completed
+  workbook, so preview = written cells = CSV winner rows.
+  BF-05: correctness-mode workbook only after publication; per-part winners.
+  BF-08: results, CSV, preview and workbook are per round.
 end note
 note bottom of Originals
   .xlsx intermediate route is an engineering draft.

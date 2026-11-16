@@ -242,3 +242,10 @@ def test_speed_mode_review_has_no_rates(clients):
     assert review["mode"] == "SPEED"
     assert (review["questions"][0]["submittedGroups"], review["questions"][0]["notSubmittedGroups"]) == (1, 1)
     assert "accuracy" not in json.dumps(review) and "correct" not in json.dumps(review)
+
+
+def test_monitor_does_not_call_rank_one_the_winner_in_correctness_mode(clients):
+    s = _grouped_a_then_b(clients)
+    rows = s["teacher"].get(f"{base(s)}/snapshot").json()["questions"][0]["submissions"]
+    assert [r["rank"] for r in rows] == [1, 2]
+    assert not any(r["winner"] for r in rows)

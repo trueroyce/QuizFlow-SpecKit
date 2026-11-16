@@ -317,6 +317,7 @@ export function ExportPanel({ activityId, native = false, round }: { activityId:
       <button type="button" disabled={busy} onClick={() => void create()}>
         {busy ? "產生中…" : native ? "建立／驗證 Google 完成版" : "產生完成版"}
       </button>
+      <ExportStats activityId={activityId} round={round} />
       {error && <p role="alert" className="error">{error}</p>}
       {view?.status === "COMPLETE" && view.openUrl && (
         <>
@@ -334,5 +335,47 @@ export function ExportPanel({ activityId, native = false, round }: { activityId:
         </>
       )}
     </section>
+  );
+}
+
+interface ExportPreview {
+  sourceName: string | null;
+  questionCount: number;
+  targetCells: number;
+  fillCells: number;
+  unsubmittedQuestions: number;
+  submittedNoWinnerQuestions: number;
+  submittedNoWinnerParts: number;
+  csvRows: number;
+  published?: boolean;
+}
+
+/** Bonus BF-06: figures beside the download buttons, computed by the server from the same winner set
+ * as the completed workbook. Read only when opened; no confirmation dialog. */
+function ExportStats({ activityId, round }: { activityId: string; round?: number }) {
+  const [stats, setStats] = useState<ExportPreview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  function load() {
+    if (stats) return;
+    request<ExportPreview>(`/api/teacher/activities/${activityId}/export-preview${round !== undefined ? `?round=${round}` : ""}`)
+      .then(setStats)
+      .catch((caught: ApiRequestError) => setError(caught.message));
+  }
+  return (
+    <details className="export-stats" onToggle={(e) => (e.currentTarget.open ? load() : undefined)}>
+      <summary>匯出前統計</summary>
+      {error && <p role="alert" className="error">{error}</p>}
+      {stats && (
+        <ul aria-label="匯出前統計">
+          <li>來源範本：{stats.sourceName ?? "（未知）"}</li>
+          <li>預計回填 {stats.fillCells} 格</li>
+          <li>共 {stats.questionCount} 題、{stats.targetCells} 個答案格</li>
+          <li>無人提交 {stats.unsubmittedQuestions} 題</li>
+          <li>有人提交但無勝出：{stats.submittedNoWinnerQuestions} 題、{stats.submittedNoWinnerParts} 個小題</li>
+          <li>結果 CSV 有效提交 {stats.csvRows} 筆</li>
+          {stats.published === false && <li>正確性模式尚未公布：數字依目前判定計算，公布後才能產生完成版。</li>}
+        </ul>
+      )}
+    </details>
   );
 }

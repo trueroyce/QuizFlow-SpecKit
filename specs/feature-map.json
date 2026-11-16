@@ -352,6 +352,31 @@
         "backend/tests/integration/test_correctness.py",
         "frontend/tests/correctness.test.tsx"
       ]
+    },
+    {
+      "id": "010-export-details",
+      "name": "全部有效提交明細 CSV 與匯出前統計",
+      "legacy": [],
+      "fr_ids": [],
+      "bonus_ids": [
+        "BF-02",
+        "BF-06"
+      ],
+      "task_ids": [
+        "T160",
+        "T161",
+        "T162",
+        "T163",
+        "T164",
+        "T165"
+      ],
+      "depends_on": [
+        "009-correctness-mode"
+      ],
+      "tests": [
+        "backend/tests/integration/test_export_details.py",
+        "frontend/tests/export-details.test.tsx"
+      ]
     }
   ],
   "shared_tasks": [
@@ -1085,6 +1110,24 @@
     ],
     "T159": [
       "T158"
+    ],
+    "T160": [
+      "T159"
+    ],
+    "T161": [
+      "T160"
+    ],
+    "T162": [
+      "T161"
+    ],
+    "T163": [
+      "T162"
+    ],
+    "T164": [
+      "T163"
+    ],
+    "T165": [
+      "T164"
     ]
   },
   "supplementary_acceptance_tasks": {
@@ -1256,6 +1299,42 @@
     "GS-F08": [
       "T066",
       "T071"
+    ],
+    "BF-01": [
+      "T131",
+      "T134"
+    ],
+    "BF-02": [
+      "T161",
+      "T162"
+    ],
+    "BF-03": [
+      "T124",
+      "T125"
+    ],
+    "BF-04": [
+      "T126",
+      "T127"
+    ],
+    "BF-05": [
+      "T152",
+      "T155"
+    ],
+    "BF-06": [
+      "T163",
+      "T164"
+    ],
+    "BF-07": [
+      "T156",
+      "T157"
+    ],
+    "BF-08": [
+      "T142",
+      "T145"
+    ],
+    "BF-09": [
+      "T135",
+      "T136"
     ]
   },
   "task_stages": {
