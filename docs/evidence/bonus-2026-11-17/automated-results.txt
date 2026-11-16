@@ -1,0 +1,18 @@
+加分功能 005～010 自動測試結果（Claude Opus 5.5 執行；不含人工驗收）
+repo_commit: 3762533d4b0dd0a26cf221315fdce8474b69684e（測試在此 commit 的工作樹內容上執行）
+executed_at: 2026-11-17T02:45:00+08:00 左右
+
+後端 `uv run pytest -q`（真 PostgreSQL 18 暫存 cluster）：429 passed, 0 failed（8:25）
+  test_join_projection: 12/12
+  test_question_text: 10/10
+  test_mapping_draft: 3/3
+  test_rounds: 11/11
+  test_correctness: 13/13（另一條 converge 補測 test_monitor_does_not_call_rank_one_the_winner_in_correctness_mode
+                    在全套開始後新增，單獨與 test_sync 一起跑：34 passed）
+  test_export_details: 7/7
+前端 `npx vitest run`：25 檔 152 passed；加分 6 檔 24 passed
+`tsc --noEmit`：無錯；`npm run build`：成功
+E2E `npm --prefix frontend run e2e`（本機 Chrome）：75 passed（2.2m）
+validator `python tools/validate_documents.py`：見 commit 訊息
+
+基準（加分前 main 2cf89ae）：後端 373 passed、前端 19 檔 128 passed。

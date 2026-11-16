@@ -110,3 +110,7 @@
 | GS-F08 | T066, T071 |
 
 T077依T010/T009/T076，不標PREPARATION，保留CLI PNG／人工看圖／G2。T065仍owner002且依F002_P0與T077；GS-F08必須教師＋至少兩組真實產品E2E，不能以固定winner fixture代替。全部47FR既有追溯與原82案例不變，新增8案後90例。
+
+## 加分功能 BF-01～BF-09（2026-11-17）
+
+九項加分功能不屬於 47 FR，追溯放在 `docs/traceability.json` 的 `bonus_items`（決議 → feature → 圖任務 → 實作任務 → 測試任務 → 測試檔與程式路徑）；驗收紀錄在 `docs/evidence/results.csv` 的 BF-01～BF-09 列（自動測試 PASS，人工驗收見 [bonus-manual-test.md](bonus-manual-test.md)）。與 OpenSpec 的差異見 [bonus-openspec-sync-2026-11-17.md](bonus-openspec-sync-2026-11-17.md)。
