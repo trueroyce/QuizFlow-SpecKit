@@ -230,3 +230,18 @@ a.button-link.secondary { color: var(--teacher); background: var(--teacher-soft)
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* Bonus BF-03 join link and BF-04 projector page (2026-11-17). Large type for the back of the room. */
+.join-link { display: grid; gap: 0.5rem; margin: 0.75rem 0; }
+.join-link input { width: 100%; font-family: ui-monospace, monospace; }
+.join-qr { background: #fff; padding: 8px; border: 1px solid #ccc; image-rendering: pixelated; }
+.projector { min-height: 100vh; padding: 2rem; font-size: 1.6rem; line-height: 1.4; background: #fff; color: #111; }
+.projector h1 { font-size: 4rem; margin: 0 0 1rem; }
+.projector-code { font-size: 6rem; font-weight: 700; letter-spacing: 0.2em; margin: 0; font-family: ui-monospace, monospace; }
+.projector-label { margin: 0; color: #444; }
+.projector-steps, .projector-groups { font-size: 2rem; }
+.projector-questions { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: 1rem; font-size: 2.2rem; }
+.projector-questions li { border: 3px solid #111; padding: 1rem; display: grid; gap: 0.25rem; }
+.projector-round { font-size: 2rem; font-weight: 700; }
+.projector-ended h1 { font-size: 5rem; }
+@media (prefers-reduced-motion: reduce) { .projector * { transition: none; animation: none; } }

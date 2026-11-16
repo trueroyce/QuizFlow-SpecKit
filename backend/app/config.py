@@ -26,6 +26,9 @@ class Settings:
     google_redirect_uri: str | None = None
     google_picker_api_key: str | None = None
     google_project_number: str | None = None
+    # Bonus BF-03: base URL phones on the same network can open, e.g. http://192.168.1.5:8000.
+    # Empty means only this computer can use the join link, so no QR code is offered.
+    join_base_url: str | None = None
 
     @property
     def google_configured(self) -> bool:
@@ -73,4 +76,5 @@ class Settings:
             google_redirect_uri=os.environ.get("QUIZFLOW_GOOGLE_REDIRECT_URI") or None,
             google_picker_api_key=os.environ.get("QUIZFLOW_GOOGLE_PICKER_API_KEY") or None,
             google_project_number=os.environ.get("QUIZFLOW_GOOGLE_PROJECT_NUMBER") or None,
+            join_base_url=(os.environ.get("QUIZFLOW_JOIN_BASE_URL") or "").rstrip("/") or None,
         )

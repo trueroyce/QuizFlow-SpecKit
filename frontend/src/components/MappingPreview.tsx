@@ -19,6 +19,8 @@ export interface MappingQuestion {
   questionText: string;
   issues: { code: string; message: string }[];
   parts: MappingPart[];
+  /** Bonus BF-01: what students will see, from the same rule the student page uses. */
+  studentView?: { text: string | null; prompts: (string | null)[] };
 }
 
 export interface MappingView {
@@ -28,6 +30,10 @@ export interface MappingView {
   sourceKind?: "XLSX" | "NATIVE_SHEETS";
   sheets: { identity: string; name: string; selected: boolean }[];
   confirmSheetQualifier: boolean;
+  /** Bonus BF-01: off by default; frozen with the mapping when the activity starts. */
+  showQuestionText?: boolean;
+  /** Bonus BF-09: last successful manual save (ISO time). */
+  savedAt?: string | null;
   warnings: { unsupportedObjects: string[]; outputFolderSharing?: "PUBLIC" | "DOMAIN" | "PRIVATE" | "UNKNOWN" };
   questions: MappingQuestion[];
 }
@@ -399,6 +405,17 @@ export function MappingPreview({ activityId, onStarted, googleReady = false, onS
               </button>
             </p>
           )}
+          <QuestionTextSetting
+            mapping={mapping}
+            disabled={busy || dirty}
+            onChange={(on) => void patch({ showQuestionText: on })}
+          />
+          {/* Bonus BF-09: saving is manual, so the page always says whether the shown mapping is saved. */}
+          <p role="status" aria-label="映射儲存狀態" className={dirty ? "tv2-savestate tv2-unsaved" : "tv2-savestate tv2-saved"}>
+            {dirty
+              ? "有未儲存變更：按「儲存校正」才會保存，關閉頁面會遺失。"
+              : `已儲存${mapping.savedAt ? `（${new Date(mapping.savedAt).toLocaleTimeString()}）` : ""}。關閉頁面後重新開啟，會從已儲存的內容繼續。`}
+          </p>
           <p className="tv2-sheetstrip">
             <span className="tv2-strip-lab">工作表</span>
             <span className="tv2-sheetname">{selectedSheets.map((s) => s.name).join("、")}</span>
@@ -648,5 +665,52 @@ function SafetySummary({
         <p className="tv2-safety-foot">有 {mapping.warnings.unsupportedObjects.length} 個物件不會保留在完成版，確認前需要勾選下方的「我了解這些物件不會保留」。</p>
       )}
     </section>
+  );
+}
+
+/** Bonus BF-01: the student-side question text switch and a preview of exactly what students will see. */
+function QuestionTextSetting({ mapping, disabled, onChange }: { mapping: MappingView; disabled: boolean; onChange: (on: boolean) => void }) {
+  const native = mapping.sourceKind === "NATIVE_SHEETS";
+  const frozen = mapping.status === "FROZEN";
+  const on = !!mapping.showQuestionText;
+  return (
+    <fieldset className="tv2-qtext">
+      <legend>學生端題目文字</legend>
+      <label className="tv2-chk">
+        <input type="checkbox" checked={on} disabled={disabled || native || frozen} onChange={(e) => onChange(e.target.checked)} />
+        學生端顯示題目文字（預設關閉）
+      </label>
+      <p className="muted">
+        {native
+          ? "原生 Google 試算表本輪不提供題目文字。"
+          : frozen
+            ? "活動開始後已鎖定，不能再切換。"
+            : "只顯示學習單上的題目文字，不顯示解答；題組只顯示各小題的提示。沒有文字的題目只顯示題號。不影響提交、順位與匯出。"}
+      </p>
+      {on && (
+        <ul className="tv2-qtext-preview" aria-label="學生端題目文字預覽">
+          {mapping.questions.map((question) => {
+            const view = question.studentView;
+            const prompts = view?.prompts ?? [];
+            const any = !!view?.text || prompts.some((x) => x);
+            return (
+              <li key={`${question.worksheetIdentity}-${question.displayNumber}`}>
+                <strong>第 {question.displayNumber} 題</strong>
+                {view?.text && <span>：{view.text}</span>}
+                {question.parts.length > 1 &&
+                  question.parts.map((part, index) =>
+                    prompts[index] ? (
+                      <span key={part.label} className="tv2-qtext-part">
+                        {part.label} {prompts[index]}
+                      </span>
+                    ) : null,
+                  )}
+                {!any && <span className="muted">（只顯示題號）</span>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </fieldset>
   );
 }

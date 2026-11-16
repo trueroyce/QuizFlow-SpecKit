@@ -53,16 +53,19 @@ class MappingVersion {
   snapshot_id : String [native]
   canonical_structure_fingerprint : String
   fingerprint_version : String
+  show_question_text : Boolean = false [BF-01]
 }
 class Question {
   id : UUID
   mapping_version_id : UUID
   display_number : String
+  question_text : String [0..1] [BF-01]
 }
 class QuestionPart {
   id : UUID
   question_id : UUID
   display_label : String
+  prompt_text : String [0..1] [BF-01]
 }
 class AnswerTarget {
   id : UUID
@@ -133,6 +136,14 @@ note right of Workbook
   INCLUDING every mapped answer cell original value; no target mask.
   It uses versioned canonical structure, not xlsx bytes.
   Snapshot drift or stale mapping stops export.
+end note
+note left of Question
+  BF-01 question text (xlsx only): copied from the parsed
+  source at confirmation. Shown to students only when
+  show_question_text is on; frozen with the mapping at start.
+  Single question: stem. Grouped: per-part prompts only,
+  no invented common stem. Empty text -> number only.
+  Never affects submission, rank or export.
 end note
 note right of ExportArtifact
   Technical export cache/audit, never ranking authority.

@@ -10,6 +10,7 @@ actor Teacher
 actor "Student member" as Student
 component TeacherUI
 component StudentUI
+component "ProjectorUI\n(bonus BF-04, no admin actions)" as ProjectorUI
 package "Server-side authorization boundary" {
   component AuthService
   component ActivityService
@@ -36,6 +37,10 @@ StudentUI --> SubmissionService : complete answer set
 TeacherUI --> ProjectionService : poll teacher-scoped snapshot
 StudentUI --> ProjectionService : poll member-scoped snapshot
 TeacherUI --> ExportService : export after ENDED
+Teacher --> ProjectorUI : opens second tab
+TeacherUI --> ActivityService : join link (BF-03)\nactivity code only, LAN URL if any
+StudentUI ..> AuthService : QR / link only prefills activity code\n(group password still required)
+ProjectorUI --> ProjectionService : redacted projection (BF-04)\nphase, join link, joined groups,\nsubmitted-group counts only
 AuthService --> DB : verify identity; lock activity to join\nrecheck phase + current credential version
 ActivityService --> AuthService : require owning teacher
 MappingService --> AuthService : require owning teacher
@@ -67,6 +72,8 @@ note bottom of ProjectionService
   Owning teacher: all submissions/ranks.
   ENDED existing member: public final results.
   Reconnect reads server state before retry.
+  Projector view (BF-04): owning teacher only;
+  never passwords, answer text, ranks or winners.
 end note
 note bottom of DB
   event_seq is global per activity.

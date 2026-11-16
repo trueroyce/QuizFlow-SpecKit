@@ -1,5 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { ApiRequestError, request } from "../api/client";
+import { JoinLink, JoinLinkInfo } from "../components/JoinLink";
 import { MappingPreview, MappingView } from "../components/MappingPreview";
 import { Monitor, TeacherSnapshot } from "../components/Monitor";
 import { ExportPanel, Results } from "../components/Results";
@@ -16,6 +17,7 @@ interface ActivitySummary {
 interface JoinInfo {
   activityCode: string;
   groups: { id: string; name: string; password: string }[];
+  join?: JoinLinkInfo;
 }
 
 // Display only: worked out from what the page already loaded. It never blocks a button or calls the server.
@@ -465,6 +467,13 @@ function ActivityPanel({
       {info && (
         <>
           <p>活動碼：<strong className="code">{info.activityCode}</strong></p>
+          <JoinLink activityCode={info.activityCode} join={info.join} />
+          <p>
+            <a className="button-link secondary" href={`/teacher/projector?activity=${activityId}`} target="_blank" rel="noopener noreferrer">
+              開啟投影頁
+            </a>
+            <span className="muted"> 投影頁不顯示組別密碼與答案。</span>
+          </p>
           <table>
             <thead><tr><th>組別</th><th>密碼</th></tr></thead>
             <tbody>

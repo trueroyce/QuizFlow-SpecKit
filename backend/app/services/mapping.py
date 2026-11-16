@@ -6,12 +6,12 @@ from datetime import datetime
 from pathlib import PurePosixPath
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.errors import ApiError
 from app.models import Activity, AnswerTarget, MappingVersion, Question, QuestionPart, Workbook
-from app.services import xlsx_adapter
+from app.services import question_text, xlsx_adapter
 from app.services.xlsx_adapter import ParsedWorkbook, WorkbookRejected
 from app.storage.workbooks import StorageError, WorkbookStore
 
@@ -48,6 +48,7 @@ def _document(parsed: ParsedWorkbook) -> dict[str, Any]:
                         "blocked": p.blocked,
                         "overwriteConfirmed": False,
                         "needsOverwriteConfirmation": p.needs_overwrite_confirmation,
+                        "promptText": p.prompt_text,
                     }
                     for p in q.parts
                 ],
@@ -100,6 +101,8 @@ def preview(version: MappingVersion) -> dict[str, Any]:
         "sourceKind": document.get("sourceKind", "XLSX"),
         "sheets": document["sheets"],
         "confirmSheetQualifier": document.get("confirmSheetQualifier", False),
+        "showQuestionText": bool(version.show_question_text),
+        "savedAt": version.saved_at.isoformat() if version.saved_at else None,
         "warnings": {
             "unsupportedObjects": document["unsupportedObjects"],
             # Native sources only: PUBLIC / DOMAIN / PRIVATE / UNKNOWN for the output folder.
@@ -111,6 +114,10 @@ def preview(version: MappingVersion) -> dict[str, Any]:
                 "worksheetIdentity": q["worksheetIdentity"],
                 "sheetName": q["sheetName"],
                 "questionText": q["questionText"],
+                # Bonus BF-01: exactly what students will see, from the same rule as the student snapshot.
+                "studentView": question_text.student_view(
+                    q["questionText"], [p.get("promptText", "") for p in q["parts"]], bool(version.show_question_text)
+                ),
                 "issues": issues[index],
                 "parts": [
                     {
@@ -195,6 +202,7 @@ def update_mapping(
     selected_sheets: list[str] | None,
     questions: list[dict[str, Any]] | None,
     confirm_sheet_qualifier: bool | None,
+    show_question_text: bool | None = None,
 ) -> MappingVersion:
     _require_waiting(activity)
     version = latest_version(db, activity.id)
@@ -202,6 +210,16 @@ def update_mapping(
         raise ApiError(404, "RESOURCE_NOT_FOUND", "尚未匯入學習單。")
     if version.revision != expected_revision:
         raise ApiError(409, "REVISION_CONFLICT", "映射已被更新，請重新載入後再修改。")
+    if show_question_text is not None:
+        # Bonus BF-01: display only. It changes no answer target, so a confirmed mapping stays confirmed.
+        if show_question_text and version.draft_document.get("sourceKind", "XLSX") != "XLSX":
+            raise ApiError(422, "QUESTION_TEXT_UNSUPPORTED", "原生 Google 試算表本輪不提供題目文字顯示。")
+        version.show_question_text = show_question_text
+        if selected_sheets is None and questions is None and confirm_sheet_qualifier is None:
+            version.revision += 1
+            version.saved_at = func.clock_timestamp()
+            db.commit()
+            return version
 
     document = dict(version.draft_document)
     known = {s["identity"]: s for s in document["sheets"]}
@@ -221,6 +239,7 @@ def update_mapping(
         version.confirmed_at = None
     version.draft_document = document
     version.revision += 1
+    version.saved_at = func.clock_timestamp()
     db.commit()
     return version
 
@@ -243,6 +262,8 @@ def _validated_questions(document: dict[str, Any], incoming: list[dict[str, Any]
             continue
         before = previous.get((identity, number))
         parts = []
+        # Bonus BF-01: a part keeps the source prompt of the same label; new parts have none (never invented).
+        prompts = {p["label"]: p.get("promptText", "") for p in (before or {}).get("parts", [])}
         for part in question["parts"]:
             old = next((p for p in (before or {}).get("parts", []) if p["label"] == part["label"]), None)
             if part["anchor"] is None:
@@ -250,6 +271,7 @@ def _validated_questions(document: dict[str, Any], incoming: list[dict[str, Any]
                     {
                         "label": part["label"], "anchor": None, "mergedRange": None, "previewText": "",
                         "reason": "尚未指定答案格。", "blocked": None, "overwriteConfirmed": False, "needsOverwriteConfirmation": False,
+                        "promptText": prompts.get(part["label"], ""),
                     }
                 )
                 continue
@@ -268,6 +290,7 @@ def _validated_questions(document: dict[str, Any], incoming: list[dict[str, Any]
                     "label": part["label"], "anchor": info.anchor, "mergedRange": info.merged_range, "previewText": info.preview_text,
                     "reason": old["reason"] if unchanged else "教師校正", "blocked": None,
                     "overwriteConfirmed": part["overwriteConfirmed"], "needsOverwriteConfirmation": info.needs_overwrite_confirmation,
+                    "promptText": prompts.get(part["label"], ""),
                 }
             )
         result.append(
@@ -308,11 +331,16 @@ def confirm_mapping(db: Session, activity: Activity, expected_revision: int, ack
         row = Question(
             id=uuid.uuid4(), activity_id=activity.id, mapping_version_id=version.id,
             display_number=question["displayNumber"], source_sheet=question["sheetName"], display_order=order,
+            question_text=question["questionText"] or None,
         )
         db.add(row)
         db.flush()
+        prompts = question["studentView"]["sourcePrompts"]
         for position, part in enumerate(question["parts"], start=1):
-            part_row = QuestionPart(id=uuid.uuid4(), question_id=row.id, label=part["label"], part_order=position)
+            part_row = QuestionPart(
+                id=uuid.uuid4(), question_id=row.id, label=part["label"], part_order=position,
+                prompt_text=prompts[position - 1] or None,
+            )
             db.add(part_row)
             db.flush()
             db.add(
@@ -325,6 +353,7 @@ def confirm_mapping(db: Session, activity: Activity, expected_revision: int, ack
             )
     version.status = "CONFIRMED"
     version.confirmed_at = now
+    version.saved_at = func.clock_timestamp()
     db.commit()
     return version
 

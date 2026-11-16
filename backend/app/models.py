@@ -11,6 +11,7 @@ from typing import Any, Optional
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -162,7 +163,11 @@ class MappingVersion(Base):
     fingerprint_version: Mapped[Optional[str]] = mapped_column(Text)
     # Candidates and teacher edits before confirmation. Confirmed targets are real rows.
     draft_document: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB)
+    # Bonus BF-01 (migration 0007): show question text to students. Off by default; frozen with the mapping.
+    show_question_text: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("clock_timestamp()"))
+    # Bonus BF-09 (migration 0008): last successful manual save, set by the database clock.
+    saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("clock_timestamp()"))
 
     __table_args__ = (
         UniqueConstraint("activity_id", "id"),
@@ -181,6 +186,8 @@ class Question(Base):
     display_number: Mapped[str] = mapped_column(Text)
     source_sheet: Mapped[str] = mapped_column(Text)
     display_order: Mapped[int] = mapped_column(Integer)
+    # Bonus BF-01: source stem, copied at confirmation; shown only when the mapping enables it.
+    question_text: Mapped[Optional[str]] = mapped_column(Text)
 
     __table_args__ = (
         UniqueConstraint("activity_id", "id"),
@@ -197,6 +204,8 @@ class QuestionPart(Base):
     question_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("questions.id"))
     label: Mapped[str] = mapped_column(Text)
     part_order: Mapped[int] = mapped_column(Integer)
+    # Bonus BF-01: this part's own source prompt (grouped questions have no common stem).
+    prompt_text: Mapped[Optional[str]] = mapped_column(Text)
 
     __table_args__ = (
         UniqueConstraint("id", "question_id"),

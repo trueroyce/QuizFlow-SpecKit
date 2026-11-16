@@ -106,3 +106,13 @@ requestId去重scope為(activity,經驗證group,requestId)，不包含question�
 - GS-F01～07 spike的指定winner只驗adapter；GS-F08須教師＋至少兩組經真實產品匯入、確認、開始、完整提交、結束、結果與完成副本讀回，不能以fixture直接注入winner替代。
 
 COMPLETE／verified回應代表runtime機器讀回與保真核對完成，不需要每次匯出等待人工簽核。GS-F04／GS-F08的人工Sheets開啟檢視另屬產品驗收證據，不能以runtime verified取代案例人工PASS，也不能把人工驗收反加成每次匯出gate。
+
+## 加分功能 API（2026-11-17，本線立場，待兩組核定）
+
+需求來源：[九項加分功能決議](../../../docs/bonus-features-2026-11-16.md)。以下皆為新增；預設設定下既有端點的既有欄位語意不變。
+
+### 005｜BF-03 加入連結、BF-04 投影
+
+- `GET /api/teacher/activities/{id}/join-info` 新增 `join: {path, url, lan}`（其餘欄位不變）。
+- `GET /api/teacher/activities/{id}/join-link` → `{path: "/?code=ABC234", url: string|null, lan: bool}`。`url` 只在設定 `QUIZFLOW_JOIN_BASE_URL`（`run_local.py --lan` 會自動設定）或教師請求 Host 非 loopback 時提供。連結不含組別與密碼。
+- `GET /api/teacher/activities/{id}/projection` → `{state, activityCode, joinUrl, groupCount, groups:[{name, joined}], questions:[{displayNumber, sheetName?, submittedGroups}], awaitingPublication, round?}`。白名單欄位；不含密碼、答案、順位、勝出、提交組別。擁有者教師限定。

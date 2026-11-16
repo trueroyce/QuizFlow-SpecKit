@@ -48,8 +48,17 @@ export function StudentPage() {
   return <StudentRoom session={session} onExpired={() => setSession(null)} />;
 }
 
+/** Bonus BF-03: a join link or QR carries ?code=; it only fills the field, the password is still typed. */
+function codeFromLink(): string {
+  try {
+    return new URLSearchParams(window.location.search).get("code")?.slice(0, 32) ?? "";
+  } catch {
+    return "";
+  }
+}
+
 function JoinForm({ onJoined }: { onJoined: () => void }) {
-  const [code, setCode] = useState("");
+  const [code, setCode] = useState(codeFromLink);
   const [options, setOptions] = useState<JoinOptions | null>(null);
   const [groupId, setGroupId] = useState("");
   const [password, setPassword] = useState("");

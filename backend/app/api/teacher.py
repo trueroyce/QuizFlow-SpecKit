@@ -55,6 +55,7 @@ class MappingUpdate(BaseModel):
     selectedSheets: list[str] | None = None
     questions: list[MappingQuestion] | None = None
     confirmSheetQualifier: bool | None = None
+    showQuestionText: bool | None = None
 
 
 class MappingConfirm(BaseModel):
@@ -164,7 +165,33 @@ def join_info(
     activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
 ) -> dict[str, Any]:
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
-    return activity_service.join_info(db, activity, request.app.state.cipher)
+    # `join` (bonus BF-03) rides on this existing request so the teacher page loads nothing extra.
+    return {**activity_service.join_info(db, activity, request.app.state.cipher), "join": _join_link(request, activity)}
+
+
+def _join_link(request: Request, activity: Activity) -> dict[str, Any]:
+    return activity_service.join_link(
+        activity, request.app.state.settings.join_base_url, request.url.scheme, request.headers.get("host", "")
+    )
+
+
+@router.get("/activities/{activity_id}/join-link")
+def join_link(
+    activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+) -> dict[str, Any]:
+    """Bonus BF-03: the same link for copying and for the QR code; activity code only."""
+    return _join_link(request, activity_service.owned_activity(db, activity_id, teacher.teacher_id))
+
+
+@router.get("/activities/{activity_id}/projection")
+def projection_view(
+    activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+) -> dict[str, Any]:
+    """Bonus BF-04: the redacted classroom-screen view."""
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
+    url = _join_link(request, activity)["url"]
+    db.rollback()
+    return projection.projector_view(request.app.state.engine, activity_id, teacher.teacher_id, url)
 
 
 @router.post("/activities/{activity_id}/workbooks", status_code=201)
@@ -234,7 +261,8 @@ def update_mapping(
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
     questions = [q.model_dump() for q in body.questions] if body.questions is not None else None
     version = mapping.update_mapping(
-        db, request.app.state.workbook_store, activity, body.expectedRevision, body.selectedSheets, questions, body.confirmSheetQualifier
+        db, request.app.state.workbook_store, activity, body.expectedRevision, body.selectedSheets, questions, body.confirmSheetQualifier,
+        body.showQuestionText,
     )
     return mapping.preview(version)
 

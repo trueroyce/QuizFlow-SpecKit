@@ -10,6 +10,9 @@ Options:
     --build                    rebuild the frontend first
     --e2e                      throwaway data for the browser tests; the teacher password
                                comes from QUIZFLOW_E2E_TEACHER_PASSWORD
+    --lan                      also listen on this computer's private network address, so phones
+                               on the same Wi-Fi can open the join link / QR code (bonus BF-03).
+                               Anyone on that network can then reach the login page.
 """
 from __future__ import annotations
 
@@ -37,6 +40,7 @@ import uvicorn  # noqa: E402
 
 from app.config import Settings  # noqa: E402
 from app.main import create_app  # noqa: E402
+from app.services import netinfo  # noqa: E402
 
 DB_USER = "quizflow"
 DB_NAME = "quizflow"
@@ -134,6 +138,7 @@ def main() -> None:
     parser.add_argument("--e2e", action="store_true")
     parser.add_argument("--build", action="store_true")
     parser.add_argument("--reset-teacher-password", action="store_true")
+    parser.add_argument("--lan", action="store_true")
     args = parser.parse_args()
 
     build_frontend(args.build)
@@ -142,12 +147,22 @@ def main() -> None:
     pgdata = start_postgres(data, config)
     try:
         url = prepare_database(config)
+        origins = [f"http://127.0.0.1:{args.port}", f"http://localhost:{args.port}"]
+        host, join_base = "127.0.0.1", None
+        if args.lan:
+            found = netinfo.lan_addresses()
+            if found:
+                host, join_base = "0.0.0.0", f"http://{found[0]}:{args.port}"
+                origins += [f"http://{address}:{args.port}" for address in found]
+            else:
+                print("找不到區網位址（10.x、172.16-31.x、192.168.x），只在本機啟動，不提供 QR。")
         settings = Settings(
             database_url=url,
             secret_key=config["secret_key"],
             teacher_password_verifier=config["teacher_verifier"],
             workbook_dir=str(data / "workbooks"),
-            allowed_origins=(f"http://127.0.0.1:{args.port}", f"http://localhost:{args.port}"),
+            allowed_origins=tuple(origins),
+            join_base_url=join_base,
             static_dir=str(DIST),
             # Optional native-Sheets login; see docs/GOOGLE-SHEETS-SETUP.md. Values come
             # from the shell, never from the repo.
@@ -159,9 +174,11 @@ def main() -> None:
         )
         print(f"QuizFlow：教師端 http://127.0.0.1:{args.port}/teacher　學生端 http://127.0.0.1:{args.port}/")
         print(f"資料位置：{data}")
+        if join_base:
+            print(f"區網模式：手機請連 {join_base}/（同一個 Wi-Fi）；同網路的人都能看到登入頁")
         if shown:
             print(f"教師密碼（只顯示這一次，請記下）：{shown}")
-        uvicorn.run(create_app(settings), host="127.0.0.1", port=args.port, log_level="warning")
+        uvicorn.run(create_app(settings), host=host, port=args.port, log_level="warning")
     finally:
         stop_postgres(pgdata)
         if args.e2e:

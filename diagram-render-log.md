@@ -221,3 +221,16 @@ c6ead6b722e30d1397941dbef2e7c284da382804e2d201f66308b4b397944114  diagrams/class
 ### 指紋與輸出差異遮罩修正
 
 2026-11-05獨立審查後：三份圖源補完整來源所有格值／型別／公式（含答案原值）、實際winner write set及未作答格保護，並分開runtime機器verified與GS-F04/08人工驗收。只有來源文件修正，未執行PlantUML CLI、PNG或人工看圖，plan仍PROVISIONAL。
+
+## 2026-11-17｜加分功能 005：component.puml 新增 ProjectorUI、join link、redacted projection
+
+- 命令（repo 根目錄）：`java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/*.puml"`，exit code 0。
+- 工具：Temurin 25.0.5、PlantUML jar（`..\plantuml.jar`，與 2026-11-05 相同檔案）。
+- 輸出：三張 PNG 重新產生；只有 component.puml 有內容修改。
+- 人工看圖：**未執行**。使用者 2026-11-17 指示「先生成圖之後直接先跳過確認，繼續下一步」，隔天補看；在使用者看圖前，本版 PNG 不得視為 Diagram First 已驗收。
+
+## 2026-11-17｜加分功能 006：class.puml 新增 show_question_text、question_text、prompt_text 與附註
+
+- 命令：`java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/class.puml"`，exit code 0。
+- 人工看圖：**未執行**（同上，使用者隔天補看）。
+- 007 不改圖：`saved_at` 是稽核用時間戳，不改關係、交易或流程（理由記於 specs/007-mapping-draft/plan.md）。

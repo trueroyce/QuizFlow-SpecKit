@@ -212,6 +212,80 @@
         "002-guided-notes",
         "003-live-quiz"
       ]
+    },
+    {
+      "id": "005-join-and-projection",
+      "name": "QR／連結加入與教師投影頁",
+      "legacy": [],
+      "fr_ids": [],
+      "bonus_ids": [
+        "BF-03",
+        "BF-04"
+      ],
+      "task_ids": [
+        "T123",
+        "T124",
+        "T125",
+        "T126",
+        "T127",
+        "T128",
+        "T129"
+      ],
+      "depends_on": [
+        "003-live-quiz",
+        "004-results-export"
+      ],
+      "tests": [
+        "backend/tests/integration/test_join_projection.py",
+        "frontend/tests/join-projection.test.tsx"
+      ]
+    },
+    {
+      "id": "006-question-text",
+      "name": "學生端題目文字顯示（.xlsx）",
+      "legacy": [],
+      "fr_ids": [],
+      "bonus_ids": [
+        "BF-01"
+      ],
+      "task_ids": [
+        "T130",
+        "T131",
+        "T132",
+        "T133",
+        "T134"
+      ],
+      "depends_on": [
+        "003-live-quiz",
+        "004-results-export"
+      ],
+      "tests": [
+        "backend/tests/integration/test_question_text.py",
+        "frontend/tests/question-text.test.tsx"
+      ]
+    },
+    {
+      "id": "007-mapping-draft",
+      "name": "映射草稿手動儲存與續做",
+      "legacy": [],
+      "fr_ids": [],
+      "bonus_ids": [
+        "BF-09"
+      ],
+      "task_ids": [
+        "T135",
+        "T136",
+        "T137",
+        "T138"
+      ],
+      "depends_on": [
+        "002-guided-notes",
+        "004-results-export"
+      ],
+      "tests": [
+        "backend/tests/integration/test_mapping_draft.py",
+        "frontend/tests/mapping-draft.test.tsx"
+      ]
     }
   ],
   "shared_tasks": [
@@ -831,6 +905,55 @@
     ],
     "T122": [
       "T121"
+    ],
+    "T123": [
+      "F004_P0"
+    ],
+    "T124": [
+      "T123"
+    ],
+    "T125": [
+      "T124"
+    ],
+    "T126": [
+      "T123"
+    ],
+    "T127": [
+      "T126"
+    ],
+    "T128": [
+      "T125",
+      "T127"
+    ],
+    "T129": [
+      "T128"
+    ],
+    "T130": [
+      "F004_P0"
+    ],
+    "T131": [
+      "T130"
+    ],
+    "T132": [
+      "T131"
+    ],
+    "T133": [
+      "T132"
+    ],
+    "T134": [
+      "T133"
+    ],
+    "T135": [
+      "F004_P0"
+    ],
+    "T136": [
+      "T135"
+    ],
+    "T137": [
+      "T136"
+    ],
+    "T138": [
+      "T137"
     ]
   },
   "supplementary_acceptance_tasks": {

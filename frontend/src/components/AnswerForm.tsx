@@ -14,7 +14,10 @@ export interface StudentQuestion {
   id: string;
   displayNumber: string;
   sheetName?: string;
-  parts: { id: string; label: string }[];
+  /** Bonus BF-01, only when the teacher turned it on: single-question stem. */
+  text?: string;
+  /** `prompt` (bonus BF-01): a grouped question's per-part source prompt. */
+  parts: { id: string; label: string; prompt?: string }[];
 }
 
 interface Props {
@@ -117,9 +120,11 @@ export function AnswerForm({ activityId, mappingVersionId, question, submission,
           <p className="signal-sub">本題尚未提交</p>
         </div>
       </div>
+      {question.text && <p className="question-text">{question.text}</p>}
       {grouped && <p className="muted">這是題組，共 {question.parts.length} 個小題，要全部填完一起送出，送出後不能修改。</p>}
       {question.parts.map((part, index) => (
         <label key={part.id} className="answer-part">
+          {part.prompt && <span className="question-text part-prompt">{part.label} {part.prompt}</span>}
           {grouped ? `小題 ${part.label} 的答案` : "答案"}
           <textarea
             rows={grouped ? 2 : 4}

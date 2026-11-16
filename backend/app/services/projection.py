@@ -15,6 +15,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from app.errors import ApiError
+from app.services import question_text
 from app.models import Activity, Group, MappingVersion, MemberSession, Question, QuestionPart, Submission, SubmissionAnswer
 
 
@@ -47,19 +48,30 @@ def _parts_by_question(db: Session, questions: list[Question]) -> dict[uuid.UUID
     return parts
 
 
-def question_views(db: Session, questions: list[Question]) -> list[dict[str, Any]]:
-    """Question numbers only. The sheet name appears only when the same number is on two sheets."""
+def question_views(db: Session, questions: list[Question], show_text: bool = False) -> list[dict[str, Any]]:
+    """Question numbers only. The sheet name appears only when the same number is on two sheets.
+
+    Bonus BF-01: with `show_text` the stem (single question) or per-part prompts (grouped) are
+    added, by the same rule as the teacher's preview; empty text adds nothing."""
     counts = Counter(q.display_number for q in questions)
     parts = _parts_by_question(db, questions)
     views = []
     for question in questions:
+        own = parts[question.id]
         view: dict[str, Any] = {
             "id": str(question.id),
             "displayNumber": question.display_number,
-            "parts": [{"id": str(p.id), "label": p.label} for p in parts[question.id]],
+            "parts": [{"id": str(p.id), "label": p.label} for p in own],
         }
         if counts[question.display_number] > 1:
             view["sheetName"] = question.source_sheet
+        if show_text:
+            shown = question_text.student_view(question.question_text, [p.prompt_text for p in own], True)
+            if shown["text"]:
+                view["text"] = shown["text"]
+            for part_view, prompt in zip(view["parts"], shown["prompts"]):
+                if prompt:
+                    part_view["prompt"] = prompt
         views.append(view)
     return views
 
@@ -97,8 +109,9 @@ def member_snapshot(engine: Engine, activity_id: uuid.UUID, group_id: uuid.UUID)
             ).scalars()
         )
         answers = answers_by_submission(db, [row.id for row in own])
+        version = db.get(MappingVersion, activity.frozen_mapping_version_id)
         view["mappingVersionId"] = str(activity.frozen_mapping_version_id)
-        view["questions"] = question_views(db, questions)
+        view["questions"] = question_views(db, questions, bool(version and version.show_question_text))
         view["ownSubmissions"] = [
             {
                 "questionId": str(row.question_id),
@@ -135,6 +148,47 @@ def ranked_submissions(db: Session, activity_id: uuid.UUID, questions: list[Ques
             }
         )
     return ranked
+
+
+def projector_view(engine: Engine, activity_id: uuid.UUID, owner_id: uuid.UUID, join_url: str | None) -> dict[str, Any]:
+    """Bonus BF-04: what may be shown on the classroom screen. A whitelist built field by field:
+    no password, answer text, rank, winner, group of a submission or submission order."""
+    with snapshot_session(engine) as db:
+        activity = db.execute(select(Activity).where(Activity.id == activity_id, Activity.owner_id == owner_id)).scalar_one_or_none()
+        if activity is None:
+            raise ApiError(404, "RESOURCE_NOT_FOUND", "找不到資源。")
+        groups = list(db.execute(select(Group).where(Group.activity_id == activity_id)).scalars())
+        groups.sort(key=lambda g: int(g.display_name.split()[1]))
+        joined = set(
+            db.execute(
+                select(MemberSession.group_id).where(MemberSession.activity_id == activity_id, MemberSession.revoked_at.is_(None))
+            ).scalars()
+        )
+        questions: list[dict[str, Any]] = []
+        if activity.state != "WAITING" and activity.frozen_mapping_version_id is not None:
+            rows = _questions(db, activity.frozen_mapping_version_id)
+            counts = dict(
+                db.execute(
+                    select(Submission.question_id, func.count())
+                    .where(Submission.activity_id == activity_id, Submission.question_id.in_([q.id for q in rows]))
+                    .group_by(Submission.question_id)
+                ).all()
+            ) if rows else {}
+            numbers = Counter(q.display_number for q in rows)
+            for question in rows:
+                item: dict[str, Any] = {"displayNumber": question.display_number, "submittedGroups": counts.get(question.id, 0)}
+                if numbers[question.display_number] > 1:
+                    item["sheetName"] = question.source_sheet
+                questions.append(item)
+        return {
+            "state": activity.state,
+            "activityCode": activity.activity_code,
+            "joinUrl": join_url,
+            "groupCount": len(groups),
+            "groups": [{"name": g.display_name, "joined": g.id in joined} for g in groups],
+            "questions": questions,
+            "awaitingPublication": False,
+        }
 
 
 def teacher_snapshot(engine: Engine, activity_id: uuid.UUID, owner_id: uuid.UUID) -> dict[str, Any]:
