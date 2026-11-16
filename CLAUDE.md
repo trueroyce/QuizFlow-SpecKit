@@ -27,3 +27,49 @@
 - 每完成一個 Spec Kit 指令或一個 feature 的一段工作，commit（不 push）後簡短回報：完成了什麼、需要使用者決定的事、阻擋事項。
 - 自行決定的事項在回報中列一行標題即可，細節寫在日誌。
 - 沒有需要決定的事時，直接進行下一個步驟，直到遇到「必須停下來問」的情況或完成使用者指定的範圍。
+
+## 加分功能規則（2026-11-17）
+
+本節只適用於分支 `work/claude-bonus-20261117` 上的九項加分功能；與上方規則衝突時，本節優先（僅限本輪）。
+
+### 需求來源與邊界
+- 需求來源：[docs/bonus-features-2026-11-16.md](docs/bonus-features-2026-11-16.md)（團隊 Notion 決議副本）。以表格的「本輪範圍」與「共同驗收重點」為準；未寫的行為不自行擴充。
+- 不修改 `common/`。加分功能與 `common/` 文字或 OpenSpec 版本行為有差異時，記入 docs/OPERATIONS-LOG.md 第 5 節「需同步 OpenSpec 的變更」，標「本線立場，待兩組核定」。
+- 預設行為不變：所有加分功能關閉或採預設值（速度模式、題目文字關閉、單輪）時，既有 47 FR、DEC-001～010 與既有測試結果必須完全不變。
+- 加權延遲、跨班複製、原生 Google Sheets 的題目文字、題目文字手動編輯，本輪不做。
+
+### 子功能拆分（每個 feature 一個 `specs/<id>/` 資料夾）
+| feature | 對應 | 內容 |
+|---|---|---|
+| 005-join-and-projection | ③④ | QR／連結加入、教師投影頁 |
+| 006-question-text | ① | .xlsx 題目文字預覽、開關與學生端顯示 |
+| 007-mapping-draft | ⑨ | 映射草稿手動儲存、已儲存／未儲存狀態、重開續做 |
+| 008-rounds | ⑧ | 同一活動多輪、換學習單、各輪獨立 |
+| 009-correctness-mode | ⑤⑦ | 內部再拆：(a) 開賽前選模式 (b) 收件後逐小題判定與遞補 (c) 公布與鎖定 (d) 按題回顧 |
+| 010-export-details | ②⑥ | 全部有效提交 CSV、匯出前統計 |
+
+- 實作順序依上表。⑨ 的「下一輪草稿與上一輪結果隔離」驗收放在 008（007 時尚無多輪）。010 依賴 008、009（每輪獨立、逐小題勝出）。
+- 每個 feature 在 `specs/feature-map.json` 加一筆：`fr_ids: []`（加分功能不是 47 FR，不可掛 FR）、`bonus_ids`（如 `["BF-03","BF-04"]`，對應決議表 ①～⑨ → BF-01～BF-09）、`task_ids`、`depends_on`、`tests`（測試檔路徑）。
+- `tools/validate_documents.py` 的限制（不改此工具）：feature 一列入 feature-map，`spec.md`／`plan.md`／`tasks.md` 三檔就必須存在 → **在 /speckit-tasks 完成後才把該 feature 加入 feature-map**。spec.md 不得有 `- FR-Mxx-yy` 開頭的行，且要含 `NOT_RUN`、`BLOCKED` 字樣，不得含 `NOT_IMPLEMENTED`。新任務的依賴必須能追溯到 T010（Diagram First／G2），跨 feature 依賴需符合 `depends_on` 順序；tasks.md 的「依賴：…。」要與 `task_dependencies` 一致。
+
+### 任務編號
+- 接在現有最大編號之後（目前最大 T122，新任務從 T123 起），不重編、不刪除既有任務。
+
+### 每個 feature 的流程
+1. `/speckit-specify`
+2. 判斷是否需要改圖（見下節 Diagram First）
+3. `/speckit-plan` → `/speckit-tasks` → `/speckit-analyze`（CRITICAL／HIGH 須先處理）
+4. `/speckit-implement`：先寫失敗測試並確認紅燈，再實作
+5. 前後端測試全過 → `/speckit-converge` → commit
+
+### Diagram First
+- 本輪授權修改 `diagrams/*.puml` 以反映加分功能。修改後轉 PNG：
+  `java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/*.puml"`
+- **只要改了圖，就在進入 /speckit-plan 前停下，請使用者人工看圖**；使用者看過才繼續。
+- 沒改圖：在日誌記錄「不需改圖」的理由後繼續。
+- 改圖後，既有 PNG 人工看圖結果（commit 9c80230、80fb068）對新版不再適用；以新的看圖紀錄為準。
+
+### 每批結束
+- 後端 `uv run pytest`、前端 `npm --prefix frontend test`（必要時加 e2e）全過 → commit → `git push origin work/claude-bonus-20261117`（本輪已授權）→ 簡短回報。
+- 不開 PR、不動 main、不 rebase、不 force push。
+- `Claude outputs/` 是本機資料夾，不 commit。
