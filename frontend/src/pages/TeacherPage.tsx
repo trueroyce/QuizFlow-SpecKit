@@ -467,13 +467,17 @@ function ActivityPanel({
       {info && (
         <>
           <p>活動碼：<strong className="code">{info.activityCode}</strong></p>
-          <JoinLink activityCode={info.activityCode} join={info.join} />
-          <p>
-            <a className="button-link secondary" href={`/teacher/projector?activity=${activityId}`} target="_blank" rel="noopener noreferrer">
-              開啟投影頁
-            </a>
-            <span className="muted"> 投影頁不顯示組別密碼與答案。</span>
-          </p>
+          {/* Bonus BF-03/BF-04: offered while setting up. The projector page then follows every phase by itself,
+              and the monitor's dark console keeps only its existing controls. */}
+          {!started && <JoinLink activityCode={info.activityCode} join={info.join} />}
+          {!started && (
+            <p>
+              <a className="button-link secondary" href={`/teacher/projector?activity=${activityId}`} target="_blank" rel="noopener noreferrer">
+                開啟投影頁
+              </a>
+              <span className="muted"> 投影頁不顯示組別密碼與答案，開賽後會自動切換畫面。</span>
+            </p>
+          )}
           <table>
             <thead><tr><th>組別</th><th>密碼</th></tr></thead>
             <tbody>
