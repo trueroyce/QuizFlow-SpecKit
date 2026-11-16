@@ -34,6 +34,8 @@ export interface MappingView {
   showQuestionText?: boolean;
   /** Bonus BF-09: last successful manual save (ISO time). */
   savedAt?: string | null;
+  /** Bonus BF-05 (009a): the round's mode; speed by default, fixed once the round starts. */
+  mode?: "SPEED" | "CORRECTNESS";
   warnings: { unsupportedObjects: string[]; outputFolderSharing?: "PUBLIC" | "DOMAIN" | "PRIVATE" | "UNKNOWN" };
   questions: MappingQuestion[];
 }
@@ -405,6 +407,12 @@ export function MappingPreview({ activityId, onStarted, googleReady = false, onS
               </button>
             </p>
           )}
+          <ModeSetting
+            activityId={activityId}
+            mapping={mapping}
+            disabled={busy}
+            onSaved={(mode) => setMapping((m) => (m ? { ...m, mode } : m))}
+          />
           <QuestionTextSetting
             mapping={mapping}
             disabled={busy || dirty}
@@ -711,6 +719,39 @@ function QuestionTextSetting({ mapping, disabled, onChange }: { mapping: Mapping
           })}
         </ul>
       )}
+    </fieldset>
+  );
+}
+
+/** Bonus BF-05 (009a): speed mode (default) or correctness mode, chosen before the round starts. */
+function ModeSetting({
+  activityId, mapping, disabled, onSaved,
+}: { activityId: string; mapping: MappingView; disabled: boolean; onSaved: (mode: "SPEED" | "CORRECTNESS") => void }) {
+  const [error, setError] = useState<string | null>(null);
+  const mode = mapping.mode ?? "SPEED";
+  const frozen = mapping.status === "FROZEN";
+  async function choose(next: "SPEED" | "CORRECTNESS") {
+    setError(null);
+    try {
+      await request(`/api/teacher/activities/${activityId}/mode`, { method: "PUT", json: { mode: next } });
+      onSaved(next);
+    } catch (caught) {
+      setError((caught as ApiRequestError).message);
+    }
+  }
+  return (
+    <fieldset className="tv2-mode">
+      <legend>作答模式</legend>
+      <label className="tv2-chk">
+        <input type="radio" name="tv2-mode" checked={mode === "SPEED"} disabled={disabled || frozen} onChange={() => void choose("SPEED")} />
+        速度模式（預設）：每題最快的有效提交勝出
+      </label>
+      <label className="tv2-chk">
+        <input type="radio" name="tv2-mode" checked={mode === "CORRECTNESS"} disabled={disabled || frozen} onChange={() => void choose("CORRECTNESS")} />
+        正確性模式：結束後由你判定對錯，每個小題由最早答對的組勝出，判完再公布
+      </label>
+      {frozen && <p className="muted">本輪已開始，模式已鎖定。</p>}
+      {error && <p role="alert" className="error">{error}</p>}
     </fieldset>
   );
 }

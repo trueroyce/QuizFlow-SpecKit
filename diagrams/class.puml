@@ -104,6 +104,12 @@ class SubmissionAnswer {
   question_part_id : UUID
   answer_text : String
 }
+class AnswerJudgment {
+  submission_id : UUID
+  question_part_id : UUID
+  verdict : CORRECT | WRONG
+  judged_at : Timestamp
+}
 class ExportArtifact {
   id : UUID
   activity_id : UUID
@@ -140,6 +146,7 @@ Question "1" -- "0..*" Submission
 MappingVersion "1" -- "0..*" Submission
 Submission "1" *-- "1..*" SubmissionAnswer
 QuestionPart "1" -- "0..*" SubmissionAnswer
+SubmissionAnswer "1" -- "0..1" AnswerJudgment : BF-05 teacher verdict
 
 note right of Workbook
   Native provenance: originalId -> WHOLE snapshotId -> completedId.
@@ -214,7 +221,18 @@ note bottom of SubmissionAnswer
   Exactly one answer per required part, atomically.
   trim(answer_text) must be nonempty; preserve original text.
   P0 single question has one part; P1 grouped question has many.
-  A grouped question has ONE submission, rank and winning group.
+  A grouped question has ONE submission and ONE original rank.
+  SPEED (default): one winning group for the whole question.
+  CORRECTNESS (BF-05, teacher-chosen): each part's winner is the
+  earliest rank judged CORRECT; an undecided earlier rank leaves
+  the part undecided; all WRONG -> no winner. Parts may differ.
+end note
+note right of AnswerJudgment
+  BF-05: no row = undecided. Only for the current round,
+  ENDED, CORRECTNESS, before Round.published_at.
+  Publish requires every submitted part decided, then locks.
+  Students see nothing until published.
+  BF-07 review: accuracy only when a part is fully judged.
 end note
 note right of AnswerTarget
   UNIQUE(mapping_version_id, worksheet_identity,

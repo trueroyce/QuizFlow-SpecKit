@@ -7,7 +7,7 @@ from pathlib import PurePosixPath
 from typing import Any
 
 from sqlalchemy import delete, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app.errors import ApiError
 from app.models import Activity, AnswerTarget, MappingVersion, Question, QuestionPart, Workbook
@@ -103,6 +103,8 @@ def preview(version: MappingVersion) -> dict[str, Any]:
         "confirmSheetQualifier": document.get("confirmSheetQualifier", False),
         "showQuestionText": bool(version.show_question_text),
         "savedAt": version.saved_at.isoformat() if version.saved_at else None,
+        # Bonus BF-05 (009a): the mode of this mapping's round, shown where the teacher prepares it.
+        "mode": rounds.mode_of(object_session(version), version.activity_id, version.round_number),
         "warnings": {
             "unsupportedObjects": document["unsupportedObjects"],
             # Native sources only: PUBLIC / DOMAIN / PRIVATE / UNKNOWN for the output folder.

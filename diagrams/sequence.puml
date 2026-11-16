@@ -192,6 +192,21 @@ else new request with old mapping version
   Submit --> StudentUI : 409 MAPPING_FROZEN; never counted in the new round
 end
 
+== Correctness mode (BF-05): judge, fall back per part, publish ==
+Teacher -> Export : set verdict (question, group, part) = CORRECT / WRONG / none
+Export -> DB : lock activity; require ENDED + CORRECTNESS + not published
+loop each part
+  Export -> Export : walk ranks in accepted_event_seq order:\nCORRECT -> winner; WRONG -> next; none -> UNDETERMINED
+end
+Teacher -> Export : publish
+alt any submitted part UNDETERMINED
+  Export --> Teacher : 409 with undecided parts
+else all decided
+  Export -> DB : Round.published_at = now; verdicts locked
+end
+StudentUI -> Projection : results before publish
+Projection --> StudentUI : 403 waiting for publication (no winners, no verdicts)
+
 == Scoped polling and response-loss recovery ==
 StudentUI -> Projection : poll / reconnect / uncertain submit response
 Projection -> Auth : verify existing member session
@@ -251,7 +266,9 @@ note over Export,Originals
   GS-F04/08 human acceptance is separate from per-export machine verification.
   Never exempt all mapped targets; unanswered targets must match snapshot.
   Treat =,+,-,@ prefixes as answer text, not executable formulas.
-  A grouped-question winner supplies every part; never mix groups.
+  SPEED: a grouped-question winner supplies every part; never mix groups.
+  CORRECTNESS (BF-05, after publish): each part is written from its own
+  per-part winner; a part without a winner is left unchanged.
 end note
 legend bottom
   DRAFT blueprint before plan; no implementation or concurrency tests executed.

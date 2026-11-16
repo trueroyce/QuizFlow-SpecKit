@@ -234,3 +234,15 @@ c6ead6b722e30d1397941dbef2e7c284da382804e2d201f66308b4b397944114  diagrams/class
 - 命令：`java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/class.puml"`，exit code 0。
 - 人工看圖：**未執行**（同上，使用者隔天補看）。
 - 007 不改圖：`saved_at` 是稽核用時間戳，不改關係、交易或流程（理由記於 specs/007-mapping-draft/plan.md）。
+
+## 2026-11-17｜加分功能 008：class.puml 新增 Round、current_round、round_number；sequence.puml 新增「Next round」段
+
+- 命令：`java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/*.puml"`，exit code 0。人工看圖：**未執行**（使用者隔天補看）。
+
+## 2026-11-17｜加分功能 009：class.puml 新增 AnswerJudgment 與附註；sequence.puml 新增「Correctness mode」段並修正匯出附註
+
+- 同上命令，exit code 0。人工看圖：**未執行**。sequence.png 高度約 14,700 px，自動檢查只確認能產生，文字可讀性需人工確認。
+
+## 2026-11-17｜加分功能 010：component.puml 的 ExportService 附註（CSV 欄位、匯出前統計與完成版同一 write set）
+
+- 命令：`java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/component.puml"`，exit code 0。人工看圖：**未執行**。

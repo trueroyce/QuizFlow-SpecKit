@@ -85,6 +85,27 @@ def prepare_next(db: Session, activity: Activity) -> int:
     return activity.current_round + 1
 
 
+def set_mode(db: Session, activity: Activity, mode: str) -> str:
+    """Bonus BF-05 (009a). `activity` must be locked. Only a round that has not started may change."""
+    if mode not in MODES:
+        raise ApiError(422, "INVALID_REQUEST", "模式只能是速度模式或正確性模式。")
+    number = editable_round(db, activity)
+    if number is None:
+        raise ApiError(409, "MODE_LOCKED", "這一輪已開始，模式不能再改。")
+    ensure_round(db, activity.id, number).mode = mode
+    db.commit()
+    return mode
+
+
+def awaiting_publication(db: Session, activity: Activity, number: int | None = None) -> bool:
+    """Correctness mode, ended, not yet published: students and the projector only see 'waiting'."""
+    number = number or activity.current_round
+    row = get_round(db, activity.id, number)
+    return (
+        row is not None and row.mode == "CORRECTNESS" and row.published_at is None and round_state(activity, number) == "ENDED"
+    )
+
+
 def frozen_version_id(db: Session, activity: Activity, number: int) -> uuid.UUID | None:
     if number == activity.current_round:
         return activity.frozen_mapping_version_id

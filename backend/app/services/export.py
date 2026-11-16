@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app.errors import ApiError
 from app.models import Activity, AnswerTarget, ExportArtifact, MappingVersion, MemberSession, Question, Workbook
 from app.services import activity as activity_service
-from app.services import projection, rounds, summary, xlsx_adapter
+from app.services import correctness, projection, rounds, summary, xlsx_adapter
 from app.services.xlsx_adapter import AnswerWrite, WorkbookRejected
 from app.storage.workbooks import StorageError, WorkbookStore
 
@@ -36,6 +36,9 @@ def member_results(engine: Engine, activity_id: uuid.UUID, member: MemberSession
             raise ApiError(404, "RESOURCE_NOT_FOUND", "找不到資源。")
         if activity.state != "ENDED":
             raise ApiError(403, "RESULTS_NOT_PUBLIC", "活動結束後才能查看結果。")
+        if rounds.awaiting_publication(db, activity):
+            # Bonus BF-05: nothing about winners or verdicts before the teacher publishes.
+            raise ApiError(403, "RESULTS_NOT_PUBLIC", "等待教師公布結果。")
         return _final_results(db, activity_id)
 
 
@@ -76,7 +79,51 @@ def _final_results(db: Session, activity_id: uuid.UUID, round_number: int | None
                 "submissions": rows,
             }
         )
-    return {"state": state, "questions": output, "summary": summary.summarize(groups, output)}
+    result = {"state": state, "questions": output, "summary": summary.summarize(groups, output)}
+    round_row = rounds.get_round(db, activity_id, number)
+    if round_row is not None and round_row.mode == "CORRECTNESS":
+        _add_correctness(db, result, questions, ranked, round_row.published_at is not None)
+    return result
+
+
+def _add_correctness(db: Session, result: dict[str, Any], questions: list[Question], ranked, published: bool) -> None:
+    """Bonus BF-05: extra keys only in correctness mode, so speed-mode results are unchanged."""
+    decided = correctness.outcomes(db, questions, ranked)
+    wins: dict[str, int] = {}
+    for view, question in zip(result["questions"], questions):
+        parts = decided[question.id]["parts"]
+        view["parts"] = parts
+        view["winner"] = parts[0]["winner"] if len(parts) == 1 else None
+        winners = {p["winner"]["groupId"] for p in parts if p["winner"]}
+        for p in parts:
+            if p["winner"]:
+                wins[p["winner"]["groupId"]] = wins.get(p["winner"]["groupId"], 0) + 1
+        for row in view["submissions"]:
+            row["verdicts"] = decided[question.id]["verdicts"].get(row["groupId"], {})
+            row["winner"] = row["groupId"] in winners
+    for row in result["summary"]:
+        row["wins"] = wins.get(row["groupId"], 0)
+    result["mode"] = "CORRECTNESS"
+    result["published"] = published
+
+
+def review(engine: Engine, activity_id: uuid.UUID, round_number: int | None = None) -> dict[str, Any]:
+    """Bonus BF-07: teacher-only per-question review of one round."""
+    with projection.snapshot_session(engine) as db:
+        activity = db.get(Activity, activity_id)
+        number = rounds.resolve_round(activity, round_number)
+        mode = rounds.mode_of(db, activity_id, number)
+        version_id = rounds.frozen_version_id(db, activity, number)
+        questions = (
+            list(db.execute(select(Question).where(Question.mapping_version_id == version_id).order_by(Question.display_order)).scalars())
+            if version_id
+            else []
+        )
+        ranked = projection.ranked_submissions(db, activity_id, questions)
+        decided = correctness.outcomes(db, questions, ranked) if mode == "CORRECTNESS" else None
+        group_count = len(activity_service.groups_of(db, activity_id))
+        rows = correctness.review(questions, ranked, group_count, decided, projection._parts_by_question(db, questions))
+        return {"round": number, "mode": mode, "questions": rows}
 
 
 def _winner_writes(db: Session, activity: Activity, version_id: uuid.UUID) -> list[AnswerWrite]:
@@ -88,6 +135,18 @@ def _winner_writes(db: Session, activity: Activity, version_id: uuid.UUID) -> li
         for row in db.execute(select(AnswerTarget).where(AnswerTarget.mapping_version_id == version_id)).scalars()
     }
     writes: list[AnswerWrite] = []
+    version = db.get(MappingVersion, version_id)
+    if rounds.mode_of(db, activity.id, version.round_number) == "CORRECTNESS":
+        # Bonus BF-05: each part is written from its own winner; parts without one stay unchanged.
+        decided = correctness.outcomes(db, questions, ranked)
+        for question in questions:
+            texts = {(row["groupId"], a["partId"]): a["text"] for row in ranked[question.id] for a in row["answers"]}
+            for part in decided[question.id]["parts"]:
+                if part["winner"]:
+                    target = targets[part["partId"]]
+                    text = texts[(part["winner"]["groupId"], part["partId"])]
+                    writes.append(AnswerWrite(target.worksheet_identity, target.canonical_merged_anchor, text))
+        return writes
     for question in questions:
         rows = ranked[question.id]
         if not rows:
@@ -153,6 +212,8 @@ def create_export(
         raise ApiError(422, "INVALID_REQUEST", "本輪只提供 xlsx 完成版。")
     number = rounds.resolve_round(activity, round_number)
     rounds.require_ended(activity, number, "活動結束後才能匯出。")
+    if rounds.awaiting_publication(db, activity, number):
+        raise ApiError(409, "NOT_PUBLISHED", "正確性模式需先公布結果，才能產生完成版。")
     version_id = rounds.frozen_version_id(db, activity, number)
     if _workbook_of(db, version_id).source_kind != "XLSX":
         # The stored .xlsx of a native source is a parsing aid without Google's full formatting.

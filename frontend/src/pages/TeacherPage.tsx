@@ -3,6 +3,7 @@ import { ApiRequestError, request } from "../api/client";
 import { JoinLink, JoinLinkInfo } from "../components/JoinLink";
 import { MappingPreview, MappingView } from "../components/MappingPreview";
 import { Monitor, RoundInfo, TeacherSnapshot } from "../components/Monitor";
+import { Review } from "../components/Review";
 import { RoundHistory } from "../components/RoundHistory";
 import { ExportPanel, Results } from "../components/Results";
 import "../teacher-v2.css";
@@ -532,6 +533,7 @@ function ActivityPanel({
           <>
             <ExportPanel activityId={activityId} native={native} />
             <Results activityId={activityId} teacher />
+            <Review activityId={activityId} />
           </>
         )
       }

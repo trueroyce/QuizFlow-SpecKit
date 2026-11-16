@@ -19,6 +19,8 @@ export interface MemberSnapshot {
   state: "WAITING" | "ACTIVE" | "ENDED";
   /** Bonus BF-08: present from round 2 on. */
   round?: number;
+  /** Bonus BF-05: correctness mode, ended but not yet published. */
+  awaitingPublication?: boolean;
   ownGroup: { id: string; name: string };
   mappingVersionId?: string;
   questions?: StudentQuestion[];
@@ -233,7 +235,11 @@ function StudentRoom({ session, onExpired }: { session: MemberSession; onExpired
               ))}
             </section>
           )}
-          <Results activityId={session.activityId} highlightGroupId={session.groupId} />
+          {snapshot.awaitingPublication ? (
+            <p role="status" className="notice">等待教師公布結果</p>
+          ) : (
+            <Results activityId={session.activityId} highlightGroupId={session.groupId} />
+          )}
           <button type="button" onClick={() => void leave()}>加入其他活動</button>
         </>
       )}

@@ -2,6 +2,7 @@
 // there is no cross-round leaderboard.
 import { useState } from "react";
 import { ExportPanel, Results } from "./Results";
+import { Review } from "./Review";
 
 export function RoundHistory({ activityId, current, native = false }: { activityId: string; current: number; native?: boolean }) {
   const [chosen, setChosen] = useState(current);
@@ -19,6 +20,7 @@ export function RoundHistory({ activityId, current, native = false }: { activity
       <h2>第 {chosen} 輪結果</h2>
       <ExportPanel key={`e${chosen}`} activityId={activityId} native={native && chosen === current} round={chosen} />
       <Results key={`r${chosen}`} activityId={activityId} teacher round={chosen} />
+      <Review key={`v${chosen}`} activityId={activityId} round={chosen} />
     </section>
   );
 }

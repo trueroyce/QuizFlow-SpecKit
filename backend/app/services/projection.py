@@ -101,6 +101,8 @@ def member_snapshot(engine: Engine, activity_id: uuid.UUID, group_id: uuid.UUID)
             view["round"] = activity.current_round  # bonus BF-08; single-round payloads keep their keys
         if activity.state == "WAITING":
             return view
+        if rounds.awaiting_publication(db, activity):
+            view["awaitingPublication"] = True  # bonus BF-05: no verdicts or winners before publishing
 
         questions = _questions(db, activity.frozen_mapping_version_id)
         own = list(
@@ -193,7 +195,7 @@ def projector_view(engine: Engine, activity_id: uuid.UUID, owner_id: uuid.UUID, 
             "groupCount": len(groups),
             "groups": [{"name": g.display_name, "joined": g.id in joined} for g in groups],
             "questions": questions,
-            "awaitingPublication": False,
+            "awaitingPublication": rounds.awaiting_publication(db, activity),
             "round": activity.current_round,
         }
 

@@ -19,7 +19,7 @@ from app.limits import MAX_WORKBOOK_BYTES
 from app.models import Activity, TeacherSession
 from app.services import activity as activity_service
 from app import samples
-from app.services import auth, csv_export, export, google_config, google_oauth, mapping, native_sheets, projection, rounds
+from app.services import auth, correctness, csv_export, export, google_config, google_oauth, mapping, native_sheets, projection, rounds
 
 router = APIRouter(prefix="/teacher")
 
@@ -86,6 +86,19 @@ class ExampleRequest(BaseModel):
 class ActivityEnd(BaseModel):
     model_config = ConfigDict(extra="forbid")
     confirmed: bool
+
+
+class ModeChoice(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mode: str = Field(max_length=20)
+
+
+class Judgment(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    questionId: uuid.UUID
+    groupId: uuid.UUID
+    partId: uuid.UUID
+    verdict: str | None = Field(default=None, max_length=20)
 
 
 class ActivityStart(BaseModel):
@@ -310,6 +323,52 @@ def prepare_round(
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
     rounds.prepare_next(db, activity)
     return rounds.round_info(db, activity)
+
+
+@router.put("/activities/{activity_id}/mode")
+def choose_mode(
+    activity_id: uuid.UUID, body: ModeChoice, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+) -> dict[str, str]:
+    """Bonus BF-05 (009a): speed or correctness mode, before the round starts."""
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    return {"mode": rounds.set_mode(db, activity, body.mode)}
+
+
+@router.put("/activities/{activity_id}/judgments")
+def judge(
+    activity_id: uuid.UUID,
+    body: Judgment,
+    request: Request,
+    teacher: TeacherSession = Depends(require_teacher),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Bonus BF-05 (009b): the teacher's verdict on one submitted part; null clears it."""
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    correctness.set_verdict(db, activity, body.questionId, body.groupId, body.partId, body.verdict)
+    return export.teacher_results(request.app.state.engine, activity_id)
+
+
+@router.post("/activities/{activity_id}/publish")
+def publish(
+    activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+) -> dict[str, Any]:
+    """Bonus BF-05 (009c): every submitted part decided, then verdicts lock and students see results."""
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    correctness.publish(db, activity)
+    return export.teacher_results(request.app.state.engine, activity_id)
+
+
+@router.get("/activities/{activity_id}/review")
+def review(
+    activity_id: uuid.UUID,
+    request: Request,
+    round: int | None = None,
+    teacher: TeacherSession = Depends(require_teacher),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Bonus BF-07 (009d): per-question review table, teacher only."""
+    activity_service.owned_activity(db, activity_id, teacher.teacher_id)
+    return export.review(request.app.state.engine, activity_id, round)
 
 
 @router.get("/activities/{activity_id}/snapshot")

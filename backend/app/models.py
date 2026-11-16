@@ -302,6 +302,26 @@ class SubmissionAnswer(Base):
     )
 
 
+class AnswerJudgment(Base):
+    """Bonus BF-05: the teacher's verdict on one submitted part in correctness mode. No row = undecided."""
+
+    __tablename__ = "answer_judgments"
+
+    submission_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    question_part_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    verdict: Mapped[str] = mapped_column(Text)
+    judged_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("clock_timestamp()"))
+
+    __table_args__ = (
+        CheckConstraint("verdict IN ('CORRECT','WRONG')", name="verdict_known"),
+        ForeignKeyConstraint(
+            ["submission_id", "question_part_id"],
+            ["submission_answers.submission_id", "submission_answers.question_part_id"],
+            name="fk_answer_judgments_submission_id_submission_answers",
+        ),
+    )
+
+
 class GoogleAccount(Base):
     """One teacher's linked Google OAuth grant for the native Sheets path.
 

@@ -316,6 +316,42 @@
         "backend/tests/integration/test_rounds.py",
         "frontend/tests/rounds.test.tsx"
       ]
+    },
+    {
+      "id": "009-correctness-mode",
+      "name": "正確性模式：答錯遞補、判完再公布、按題回顧",
+      "legacy": [],
+      "fr_ids": [],
+      "bonus_ids": [
+        "BF-05",
+        "BF-07"
+      ],
+      "sub_features": {
+        "009a": "開賽前選模式",
+        "009b": "逐小題判定與遞補",
+        "009c": "公布與鎖定",
+        "009d": "按題回顧"
+      },
+      "task_ids": [
+        "T149",
+        "T150",
+        "T151",
+        "T152",
+        "T153",
+        "T154",
+        "T155",
+        "T156",
+        "T157",
+        "T158",
+        "T159"
+      ],
+      "depends_on": [
+        "008-rounds"
+      ],
+      "tests": [
+        "backend/tests/integration/test_correctness.py",
+        "frontend/tests/correctness.test.tsx"
+      ]
     }
   ],
   "shared_tasks": [
@@ -1015,6 +1051,40 @@
     ],
     "T148": [
       "T147"
+    ],
+    "T149": [
+      "T148"
+    ],
+    "T150": [
+      "T149"
+    ],
+    "T151": [
+      "T150"
+    ],
+    "T152": [
+      "T151"
+    ],
+    "T153": [
+      "T152"
+    ],
+    "T154": [
+      "T153"
+    ],
+    "T155": [
+      "T154"
+    ],
+    "T156": [
+      "T153"
+    ],
+    "T157": [
+      "T156"
+    ],
+    "T158": [
+      "T155",
+      "T157"
+    ],
+    "T159": [
+      "T158"
     ]
   },
   "supplementary_acceptance_tasks": {

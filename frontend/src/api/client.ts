@@ -15,12 +15,12 @@ export class ApiRequestError extends Error {
 }
 
 export interface RequestOptions {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   json?: unknown;
   body?: FormData;
 }
 
-const UNSAFE = new Set(["POST", "PATCH", "DELETE"]);
+const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 export async function request<T = unknown>(path: string, options: RequestOptions = {}): Promise<T> {
   const method = options.method ?? "GET";
