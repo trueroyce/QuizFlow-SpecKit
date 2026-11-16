@@ -286,6 +286,36 @@
         "backend/tests/integration/test_mapping_draft.py",
         "frontend/tests/mapping-draft.test.tsx"
       ]
+    },
+    {
+      "id": "008-rounds",
+      "name": "同一活動多輪換學習單",
+      "legacy": [],
+      "fr_ids": [],
+      "bonus_ids": [
+        "BF-08",
+        "BF-09"
+      ],
+      "task_ids": [
+        "T139",
+        "T140",
+        "T141",
+        "T142",
+        "T143",
+        "T144",
+        "T145",
+        "T146",
+        "T147",
+        "T148"
+      ],
+      "depends_on": [
+        "004-results-export",
+        "007-mapping-draft"
+      ],
+      "tests": [
+        "backend/tests/integration/test_rounds.py",
+        "frontend/tests/rounds.test.tsx"
+      ]
     }
   ],
   "shared_tasks": [
@@ -954,6 +984,37 @@
     ],
     "T138": [
       "T137"
+    ],
+    "T139": [
+      "T138"
+    ],
+    "T140": [
+      "T139"
+    ],
+    "T141": [
+      "T140"
+    ],
+    "T142": [
+      "T141"
+    ],
+    "T143": [
+      "T142"
+    ],
+    "T144": [
+      "T143"
+    ],
+    "T145": [
+      "T144"
+    ],
+    "T146": [
+      "T143"
+    ],
+    "T147": [
+      "T145",
+      "T146"
+    ],
+    "T148": [
+      "T147"
     ]
   },
   "supplementary_acceptance_tasks": {

@@ -66,20 +66,24 @@ export function Results({
   activityId,
   highlightGroupId,
   teacher = false,
+  round,
 }: {
   activityId: string;
   highlightGroupId?: string;
   teacher?: boolean;
+  /** Bonus BF-08 (teacher only): an earlier round; omitted means the current round, as before. */
+  round?: number;
 }) {
+  const query = round !== undefined ? `?round=${round}` : "";
   const [results, setResults] = useState<FinalResults | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [revealing, setRevealing] = useState(false);
 
   useEffect(() => {
-    request<FinalResults>(`/api/activities/${activityId}/results`)
+    request<FinalResults>(`/api/activities/${activityId}/results${query}`)
       .then(setResults)
       .catch((caught: ApiRequestError) => setError(caught.message));
-  }, [activityId]);
+  }, [activityId, query]);
 
   const ended = results?.state === "ENDED";
   const count = results?.questions.length ?? 0;
@@ -102,7 +106,7 @@ export function Results({
       <h2>逐題結果</h2>
       <p className="result-note">「最快有效提交」只代表最先被伺服器接受的完整答案，不代表答案正確。</p>
       {teacher && results.state === "ENDED" && (
-        <p><a className="button-link secondary" href={`/api/teacher/activities/${activityId}/results.csv`} download>下載結果 CSV</a></p>
+        <p><a className="button-link secondary" href={`/api/teacher/activities/${activityId}/results.csv${query}`} download>下載結果 CSV</a></p>
       )}
       {/* Fastest-first overview: the same results, one line per question, before the summary and the details.
           Not part of the reveal, so it is complete from the start. Wording avoids repeating the detail texts. */}
@@ -176,7 +180,7 @@ interface ExportView {
   openUrl?: string | null;
 }
 
-export function ExportPanel({ activityId, native = false }: { activityId: string; native?: boolean }) {
+export function ExportPanel({ activityId, native = false, round }: { activityId: string; native?: boolean; round?: number }) {
   // A native copy keeps one operation id, so pressing again checks the earlier attempt instead of copying twice.
   const nativeOperation = useRef(newId());
   const [view, setView] = useState<ExportView | null>(null);
@@ -190,7 +194,9 @@ export function ExportPanel({ activityId, native = false }: { activityId: string
       setView(
         await request<ExportView>(`/api/teacher/activities/${activityId}/exports`, {
           method: "POST",
-          json: native ? { kind: "sheets", operationId: nativeOperation.current } : { kind: "xlsx", operationId: newId() },
+          json: native
+            ? { kind: "sheets", operationId: nativeOperation.current }
+            : { kind: "xlsx", operationId: newId(), ...(round !== undefined ? { round } : {}) },
         }),
       );
     } catch (caught) {

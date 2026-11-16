@@ -18,11 +18,19 @@ interface TeacherQuestion {
   submissions: TeacherSubmission[];
 }
 
+/** Bonus BF-08: the activity's rounds; `preparing` is the next round being set up, if any. */
+export interface RoundInfo {
+  current: number;
+  preparing: number | null;
+  rounds: { number: number; state: "WAITING" | "ACTIVE" | "ENDED"; mode: string; published?: boolean }[];
+}
+
 export interface TeacherSnapshot {
   state: "WAITING" | "ACTIVE" | "ENDED";
   mappingVersionId: string | null;
   groups: { id: string; name: string; memberCount: number }[];
   questions: TeacherQuestion[];
+  round?: RoundInfo;
 }
 
 const PHASES = { WAITING: "等待開始", ACTIVE: "進行中", ENDED: "已結束" };
@@ -38,6 +46,7 @@ export function Monitor({
   activityCode,
   onResults,
   onPhase,
+  onRound,
   side,
 }: {
   activityId: string;
@@ -46,6 +55,8 @@ export function Monitor({
   onResults: () => ReactNode;
   /** Reports the phase this monitor already polled, for the teacher step display only. */
   onPhase?: (state: TeacherSnapshot["state"]) => void;
+  /** Bonus BF-08: reports the round information from the same snapshot. */
+  onRound?: (round: RoundInfo) => void;
   /** Join information, shown in the console's side column. */
   side?: ReactNode;
 }) {
@@ -58,6 +69,22 @@ export function Monitor({
   useEffect(() => {
     if (phase) onPhase?.(phase);
   }, [phase, onPhase]);
+
+  const round = snapshot?.round;
+  useEffect(() => {
+    if (round) onRound?.(round);
+  }, [round?.current, round?.preparing, onRound]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Bonus BF-08: students keep this round's results until the teacher starts the next one.
+  async function prepareNext() {
+    setError(null);
+    try {
+      await request(`/api/teacher/activities/${activityId}/rounds`, { method: "POST" });
+      await sync.refresh();
+    } catch (caught) {
+      setError((caught as ApiRequestError).message);
+    }
+  }
 
   async function end() {
     setError(null);
@@ -85,7 +112,7 @@ export function Monitor({
         <div className="signal-main tv2-stat">
           <h2 className="signal-kicker">活動監控</h2>
           <p className="signal-title">{signal.title}</p>
-          <p className="signal-sub">活動階段：{PHASES[snapshot.state]}</p>
+          <p className="signal-sub">活動階段：{PHASES[snapshot.state]}{round && round.current > 1 ? `（第 ${round.current} 輪）` : ""}</p>
         </div>
         <div className="signal-facts">
           {/* Label and code in one element, so join information keeps the only element whose text is just the code. */}
@@ -95,6 +122,11 @@ export function Monitor({
           <p className={sync.connected ? undefined : "warning"}>連線：{sync.connected ? "正常" : "中斷，狀態未知"}</p>
           <p className="muted">最後更新：{sync.lastUpdated?.toLocaleTimeString() ?? "—"}</p>
         </div>
+        {snapshot.state === "ENDED" && round && !round.preparing && (
+          <div className="signal-action">
+            <button type="button" className="secondary" onClick={() => void prepareNext()}>準備下一輪</button>
+          </div>
+        )}
         {snapshot.state === "ACTIVE" && !confirming && (
           <div className="signal-action tv2-end">
             <button type="button" className="danger" onClick={() => setConfirming(true)}>結束活動</button>

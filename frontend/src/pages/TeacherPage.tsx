@@ -2,7 +2,8 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { ApiRequestError, request } from "../api/client";
 import { JoinLink, JoinLinkInfo } from "../components/JoinLink";
 import { MappingPreview, MappingView } from "../components/MappingPreview";
-import { Monitor, TeacherSnapshot } from "../components/Monitor";
+import { Monitor, RoundInfo, TeacherSnapshot } from "../components/Monitor";
+import { RoundHistory } from "../components/RoundHistory";
 import { ExportPanel, Results } from "../components/Results";
 import "../teacher-v2.css";
 
@@ -432,6 +433,9 @@ function ActivityPanel({
   // null = nothing imported).
   const [phase, setPhase] = useState<TeacherSnapshot["state"] | null>(null);
   const [mappingStatus, setMappingStatus] = useState<MappingView["status"] | null | undefined>(undefined);
+  // Bonus BF-08: round information reported by the monitor's own polling (no extra request).
+  const [round, setRound] = useState<RoundInfo | null>(null);
+  const preparing = round?.preparing ?? null;
 
   const step =
     phase === "ENDED" ? 6
@@ -493,18 +497,44 @@ function ActivityPanel({
 
   // Signal layout: the state band (inside Monitor or MappingPreview) comes first. Join information ends the
   // setup area while waiting and sits in the monitor's side column once the activity has started.
+  if (started && preparing) {
+    return (
+      <>
+        <section className="card notice round-prep" aria-label="準備下一輪">
+          <h2>第 {preparing} 輪準備中</h2>
+          <p>學生仍看到第 {preparing - 1} 輪的結果；按「開始活動」後才會切換到新題目。組別、活動碼與組別密碼不變。</p>
+        </section>
+        <MappingPreview
+          key={`round-${preparing}`}
+          activityId={activityId}
+          activityCode={info?.activityCode}
+          onStarted={() => setRound((r) => (r ? { ...r, current: preparing, preparing: null } : r))}
+          googleReady={googleReady}
+          onSource={(kind) => setNative(kind === "NATIVE_SHEETS")}
+          onStatus={setMappingStatus}
+        />
+        <RoundHistory activityId={activityId} current={preparing - 1} native={native} />
+      </>
+    );
+  }
+
   return started ? (
     <Monitor
       activityId={activityId}
       activityCode={info?.activityCode}
       onPhase={setPhase}
+      onRound={setRound}
       side={join}
-      onResults={() => (
-        <>
-          <ExportPanel activityId={activityId} native={native} />
-          <Results activityId={activityId} teacher />
-        </>
-      )}
+      onResults={() =>
+        round && round.current > 1 ? (
+          <RoundHistory key={round.current} activityId={activityId} current={round.current} native={native} />
+        ) : (
+          <>
+            <ExportPanel activityId={activityId} native={native} />
+            <Results activityId={activityId} teacher />
+          </>
+        )
+      }
     />
   ) : (
     <>

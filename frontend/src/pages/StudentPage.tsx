@@ -17,6 +17,8 @@ interface JoinOptions {
 
 export interface MemberSnapshot {
   state: "WAITING" | "ACTIVE" | "ENDED";
+  /** Bonus BF-08: present from round 2 on. */
+  round?: number;
   ownGroup: { id: string; name: string };
   mappingVersionId?: string;
   questions?: StudentQuestion[];
@@ -159,14 +161,18 @@ function StudentRoom({ session, onExpired }: { session: MemberSession; onExpired
   const submissions = new Map((snapshot?.ownSubmissions ?? []).map((s) => [s.questionId, s]));
   const question = snapshot?.questions?.find((q) => q.id === selected) ?? null;
   // Text typed but never accepted, one entry per question, shown after the activity ends.
+  const current = new Set((snapshot?.questions ?? []).map((q) => q.id));
   const unsent = Object.entries(drafts)
-    .filter(([id]) => !submissions.has(id))
+    .filter(([id]) => !submissions.has(id) && current.has(id)) // bonus BF-08: this round's questions only
     .map(([id, parts]) => [id, Object.values(parts).filter((text) => text.trim()).join("\n")] as const)
     .filter(([, text]) => text !== "");
 
   return (
     <main className="student">
-      <header className="student-top">{session.groupName}</header>
+      <header className="student-top">
+        {session.groupName}
+        {snapshot?.round && <span className="student-round">第 {snapshot.round} 輪</span>}
+      </header>
       {!sync.connected && <p role="status" className="signal-unknown">連線中斷，狀態未知，正在重新連線…</p>}
       {snapshot?.state === "WAITING" && (
         <div className="signal-band signal-wait student-wait">

@@ -245,3 +245,6 @@ a.button-link.secondary { color: var(--teacher); background: var(--teacher-soft)
 .projector-round { font-size: 2rem; font-weight: 700; }
 .projector-ended h1 { font-size: 5rem; }
 @media (prefers-reduced-motion: reduce) { .projector * { transition: none; animation: none; } }
+/* Bonus BF-08 rounds. */
+.student-round { margin-left: 0.75em; font-weight: 700; }
+.round-prep h2 { margin-top: 0; }
