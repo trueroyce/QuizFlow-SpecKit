@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.errors import ApiError
 from app.models import Activity, Group
-from app.services import auth, netinfo
+from app.services import auth, netinfo, rounds
 
 GROUP_COUNT_MIN = 2
 GROUP_COUNT_MAX = 20
@@ -49,6 +49,7 @@ def create_activity(
         except IntegrityError:
             db.rollback()
             continue
+        rounds.ensure_round(db, activity.id, 1)  # bonus BF-08: every activity starts in round 1
         for index, (password, verifier) in enumerate(zip(secrets_by_group, verifiers), start=1):
             db.add(
                 Group(

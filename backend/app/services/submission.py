@@ -146,6 +146,7 @@ def submit(
         payload_hash=digest,
         accepted_event_seq=activity.event_seq,
         accepted_at=now,
+        round_number=activity.current_round,  # bonus BF-08; the foreign key ties it to the mapping's round
     )
     db.add(row)
     try:

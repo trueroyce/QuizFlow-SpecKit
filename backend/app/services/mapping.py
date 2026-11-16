@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.errors import ApiError
 from app.models import Activity, AnswerTarget, MappingVersion, Question, QuestionPart, Workbook
-from app.services import question_text, xlsx_adapter
+from app.services import question_text, rounds, xlsx_adapter
 from app.services.xlsx_adapter import ParsedWorkbook, WorkbookRejected
 from app.storage.workbooks import StorageError, WorkbookStore
 
@@ -24,9 +24,9 @@ def clean_filename(name: str | None) -> str:
     return PurePosixPath((name or "").replace("\\", "/")).name
 
 
-def _require_waiting(activity: Activity) -> None:
-    if activity.state != "WAITING":
-        raise ApiError(409, "MAPPING_FROZEN", "活動已開始，不能再更改學習單或映射。")
+def _require_waiting(db: Session, activity: Activity) -> int:
+    """The editable round (bonus BF-08): the current one while WAITING, or the round being prepared."""
+    return rounds.require_editable(db, activity)
 
 
 def _document(parsed: ParsedWorkbook) -> dict[str, Any]:
@@ -136,10 +136,14 @@ def preview(version: MappingVersion) -> dict[str, Any]:
     }
 
 
-def latest_version(db: Session, activity_id: uuid.UUID) -> MappingVersion | None:
+def latest_version(db: Session, activity_id: uuid.UUID, round_number: int | None = None) -> MappingVersion | None:
+    """Newest mapping of a round; by default the editable round, else the current round (bonus BF-08)."""
+    if round_number is None:
+        activity = db.get(Activity, activity_id)
+        round_number = rounds.display_round(db, activity) if activity is not None else 1
     return db.execute(
         select(MappingVersion)
-        .where(MappingVersion.activity_id == activity_id)
+        .where(MappingVersion.activity_id == activity_id, MappingVersion.round_number == round_number)
         .order_by(MappingVersion.created_at.desc(), MappingVersion.id)
         .limit(1)
     ).scalar_one_or_none()
@@ -147,7 +151,7 @@ def latest_version(db: Session, activity_id: uuid.UUID) -> MappingVersion | None
 
 def import_workbook(db: Session, store: WorkbookStore, activity: Activity, filename: str, data: bytes) -> MappingVersion:
     """`activity` must already be locked by the caller."""
-    _require_waiting(activity)
+    round_number = _require_waiting(db, activity)
     name = clean_filename(filename)
     if not name.lower().endswith(".xlsx"):
         raise ApiError(422, "UNSUPPORTED_WORKBOOK", "只接受 .xlsx 檔案。")
@@ -172,7 +176,8 @@ def import_workbook(db: Session, store: WorkbookStore, activity: Activity, filen
     db.add(workbook)
     db.flush()
     version = MappingVersion(
-        id=uuid.uuid4(), activity_id=activity.id, workbook_id=workbook.id, revision=1, status="DRAFT", draft_document=_document(parsed)
+        id=uuid.uuid4(), activity_id=activity.id, workbook_id=workbook.id, revision=1, status="DRAFT", draft_document=_document(parsed),
+        round_number=round_number,
     )
     db.add(version)
     db.commit()
@@ -204,8 +209,8 @@ def update_mapping(
     confirm_sheet_qualifier: bool | None,
     show_question_text: bool | None = None,
 ) -> MappingVersion:
-    _require_waiting(activity)
-    version = latest_version(db, activity.id)
+    round_number = _require_waiting(db, activity)
+    version = latest_version(db, activity.id, round_number)
     if version is None:
         raise ApiError(404, "RESOURCE_NOT_FOUND", "尚未匯入學習單。")
     if version.revision != expected_revision:
@@ -308,8 +313,8 @@ def _validated_questions(document: dict[str, Any], incoming: list[dict[str, Any]
 
 
 def confirm_mapping(db: Session, activity: Activity, expected_revision: int, acknowledged: bool, now: datetime) -> MappingVersion:
-    _require_waiting(activity)
-    version = latest_version(db, activity.id)
+    round_number = _require_waiting(db, activity)
+    version = latest_version(db, activity.id, round_number)
     if version is None:
         raise ApiError(422, "INVALID_MAPPING", "尚未匯入學習單。")
     if version.revision != expected_revision:
@@ -359,18 +364,25 @@ def confirm_mapping(db: Session, activity: Activity, expected_revision: int, ack
 
 
 def start_activity(db: Session, activity: Activity, mapping_version_id: uuid.UUID | None) -> Activity:
-    """`activity` must already be locked. Start freezes the confirmed mapping in one transaction."""
+    """`activity` must already be locked. Start freezes the confirmed mapping in one transaction.
+
+    Bonus BF-08: from ENDED with a prepared round, this starts that round under the same lock:
+    students switch to it only now, and their sessions, groups and passwords stay."""
     if activity.state == "ACTIVE":
         return activity
-    if activity.state == "ENDED":
+    next_round = rounds.preparing_round(db, activity)
+    if activity.state == "ENDED" and next_round is None:
         raise ApiError(409, "ACTIVITY_ENDED", "活動已結束。")
-    version = latest_version(db, activity.id)
+    version = latest_version(db, activity.id, next_round or activity.current_round)
     if version is None or mapping_version_id is None or version.id != mapping_version_id or version.status != "CONFIRMED":
         raise ApiError(422, "INVALID_MAPPING", "需要先確認完整映射才能開始。")
     has_question = db.execute(select(Question.id).where(Question.mapping_version_id == version.id).limit(1)).first()
     if has_question is None:
         raise ApiError(422, "INVALID_MAPPING", "至少需要一題才能開始。")
     version.status = "FROZEN"
+    if next_round is not None:
+        activity.current_round = next_round
+        activity.ended_event_seq = None
     activity.frozen_mapping_version_id = version.id
     activity.state = "ACTIVE"
     db.commit()

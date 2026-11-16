@@ -15,7 +15,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from app.errors import ApiError
-from app.services import question_text
+from app.services import question_text, rounds
 from app.models import Activity, Group, MappingVersion, MemberSession, Question, QuestionPart, Submission, SubmissionAnswer
 
 
@@ -97,6 +97,8 @@ def member_snapshot(engine: Engine, activity_id: uuid.UUID, group_id: uuid.UUID)
         if activity is None or group is None:
             raise ApiError(404, "RESOURCE_NOT_FOUND", "找不到資源。")
         view: dict[str, Any] = {"state": activity.state, "ownGroup": {"id": str(group.id), "name": group.display_name}}
+        if activity.current_round > 1:
+            view["round"] = activity.current_round  # bonus BF-08; single-round payloads keep their keys
         if activity.state == "WAITING":
             return view
 
@@ -104,7 +106,11 @@ def member_snapshot(engine: Engine, activity_id: uuid.UUID, group_id: uuid.UUID)
         own = list(
             db.execute(
                 select(Submission)
-                .where(Submission.activity_id == activity_id, Submission.group_id == group_id)
+                .where(
+                    Submission.activity_id == activity_id,
+                    Submission.group_id == group_id,
+                    Submission.mapping_version_id == activity.frozen_mapping_version_id,  # current round only (BF-08)
+                )
                 .order_by(Submission.accepted_event_seq)
             ).scalars()
         )
@@ -188,6 +194,7 @@ def projector_view(engine: Engine, activity_id: uuid.UUID, owner_id: uuid.UUID, 
             "groups": [{"name": g.display_name, "joined": g.id in joined} for g in groups],
             "questions": questions,
             "awaitingPublication": False,
+            "round": activity.current_round,
         }
 
 
@@ -224,4 +231,5 @@ def teacher_snapshot(engine: Engine, activity_id: uuid.UUID, owner_id: uuid.UUID
                 for view, question in zip(views, questions)
             ],
             "groups": [{"id": str(g.id), "name": g.display_name, "memberCount": members.get(g.id, 0)} for g in groups],
+            "round": rounds.round_info(db, activity),  # bonus BF-08
         }

@@ -75,7 +75,7 @@ def import_source(
     db: Session, store: WorkbookStore, activity: Activity, token: str, original_id: str, folder_id: str, request_id: str
 ) -> MappingVersion:
     """`activity` must already be locked by the caller."""
-    mapping._require_waiting(activity)
+    round_number = mapping._require_waiting(db, activity)
     try:
         info = sheets_adapter.file_info(token, original_id)
         if info.get("mimeType") != sheets_adapter.SHEET_MIME:
@@ -132,6 +132,7 @@ def import_source(
         id=uuid.uuid4(),
         activity_id=activity.id,
         workbook_id=workbook.id,
+        round_number=round_number,
         revision=1,
         status="DRAFT",
         snapshot_id=snapshot_id,
@@ -184,12 +185,13 @@ def create_export(db: Session, activity: Activity, token: str, operation_id: str
         ).scalar_one_or_none()
 
     artifact = find()
-    answers = export._winner_writes(db, activity)
+    answers = export._winner_writes(db, activity, activity.frozen_mapping_version_id)  # current round only
     if artifact is None:
         artifact = ExportArtifact(
             id=uuid.uuid4(),
             activity_id=activity.id,
             mapping_version_id=activity.frozen_mapping_version_id,
+            round_number=activity.current_round,
             operation_id=operation_id,
             kind=SOURCE_KIND,
             status="RUNNING",

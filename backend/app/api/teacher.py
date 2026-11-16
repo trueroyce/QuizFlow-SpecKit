@@ -19,7 +19,7 @@ from app.limits import MAX_WORKBOOK_BYTES
 from app.models import Activity, TeacherSession
 from app.services import activity as activity_service
 from app import samples
-from app.services import auth, csv_export, export, google_config, google_oauth, mapping, native_sheets, projection
+from app.services import auth, csv_export, export, google_config, google_oauth, mapping, native_sheets, projection, rounds
 
 router = APIRouter(prefix="/teacher")
 
@@ -68,6 +68,7 @@ class ExportRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     kind: str
     operationId: str = Field(min_length=1, max_length=128)
+    round: StrictInt | None = None  # bonus BF-08: None means the current round
 
 
 class GoogleSource(BaseModel):
@@ -301,6 +302,16 @@ def end_activity(
     return {"state": activity_service.end_activity(db, activity).state}
 
 
+@router.post("/activities/{activity_id}/rounds", status_code=201)
+def prepare_round(
+    activity_id: uuid.UUID, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+) -> dict[str, Any]:
+    """Bonus BF-08: after the current round ended, open the next round for preparation."""
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    rounds.prepare_next(db, activity)
+    return rounds.round_info(db, activity)
+
+
 @router.get("/activities/{activity_id}/snapshot")
 def teacher_snapshot(activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher)) -> dict[str, Any]:
     return projection.teacher_snapshot(request.app.state.engine, activity_id, teacher.teacher_id)
@@ -308,13 +319,17 @@ def teacher_snapshot(activity_id: uuid.UUID, request: Request, teacher: TeacherS
 
 @router.get("/activities/{activity_id}/results.csv")
 def results_csv(
-    activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+    activity_id: uuid.UUID,
+    request: Request,
+    round: int | None = None,
+    teacher: TeacherSession = Depends(require_teacher),
+    db: Session = Depends(get_db),
 ) -> Response:
     """All valid submissions as CSV, from the same data as the results page (FR-M07-05)."""
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
-    if activity.state != "ENDED":
-        raise ApiError(409, "NOT_STARTED", "活動結束後才能下載結果 CSV。")
-    data = csv_export.render(export.teacher_results(request.app.state.engine, activity.id))
+    number = rounds.resolve_round(activity, round)
+    rounds.require_ended(activity, number, "活動結束後才能下載結果 CSV。")
+    data = csv_export.render(export.teacher_results(request.app.state.engine, activity.id, number))
     return Response(
         data,
         media_type="text/csv; charset=utf-8",
@@ -338,7 +353,7 @@ def create_export(
         status, view = native_sheets.create_export(db, activity, token, body.operationId)
         return JSONResponse(view, status_code=status)
     status, view = export.create_export(
-        db, request.app.state.workbook_store, request.app.state.export_store, activity, body.kind, body.operationId
+        db, request.app.state.workbook_store, request.app.state.export_store, activity, body.kind, body.operationId, body.round
     )
     return JSONResponse(view, status_code=status)
 

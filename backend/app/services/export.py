@@ -15,14 +15,15 @@ from sqlalchemy.orm import Session
 from app.errors import ApiError
 from app.models import Activity, AnswerTarget, ExportArtifact, MappingVersion, MemberSession, Question, Workbook
 from app.services import activity as activity_service
-from app.services import projection, summary, xlsx_adapter
+from app.services import projection, rounds, summary, xlsx_adapter
 from app.services.xlsx_adapter import AnswerWrite, WorkbookRejected
 from app.storage.workbooks import StorageError, WorkbookStore
 
 
-def teacher_results(engine: Engine, activity_id: uuid.UUID) -> dict[str, Any]:
+def teacher_results(engine: Engine, activity_id: uuid.UUID, round_number: int | None = None) -> dict[str, Any]:
+    """Bonus BF-08: any round up to the current one; None means the current round."""
     with projection.snapshot_session(engine) as db:
-        return _final_results(db, activity_id)
+        return _final_results(db, activity_id, round_number)
 
 
 def member_results(engine: Engine, activity_id: uuid.UUID, member: MemberSession) -> dict[str, Any]:
@@ -38,17 +39,18 @@ def member_results(engine: Engine, activity_id: uuid.UUID, member: MemberSession
         return _final_results(db, activity_id)
 
 
-def _final_results(db: Session, activity_id: uuid.UUID) -> dict[str, Any]:
+def _final_results(db: Session, activity_id: uuid.UUID, round_number: int | None = None) -> dict[str, Any]:
     activity = db.get(Activity, activity_id)
     if activity is None:
         raise ApiError(404, "RESOURCE_NOT_FOUND", "找不到資源。")
+    number = rounds.resolve_round(activity, round_number)
+    state = rounds.round_state(activity, number)
     groups = [(str(g.id), g.display_name) for g in activity_service.groups_of(db, activity_id)]
-    if activity.frozen_mapping_version_id is None:
-        return {"state": activity.state, "questions": [], "summary": summary.summarize(groups, [])}
+    version_id = rounds.frozen_version_id(db, activity, number)
+    if version_id is None:
+        return {"state": state, "questions": [], "summary": summary.summarize(groups, [])}
     questions = list(
-        db.execute(
-            select(Question).where(Question.mapping_version_id == activity.frozen_mapping_version_id).order_by(Question.display_order)
-        ).scalars()
+        db.execute(select(Question).where(Question.mapping_version_id == version_id).order_by(Question.display_order)).scalars()
     )
     ranked = projection.ranked_submissions(db, activity_id, questions)
     views = projection.question_views(db, questions)
@@ -74,16 +76,16 @@ def _final_results(db: Session, activity_id: uuid.UUID) -> dict[str, Any]:
                 "submissions": rows,
             }
         )
-    return {"state": activity.state, "questions": output, "summary": summary.summarize(groups, output)}
+    return {"state": state, "questions": output, "summary": summary.summarize(groups, output)}
 
 
-def _winner_writes(db: Session, activity: Activity) -> list[AnswerWrite]:
+def _winner_writes(db: Session, activity: Activity, version_id: uuid.UUID) -> list[AnswerWrite]:
     """Every part of the first valid submission for each question. Groups are never mixed."""
-    questions = list(db.execute(select(Question).where(Question.mapping_version_id == activity.frozen_mapping_version_id)).scalars())
+    questions = list(db.execute(select(Question).where(Question.mapping_version_id == version_id)).scalars())
     ranked = projection.ranked_submissions(db, activity.id, questions)
     targets = {
         str(row.question_part_id): row
-        for row in db.execute(select(AnswerTarget).where(AnswerTarget.mapping_version_id == activity.frozen_mapping_version_id)).scalars()
+        for row in db.execute(select(AnswerTarget).where(AnswerTarget.mapping_version_id == version_id)).scalars()
     }
     writes: list[AnswerWrite] = []
     for question in questions:
@@ -136,16 +138,23 @@ def _fail(db: Session, artifact: ExportArtifact, code: str, cause: Exception | N
 
 
 def create_export(
-    db: Session, source_store: WorkbookStore, export_store: WorkbookStore, activity: Activity, kind: str, operation_id: str
+    db: Session,
+    source_store: WorkbookStore,
+    export_store: WorkbookStore,
+    activity: Activity,
+    kind: str,
+    operation_id: str,
+    round_number: int | None = None,
 ) -> tuple[int, dict[str, Any]]:
     if kind == "csv":
         # CSV is not a completed workbook; it is a plain GET of the results (results.csv).
         raise ApiError(422, "INVALID_REQUEST", "結果 CSV 請改用 GET /api/teacher/activities/{id}/results.csv 下載。")
     if kind != "xlsx":
         raise ApiError(422, "INVALID_REQUEST", "本輪只提供 xlsx 完成版。")
-    if activity.state != "ENDED":
-        raise ApiError(409, "NOT_STARTED", "活動結束後才能匯出。")
-    if _workbook_of(db, activity.frozen_mapping_version_id).source_kind != "XLSX":
+    number = rounds.resolve_round(activity, round_number)
+    rounds.require_ended(activity, number, "活動結束後才能匯出。")
+    version_id = rounds.frozen_version_id(db, activity, number)
+    if _workbook_of(db, version_id).source_kind != "XLSX":
         # The stored .xlsx of a native source is a parsing aid without Google's full formatting.
         raise ApiError(422, "GOOGLE_NATIVE_EXPORT", "這個活動使用原生 Google 試算表，請改用「建立 Google 完成版」。")
     existing = db.execute(
@@ -154,11 +163,12 @@ def create_export(
     if existing is not None:
         return 200, _view(db, existing, source_store)
 
-    writes = _winner_writes(db, activity)
+    writes = _winner_writes(db, activity, version_id)
     artifact = ExportArtifact(
         id=uuid.uuid4(),
         activity_id=activity.id,
-        mapping_version_id=activity.frozen_mapping_version_id,
+        mapping_version_id=version_id,
+        round_number=number,
         operation_id=operation_id,
         kind="XLSX",
         status="RUNNING",
@@ -175,7 +185,7 @@ def create_export(
         ).scalar_one()
         return 200, _view(db, existing, source_store)
 
-    workbook = _workbook_of(db, activity.frozen_mapping_version_id)
+    workbook = _workbook_of(db, version_id)
     artifact.source_hash = workbook.original_hash
     try:
         source = source_store.read(workbook.immutable_storage_key, workbook.original_hash)

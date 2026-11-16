@@ -164,6 +164,34 @@ else unauthorized or state not ACTIVE
   Activity --> Teacher : rejected or already ended
 end
 
+== Next round (BF-08): prepare while students keep the ended round ==
+Teacher -> Activity : prepare next round (owning teacher)
+Activity -> DB : BEGIN; SELECT activity FOR UPDATE
+alt current round ENDED and no preparing round (and published if CORRECTNESS)
+  Activity -> DB : INSERT Round(current+1, mode = previous mode); COMMIT
+else otherwise
+  Activity -> DB : ROLLBACK
+  Activity --> Teacher : 409 rejected
+end
+Teacher -> Mapping : import / correct / confirm workbook for round current+1
+note over Mapping,DB
+  Only the preparing round's mapping is editable.
+  Students still read the ENDED current round and its results.
+end note
+Teacher -> Activity : start next round (mappingVersionId of round current+1)
+Activity -> DB : BEGIN; SELECT same activity FOR UPDATE
+Activity -> DB : require CONFIRMED mapping of the preparing round
+Activity -> DB : current_round+1; state ACTIVE; ended_event_seq NULL;\nfreeze mapping; COMMIT
+Member -> StudentUI : old page submits a round-1 question
+StudentUI -> Submit : request_id + OLD mappingVersionId
+Submit -> DB : BEGIN; SELECT activity FOR UPDATE
+alt same request_id already accepted in round 1
+  Submit --> StudentUI : original round-1 receipt (no new row, no sequence)
+else new request with old mapping version
+  Submit -> DB : ROLLBACK (no sequence allocation)
+  Submit --> StudentUI : 409 MAPPING_FROZEN; never counted in the new round
+end
+
 == Scoped polling and response-loss recovery ==
 StudentUI -> Projection : poll / reconnect / uncertain submit response
 Projection -> Auth : verify existing member session

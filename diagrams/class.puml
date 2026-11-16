@@ -14,6 +14,14 @@ class Activity {
   event_seq : Integer
   frozen_mapping_version_id : UUID [0..1]
   ended_event_seq : Integer [0..1]
+  current_round : Integer = 1 [BF-08]
+}
+class Round {
+  activity_id : UUID
+  number : Integer >= 1
+  mode : SPEED | CORRECTNESS
+  published_at : Timestamp [0..1]
+  created_at : Timestamp
 }
 class Group {
   id : UUID
@@ -50,6 +58,7 @@ class MappingVersion {
   activity_id : UUID
   workbook_id : UUID
   status : DRAFT | CONFIRMED | FROZEN
+  round_number : Integer = 1 [BF-08]
   snapshot_id : String [native]
   canonical_structure_fingerprint : String
   fingerprint_version : String
@@ -87,6 +96,7 @@ class Submission {
   request_id : ClientRequestId
   payload_hash : String
   accepted_event_seq : Integer
+  round_number : Integer = 1 [BF-08]
   /rank : per-question derived Integer
 }
 class SubmissionAnswer {
@@ -101,6 +111,7 @@ class ExportArtifact {
   source_hash : String
   result_fingerprint : String
   kind : XLSX | NATIVE_SHEETS | CSV
+  round_number : Integer = 1 [BF-08]
   snapshot_id : String [native]
   completed_id : String [native]
   operation_id : String
@@ -111,6 +122,8 @@ class ExportArtifact {
   path : String [0..1]
   error_code : String [0..1]
 }
+Activity "1" *-- "1..*" Round : current_round
+Round "1" -- "0..*" MappingVersion : round_number
 Activity "1" -- "0..*" ExportArtifact
 MappingVersion "1" -- "0..*" ExportArtifact
 Activity "1" *-- "1..*" Group
@@ -159,8 +172,20 @@ note right of ExportArtifact
   Required formats are never exempt, including written cells.
   GS-F04/08 human acceptance is separate, not a runtime per-export gate.
 end note
+note top of Round
+  BF-08 rounds. The Activity row is the CURRENT round's live state
+  and the only serialization lock (submit/end/join unchanged).
+  Past rounds are ENDED and read-only; at most one preparing round
+  (current+1, WAITING) whose mapping alone is editable.
+  Start-next under the same FOR UPDATE: current_round+1, ACTIVE,
+  ended_event_seq NULL, freeze the new mapping.
+  FK (activity_id, round_number, mapping_version_id) keeps
+  Submission/ExportArtifact in their mapping's round.
+  event_seq stays activity-global; rank is per question.
+  New round inherits mode; no cross-round leaderboard.
+end note
 note right of Activity
-  One-way WAITING -> ACTIVE -> ENDED.
+  One-way WAITING -> ACTIVE -> ENDED per round.
   Start requires complete confirmed map;
   frozen version is immutable thereafter.
   Submission, end and new-member join lock this same row.
