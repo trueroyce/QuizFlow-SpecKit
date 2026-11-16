@@ -46,10 +46,10 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     for table in ("export_artifacts", "submissions"):
-        op.drop_constraint(f"fk_{table}_round_mapping", table, type_="foreignkey")
+        op.drop_constraint(op.f(f"fk_{table}_round_mapping"), table, type_="foreignkey")
         op.drop_column(table, "round_number")
-    op.drop_constraint("uq_mapping_versions_activity_id_round_number_id", "mapping_versions", type_="unique")
+    op.drop_constraint(op.f("uq_mapping_versions_activity_id_round_number_id"), "mapping_versions", type_="unique")
     op.drop_column("mapping_versions", "round_number")
-    op.drop_constraint("ck_activities_current_round_positive", "activities", type_="check")
+    op.drop_constraint(op.f("ck_activities_current_round_positive"), "activities", type_="check")
     op.drop_column("activities", "current_round")
     op.drop_table("rounds")
