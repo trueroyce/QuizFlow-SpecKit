@@ -1,0 +1,17 @@
+Regression on commit e47bbe973ceca60ec6b0a126755f22120c8d0464 (Google Sheets write-back, 2026-11-17 evening)
+Runner: Claude Opus 5.5 (claude-opus-5-5, Claude Code) on Windows 11, PowerShell; automated only.
+
+backend  (cd backend; $env:PYTHONUTF8=1; uv run pytest -q -p no:cacheprovider)
+  2026-11-17T23:41:43 .. 23:51:28  467 passed, 1 warning  exit 0
+  (includes tests/integration/test_native_sheets.py 59 cases, fake Google adapter tests/fake_google.py)
+frontend (cd frontend)
+  npm.cmd run typecheck  exit 0
+  npx.cmd vitest run     25 files, 160 passed  exit 0
+  npm.cmd run build      exit 0
+  npm.cmd run e2e        2026-11-17T23:42:14 .. 23:44:15  75 passed  exit 0  (temporary data, no Google)
+documents
+  python tools/validate_documents.py       56/56 PASS
+  python tools/test_validate_documents.py  existing failure, unchanged: AssertionError ('specs/001-activity-access/tasks.md', '- [ ] T012')
+
+Not covered: any real Google account, Drive or Sheets call. Manual steps G1..G6 in docs/bonus-manual-test.md
+("Google Sheets 寫回原件") are NOT_RUN; GS-F01..08 remain NOT_RUN.
