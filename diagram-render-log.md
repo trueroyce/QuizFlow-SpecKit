@@ -261,5 +261,11 @@ c6ead6b722e30d1397941dbef2e7c284da382804e2d201f66308b4b397944114  diagrams/class
 - 命令：`java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar -charset UTF-8 "./diagrams/*.puml"`，exit code 0（圖上有中文，加 `-charset UTF-8`）。
 - 輸出：class.png 2345×2345、component.png 3532×2035、sequence.png 2163×14821。
 - 第一次產圖時新欄位寫成 `(... migration 0005)`，PlantUML 視為方法而隱藏；改為方括號後重產並確認顯示。
-- AI 看圖（作者本身）：中文標題與圖例正常、新欄位顯示、無裁切。人工看圖：**待使用者最後看一次**。
+- AI 看圖（作者本身）：中文標題與圖例正常、新欄位顯示、無裁切。人工看圖：**通過**（2026-11-18，使用者開啟三張 PNG，claude.ai 實際檢視判讀）：QF-B 編號、標題／灰框、class 新欄位正確，無截斷。
+
+## 2026-11-18｜class.puml 小修：ExportArtifact 附註的 CSV 狀態
+
+- 依使用者最後看圖時的小修要求（授權修改 .puml）：附註「Workbook is P0; CSV and URL UI remain shared P1 goals.」改為「Workbook is P0; results CSV is implemented [QF-B02]; URL UI remains a shared P1 goal.」（CSV 已於 QF-B02 實作；URL UI 未變）。
+- 命令：`java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar -charset UTF-8 "./diagrams/class.puml"`，exit code 0；class.png 2345×2345（尺寸未變）。
+- AI 看圖（作者本身）：附註兩行顯示正常、無裁切。只改附註文字，人工看圖：未另行要求再看。
 

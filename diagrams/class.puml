@@ -182,7 +182,8 @@ note right of ExportArtifact
   Source hash, frozen map and result fingerprint identify
   the export inputs. COMPLETE requires a valid artifact;
   failures record an error, never an apparent success.
-  Workbook is P0; CSV and URL UI remain shared P1 goals.
+  Workbook is P0; results CSV is implemented [QF-B02];
+  URL UI remains a shared P1 goal.
   Native writes are not atomic. UNKNOWN first rereads the original;
   never blind retry, delete or widen access.
   Precheck: every target equals its snapshot value (or our answer on retry).
