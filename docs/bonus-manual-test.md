@@ -1,24 +1,34 @@
 # 九項加分功能｜本機手動測試步驟（2026-11-17）
 
-自動測試已涵蓋規則；這份是**人工操作**的驗收順序，對應[決議檔](bonus-features-2026-11-16.md)的「共同驗收重點」。每一步記下結果（PASS／FAIL＋截圖），再填入 `docs/evidence/results.csv` 的 BF 列（目前是自動測試 PASS，人工欄位未填）。
+自動測試已涵蓋規則；這份是**人工操作**的驗收順序，對應[決議檔](bonus-features-2026-11-16.md)的「共同驗收重點」。每一步記下結果（PASS／FAIL＋截圖），再填入 `docs/evidence/results.csv` 的 QF-B01～B09 列（目前是自動測試 PASS，人工欄位未填）。
 
-## 0. 啟動（Windows PowerShell）
+## 0. 啟動：用「另一層的工作副本」，不寫進正式資料（Windows PowerShell）
+
+`backend/scripts/run_local.py` 的一般模式把資料放在 **repo 資料夾的上一層** `quizflow-local`（例如 repo 在 `<上層>\QuizFlow-SpecKit` 時，資料在 `<上層>\quizflow-local`），那裡有正式示範活動與老師密碼。手動測試改用一個放在**不同上一層**的工作副本，它就會用自己的 `quizflow-local`，兩邊互不影響。不要刪或清空原本的 `quizflow-local`，也不要對它重設老師密碼。
 
 ```powershell
-cd D:\BA\Competition\finalproject\QuizFlow-SpecKit
-git switch work/claude-bonus-20261117
-git pull
+# 1) 在原 repo 建一個獨立工作副本（detached，不影響分支；位置只要「上一層不同」即可）
+cd <原 repo 路徑>
+git fetch origin
+git worktree add --detach <測試用資料夾>\QuizFlow-SpecKit origin/work/claude-bonus-20261117
+# <測試用資料夾> 要和原 repo 的上一層不同，例如另建一個空資料夾 qf-manual
+
+# 2) 在工作副本安裝並啟動（資料會在 <測試用資料夾>\quizflow-local）
+cd <測試用資料夾>\QuizFlow-SpecKit
 $env:PYTHONUTF8 = "1"
-cd backend
+cd frontend; npm.cmd ci; cd ..ackend
 uv sync
-cd ..\frontend; npm ci; cd ..\backend          # 新增了 qrcode 套件，第一次要裝
-uv run python scripts/run_local.py --build --lan
+uv run python scripts/run_local.py --build --port 8010            # 只在本機（V0～V2）
+# 實體手機（V3）才需要：uv run python scripts/run_local.py --build --port 8010 --lan
 ```
 
-- 終端機會印出「區網模式：手機請連 http://192.168.x.x:8000/」。沒有這行表示找不到區網位址，QR 不會出現（這是預期行為）。
-- 第一次啟動會自動套用 migration 0007～0010；既有活動會變成第 1 輪，資料不變。
-- Windows 防火牆若跳出詢問，允許「私人網路」，手機才連得到。
-- 準備：電腦開兩個瀏覽器（一般視窗＝教師、無痕視窗＝學生 A），手機一支（學生 B），都在同一個 Wi-Fi。
+- 啟動後終端機印出的網址是 `http://127.0.0.1:8010/teacher`（教師）與 `http://127.0.0.1:8010/`（學生）。第一次啟動會在終端機印出這個副本自己的老師密碼，只在這裡出現一次，請自己保存，不要貼進 PR、截圖或 AI 對話。
+- 用 `--port 8010` 是為了不和正式副本（預設 8000）搶同一個埠；兩份不要同時用同一埠。
+- `--lan` 才會給手機用的完整網址與 QR；終端機印出「區網模式：手機請連 http://192.168.x.x:8010/」。沒有這行表示找不到區網位址，QR 不會出現（預期行為）。Windows 防火牆若詢問，是否允許由你自己決定；程式不會自動改防火牆。
+- 停止：在終端機按 `Ctrl+C`，等它關掉資料庫再關視窗；不要結束電腦上所有 PostgreSQL。
+- 測完要移除工作副本時（可留著不刪）：先停止服務，再在原 repo 執行 `git worktree remove <測試用資料夾>\QuizFlow-SpecKit`。`<測試用資料夾>\quizflow-local` 是測試資料，要不要刪由你決定。
+- 準備：電腦開兩個瀏覽器（一般視窗＝教師、無痕視窗＝學生 A；另一個瀏覽器設定檔＝學生 A2 或投影頁），手機一支（學生 B），都在同一個網路。
+- 本檔各段對應手冊附錄 A 的 QF-B01～B09；手冊附錄 B 的 V0～V3 腳本是把這些段落串成四次完整流程。結果填 `docs/evidence/results.csv` 的 QF-B 列（目前只有自動測試 PASS）。
 
 ## ③ QR／連結加入
 
