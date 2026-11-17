@@ -233,7 +233,7 @@ c6ead6b722e30d1397941dbef2e7c284da382804e2d201f66308b4b397944114  diagrams/class
 
 - 命令：`java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/class.puml"`，exit code 0。
 - 人工看圖：**未執行**（同上，使用者隔天補看）。
-- 007 不改圖：`saved_at` 是稽核用時間戳，不改關係、交易或流程（理由記於 specs/007-mapping-draft/plan.md）。
+- 007 不改圖：`saved_at` 是稽核用時間戳，不改關係、交易或流程（理由記於 docs/history/bonus-split-005-010/007-mapping-draft/plan.md（現併入 002））。
 
 ## 2026-11-17｜加分功能 008：class.puml 新增 Round、current_round、round_number；sequence.puml 新增「Next round」段
 

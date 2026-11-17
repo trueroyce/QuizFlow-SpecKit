@@ -31,3 +31,14 @@ T 編號、標籤與依賴都未變；未核定的數值以 [SHARED-LIMITS](../.
 - T015：單一教師身分；「其他教師的活動」用測試資料驗證被拒。
 - T016：加入失敗 60 秒 10 次，測第 9／10／11 次與退避邊界（待核定）。
 - T017：工作階段閒置 8 小時、最長 24 小時（待核定）。
+
+## 九項增量（QF-B03；2026-11-17 由早期 005～010 拆分併入）
+
+任務 ID 與正文沿用早期拆分（歷史紀錄見 [docs/history/bonus-split-005-010](../../docs/history/bonus-split-005-010/README.md)），只把依賴改為符合四 feature 相依順序。標籤 [BF-0n] 即手冊 QF-B0n。規格見本 feature [spec.md](spec.md)「九項增量」一節。
+
+
+**來自 005-join-and-projection：**
+
+- [X] T123 [BF-03] [BF-04]（依賴：F001_P0。）更新 `diagrams/component.puml`：新增 ProjectorUI、join link 與 redacted projection；以 `java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/*.puml"` 重新產生 PNG，結果記入 `diagram-render-log.md`。
+- [X] T124 [BF-03]（依賴：T123。）新增 `backend/tests/integration/test_join_projection.py` 的加入連結案例並確認紅燈：預設只有相對路徑、`url` 為 null；設定 `join_base_url` 後 `url` 為完整網址；教師以非 loopback Host 請求時用該 Host；連結不含組別與密碼；不存在的活動 404（本產品只有單一教師身分，沒有「其他教師」）；以連結活動碼加入時錯誤密碼被拒、正確才加入；允許來源含區網來源時 POST 通過。
+- [X] T125 [BF-03]（依賴：T124。）實作 `backend/app/services/netinfo.py`、`Settings.join_base_url`、`GET /api/teacher/activities/{id}/join-link`、`run_local.py --lan`（綁 0.0.0.0、偵測私有 IPv4、加入允許來源），使 T124 轉綠。

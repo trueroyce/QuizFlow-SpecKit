@@ -455,3 +455,16 @@ tests/e2e/ui-polish-50q.fixture.ts   # 新增（獨立合成 50 題）
 - 004 T096 的題組 6 格 `shrinkToFit` False→None 仍是 PARTIAL。
 - validator 55/56 在 `86033dc` 基底就能重現。
 - T072 與 sequence 缺 xlsx 匯入的缺口尚未驗收，本增量不簽。
+
+## 九項增量規劃（QF-B08 輪次核心、QF-B05 選模式／判定／逐小題勝出；2026-11-17）
+
+早期拆分的完整技術規劃見 [008-rounds](../../docs/history/bonus-split-005-010/008-rounds/plan.md)、[009-correctness-mode](../../docs/history/bonus-split-005-010/009-correctness-mode/plan.md)（歷史紀錄，已併入；檔案路徑、API 與 migration 以該處及 [共用契約](../_shared/contracts/api-contract.md)「加分功能」段為準）。本節只列本 feature 承接的部分。Diagram First：三張圖已依九項修改並以 CLI 重新產生 PNG，**新版人工看圖尚未完成，本節規劃維持 provisional**；圖↔設計↔程式↔測試追溯見 [diagram-code-review.md](../../docs/diagram-code-review.md) 表 A、表 B。
+
+| 項目 | 內容 |
+|---|---|
+| 資料 | migration `0009_rounds`（`rounds`、`activities.current_round`、`round_number` 與複合外鍵 `(activity_id, round_number, mapping_version_id)`）、`0010_answer_judgments` |
+| 交易 | 活動列仍是目前輪的唯一序列化鎖；開始下一輪在同一 FOR UPDATE 內 current_round+1、ACTIVE、凍結新映射；舊頁（舊映射版本）新請求 409 MAPPING_FROZEN，同請求編號重送回原收據；`event_seq` 跨輪全域遞增、順位只在同輪同題 |
+| 後端 | `backend/app/services/rounds.py`；`correctness.py` 是逐小題勝出的唯一計算處（結果、回填、計次、回顧、匯出預估都呼叫它）；`PUT /mode`、`PUT /judgments`、`POST /rounds` |
+| 圖 | class.puml：Round、current_round、round_number、AnswerJudgment；sequence.puml：準備／開始下一輪、舊頁拒絕、判定段，匯出附註分為 SPEED 不混組／CORRECTNESS 逐小題 |
+| 測試 | `test_rounds.py`、`test_correctness.py`（選模式、⑤ 原例、A／B／C、改判重算）、`frontend/tests/correctness.test.tsx` |
+| 相依 | T139 依 T138（002）與 F003_P0；T149 依 T146 |

@@ -33,27 +33,28 @@
 本節只適用於分支 `work/claude-bonus-20261117` 上的九項加分功能；與上方規則衝突時，本節優先（僅限本輪）。
 
 ### 需求來源與邊界
-- 需求來源：[docs/bonus-features-2026-11-16.md](docs/bonus-features-2026-11-16.md)（團隊 Notion 決議副本）。以表格的「本輪範圍」與「共同驗收重點」為準；未寫的行為不自行擴充。
+- 需求來源：[docs/coco-nine-items-handbook.md](docs/coco-nine-items-handbook.md)（Royce 給 Coco 的續作手冊，本輪最高準則）與 [docs/bonus-features-2026-11-16.md](docs/bonus-features-2026-11-16.md)（團隊 Notion 決議副本）。以表格的「本輪範圍」與「共同驗收重點」為準；未寫的行為不自行擴充。
 - 不修改 `common/`。加分功能與 `common/` 文字或 OpenSpec 版本行為有差異時，記入 docs/OPERATIONS-LOG.md 第 5 節「需同步 OpenSpec 的變更」，標「本線立場，待兩組核定」。
 - 預設行為不變：所有加分功能關閉或採預設值（速度模式、題目文字關閉、單輪）時，既有 47 FR、DEC-001～010 與既有測試結果必須完全不變。
 - 加權延遲、跨班複製、原生 Google Sheets 的題目文字、題目文字手動編輯，本輪不做。
 
-### 子功能拆分（每個 feature 一個 `specs/<id>/` 資料夾）
-| feature | 對應 | 內容 |
-|---|---|---|
-| 005-join-and-projection | ③④ | QR／連結加入、教師投影頁 |
-| 006-question-text | ① | .xlsx 題目文字預覽、開關與學生端顯示 |
-| 007-mapping-draft | ⑨ | 映射草稿手動儲存、已儲存／未儲存狀態、重開續做 |
-| 008-rounds | ⑧ | 同一活動多輪、換學習單、各輪獨立 |
-| 009-correctness-mode | ⑤⑦ | 內部再拆：(a) 開賽前選模式 (b) 收件後逐小題判定與遞補 (c) 公布與鎖定 (d) 按題回顧 |
-| 010-export-details | ②⑥ | 全部有效提交 CSV、匯出前統計 |
+### 子功能拆分（2026-11-17 改為四 feature 版本，依 docs/coco-nine-items-handbook.md）
+九項是跨既有四個 feature 的增量需求，不另建 feature 資料夾；每個任務只有一個 owner。早期的 005～010 拆分已移到 `docs/history/bonus-split-005-010/`（歷史紀錄，不刪除）。需求準則以手冊附錄 A 的 QF-B01～QF-B09 為準（BF-0n 即 QF-B0n）。
 
-- 實作順序依上表。⑨ 的「下一輪草稿與上一輪結果隔離」驗收放在 008（007 時尚無多輪）。010 依賴 008、009（每輪獨立、逐小題勝出）。
-- 每個 feature 在 `specs/feature-map.json` 加一筆：`fr_ids: []`（加分功能不是 47 FR，不可掛 FR）、`bonus_ids`（如 `["BF-03","BF-04"]`，對應決議表 ①～⑨ → BF-01～BF-09）、`task_ids`、`depends_on`、`tests`（測試檔路徑）。
-- `tools/validate_documents.py` 的限制（不改此工具）：feature 一列入 feature-map，`spec.md`／`plan.md`／`tasks.md` 三檔就必須存在 → **在 /speckit-tasks 完成後才把該 feature 加入 feature-map**。spec.md 不得有 `- FR-Mxx-yy` 開頭的行，且要含 `NOT_RUN`、`BLOCKED` 字樣，不得含 `NOT_IMPLEMENTED`。新任務的依賴必須能追溯到 T010（Diagram First／G2），跨 feature 依賴需符合 `depends_on` 順序；tasks.md 的「依賴：…。」要與 `task_dependencies` 一致。
+| owner feature | QF-B | 任務 |
+|---|---|---|
+| 001-activity-access | B03 QR／連結加入 | T123～T125 |
+| 002-guided-notes | B01 題目文字、B09 草稿 | T130～T138 |
+| 003-live-quiz | B08 輪次邊界、B05 選模式／判定／逐小題勝出 | T139～T143、T146、T149～T153 |
+| 004-results-export | B04 投影、B08 各輪結果與匯出、B05 公布與鎖定、B07 回顧、B02 CSV、B06 匯出前統計 | T126～T129、T144、T145、T147、T148、T154～T165 |
+
+- 規格正文寫在 owner 的 `spec.md`／`plan.md`「九項增量」一節，任務寫在 owner 的 `tasks.md`；跨 feature 依賴只能指向前面的 feature（001→002→003→004），新任務都要能追溯到 T010。
+- `specs/feature-map.json`：001～004 各有 `bonus_ids` 與 `bonus_tests`；驗收列在 `docs/evidence/results.csv` 的 QF-B01～QF-B09，`supplementary_acceptance_tasks` 同名。
+- 與 `common/` 的取代關係記在 constitution「九項增量決議與取代紀錄」，不修改 `common/`；共同文字提案放 `docs/proposals/`，待 Royce 判斷。
+- `tools/validate_documents.py` 的限制（不改此工具）：spec.md 不得有 `- FR-Mxx-yy` 開頭的行，且要含 `NOT_RUN`、`BLOCKED` 字樣，不得含 `NOT_IMPLEMENTED`；tasks.md 的「依賴：…。」要與 `task_dependencies` 一致。
 
 ### 任務編號
-- 接在現有最大編號之後（目前最大 T122，新任務從 T123 起），不重編、不刪除既有任務。
+- 接在現有最大編號之後（2026-11-17 九項增量後最大 T165，新任務從 T166 起），不重編、不刪除既有任務。
 
 ### 每個 feature 的流程
 1. `/speckit-specify`

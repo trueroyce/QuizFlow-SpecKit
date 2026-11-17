@@ -29,9 +29,19 @@
         "T016",
         "T017",
         "T018",
-        "T019"
+        "T019",
+        "T123",
+        "T124",
+        "T125"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "bonus_ids": [
+        "BF-03"
+      ],
+      "bonus_tests": [
+        "backend/tests/integration/test_join_projection.py",
+        "frontend/tests/join-projection.test.tsx"
+      ]
     },
     {
       "id": "002-guided-notes",
@@ -64,10 +74,29 @@
         "T028",
         "T029",
         "T030",
-        "T065"
+        "T065",
+        "T130",
+        "T131",
+        "T132",
+        "T133",
+        "T134",
+        "T135",
+        "T136",
+        "T137",
+        "T138"
       ],
       "depends_on": [
         "001-activity-access"
+      ],
+      "bonus_ids": [
+        "BF-01",
+        "BF-09"
+      ],
+      "bonus_tests": [
+        "backend/tests/integration/test_question_text.py",
+        "frontend/tests/question-text.test.tsx",
+        "backend/tests/integration/test_mapping_draft.py",
+        "frontend/tests/mapping-draft.test.tsx"
       ]
     },
     {
@@ -152,11 +181,31 @@
         "T119",
         "T120",
         "T121",
-        "T122"
+        "T122",
+        "T139",
+        "T140",
+        "T141",
+        "T142",
+        "T143",
+        "T146",
+        "T149",
+        "T150",
+        "T151",
+        "T152",
+        "T153"
       ],
       "depends_on": [
         "001-activity-access",
         "002-guided-notes"
+      ],
+      "bonus_ids": [
+        "BF-05",
+        "BF-08"
+      ],
+      "bonus_tests": [
+        "backend/tests/integration/test_rounds.py",
+        "backend/tests/integration/test_correctness.py",
+        "frontend/tests/correctness.test.tsx"
       ]
     },
     {
@@ -205,164 +254,21 @@
         "T107",
         "T108",
         "T109",
-        "T110"
-      ],
-      "depends_on": [
-        "001-activity-access",
-        "002-guided-notes",
-        "003-live-quiz"
-      ]
-    },
-    {
-      "id": "005-join-and-projection",
-      "name": "QR／連結加入與教師投影頁",
-      "legacy": [],
-      "fr_ids": [],
-      "bonus_ids": [
-        "BF-03",
-        "BF-04"
-      ],
-      "task_ids": [
-        "T123",
-        "T124",
-        "T125",
+        "T110",
         "T126",
         "T127",
         "T128",
-        "T129"
-      ],
-      "depends_on": [
-        "003-live-quiz",
-        "004-results-export"
-      ],
-      "tests": [
-        "backend/tests/integration/test_join_projection.py",
-        "frontend/tests/join-projection.test.tsx"
-      ]
-    },
-    {
-      "id": "006-question-text",
-      "name": "學生端題目文字顯示（.xlsx）",
-      "legacy": [],
-      "fr_ids": [],
-      "bonus_ids": [
-        "BF-01"
-      ],
-      "task_ids": [
-        "T130",
-        "T131",
-        "T132",
-        "T133",
-        "T134"
-      ],
-      "depends_on": [
-        "003-live-quiz",
-        "004-results-export"
-      ],
-      "tests": [
-        "backend/tests/integration/test_question_text.py",
-        "frontend/tests/question-text.test.tsx"
-      ]
-    },
-    {
-      "id": "007-mapping-draft",
-      "name": "映射草稿手動儲存與續做",
-      "legacy": [],
-      "fr_ids": [],
-      "bonus_ids": [
-        "BF-09"
-      ],
-      "task_ids": [
-        "T135",
-        "T136",
-        "T137",
-        "T138"
-      ],
-      "depends_on": [
-        "002-guided-notes",
-        "004-results-export"
-      ],
-      "tests": [
-        "backend/tests/integration/test_mapping_draft.py",
-        "frontend/tests/mapping-draft.test.tsx"
-      ]
-    },
-    {
-      "id": "008-rounds",
-      "name": "同一活動多輪換學習單",
-      "legacy": [],
-      "fr_ids": [],
-      "bonus_ids": [
-        "BF-08",
-        "BF-09"
-      ],
-      "task_ids": [
-        "T139",
-        "T140",
-        "T141",
-        "T142",
-        "T143",
+        "T129",
         "T144",
         "T145",
-        "T146",
         "T147",
-        "T148"
-      ],
-      "depends_on": [
-        "004-results-export",
-        "007-mapping-draft"
-      ],
-      "tests": [
-        "backend/tests/integration/test_rounds.py",
-        "frontend/tests/rounds.test.tsx"
-      ]
-    },
-    {
-      "id": "009-correctness-mode",
-      "name": "正確性模式：答錯遞補、判完再公布、按題回顧",
-      "legacy": [],
-      "fr_ids": [],
-      "bonus_ids": [
-        "BF-05",
-        "BF-07"
-      ],
-      "sub_features": {
-        "009a": "開賽前選模式",
-        "009b": "逐小題判定與遞補",
-        "009c": "公布與鎖定",
-        "009d": "按題回顧"
-      },
-      "task_ids": [
-        "T149",
-        "T150",
-        "T151",
-        "T152",
-        "T153",
+        "T148",
         "T154",
         "T155",
         "T156",
         "T157",
         "T158",
-        "T159"
-      ],
-      "depends_on": [
-        "008-rounds"
-      ],
-      "tests": [
-        "backend/tests/integration/test_correctness.py",
-        "frontend/tests/correctness.test.tsx"
-      ]
-    },
-    {
-      "id": "010-export-details",
-      "name": "全部有效提交明細 CSV 與匯出前統計",
-      "legacy": [],
-      "fr_ids": [],
-      "bonus_ids": [
-        "BF-02",
-        "BF-06"
-      ],
-      "task_ids": [
+        "T159",
         "T160",
         "T161",
         "T162",
@@ -371,10 +277,27 @@
         "T165"
       ],
       "depends_on": [
-        "009-correctness-mode"
+        "001-activity-access",
+        "002-guided-notes",
+        "003-live-quiz"
       ],
-      "tests": [
+      "bonus_ids": [
+        "BF-02",
+        "BF-04",
+        "BF-05",
+        "BF-06",
+        "BF-07",
+        "BF-08"
+      ],
+      "bonus_tests": [
+        "backend/tests/integration/test_join_projection.py",
+        "frontend/tests/join-projection.test.tsx",
+        "backend/tests/integration/test_rounds.py",
+        "frontend/tests/rounds.test.tsx",
+        "backend/tests/integration/test_correctness.py",
+        "frontend/tests/correctness.test.tsx",
         "backend/tests/integration/test_export_details.py",
+        "backend/tests/integration/test_csv_export.py",
         "frontend/tests/export-details.test.tsx"
       ]
     }
@@ -998,7 +921,7 @@
       "T121"
     ],
     "T123": [
-      "F004_P0"
+      "F001_P0"
     ],
     "T124": [
       "T123"
@@ -1007,7 +930,8 @@
       "T124"
     ],
     "T126": [
-      "T123"
+      "T123",
+      "F004_P0"
     ],
     "T127": [
       "T126"
@@ -1020,7 +944,7 @@
       "T128"
     ],
     "T130": [
-      "F004_P0"
+      "F002_P0"
     ],
     "T131": [
       "T130"
@@ -1035,7 +959,7 @@
       "T133"
     ],
     "T135": [
-      "F004_P0"
+      "F002_P0"
     ],
     "T136": [
       "T135"
@@ -1047,7 +971,8 @@
       "T137"
     ],
     "T139": [
-      "T138"
+      "T138",
+      "F003_P0"
     ],
     "T140": [
       "T139"
@@ -1078,7 +1003,7 @@
       "T147"
     ],
     "T149": [
-      "T148"
+      "T146"
     ],
     "T150": [
       "T149"
@@ -1300,39 +1225,39 @@
       "T066",
       "T071"
     ],
-    "BF-01": [
+    "QF-B01": [
       "T131",
       "T134"
     ],
-    "BF-02": [
+    "QF-B02": [
       "T161",
       "T162"
     ],
-    "BF-03": [
+    "QF-B03": [
       "T124",
       "T125"
     ],
-    "BF-04": [
+    "QF-B04": [
       "T126",
       "T127"
     ],
-    "BF-05": [
+    "QF-B05": [
       "T152",
       "T155"
     ],
-    "BF-06": [
+    "QF-B06": [
       "T163",
       "T164"
     ],
-    "BF-07": [
+    "QF-B07": [
       "T156",
       "T157"
     ],
-    "BF-08": [
+    "QF-B08": [
       "T142",
       "T145"
     ],
-    "BF-09": [
+    "QF-B09": [
       "T135",
       "T136"
     ]
@@ -1340,5 +1265,6 @@
   "task_stages": {
     "T076": "PREPARATION"
   },
-  "revision": "SHEETS-FEASIBILITY-r1"
+  "revision": "SHEETS-FEASIBILITY-r1",
+  "bonus_note": "九項增量（QF-B01～B09，即 BF-01～BF-09）跨 001～004；每個任務一個 owner。早期 005～010 拆分見 docs/history/bonus-split-005-010。"
 }

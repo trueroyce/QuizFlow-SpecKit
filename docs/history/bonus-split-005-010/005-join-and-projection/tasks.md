@@ -1,6 +1,6 @@
 # Tasks: 005-join-and-projection（BF-03、BF-04）
 
-**Input**: [spec.md](spec.md)、[plan.md](plan.md)；共同契約 [api-contract.md](../_shared/contracts/api-contract.md)。
+**Input**: [spec.md](spec.md)、[plan.md](plan.md)；共同契約 [api-contract.md](../../../../specs/_shared/contracts/api-contract.md)。
 **Tests**: 每個子功能先寫失敗測試再實作；完成條件是前後端測試全過。
 
 ## Phase 1：Diagram First

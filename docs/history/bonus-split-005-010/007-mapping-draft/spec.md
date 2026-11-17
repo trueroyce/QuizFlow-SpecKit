@@ -6,7 +6,7 @@
 
 **Status**: Draft；產品驗收 NOT_RUN；尚無 BLOCKED 項目。
 
-**Input**: 使用者描述：「完成 007-mapping-draft（⑨）。⑨ 先盤點既有映射草稿，只補缺的部分。」需求來源：[九項加分功能決議](../../docs/bonus-features-2026-11-16.md) ⑨。
+**Input**: 使用者描述：「完成 007-mapping-draft（⑨）。⑨ 先盤點既有映射草稿，只補缺的部分。」需求來源：[九項加分功能決議](../../../bonus-features-2026-11-16.md) ⑨。
 
 加分項目編號：BF-09。本 feature 不擁有 47 FR。
 

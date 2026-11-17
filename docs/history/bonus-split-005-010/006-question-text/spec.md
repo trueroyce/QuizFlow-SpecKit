@@ -6,7 +6,7 @@
 
 **Status**: Draft；產品驗收 NOT_RUN；尚無 BLOCKED 項目。
 
-**Input**: 使用者描述：「完成 006-question-text（①）。① 預設關閉、開賽後鎖定，文字不足退回題號。」需求來源：[九項加分功能決議](../../docs/bonus-features-2026-11-16.md) ①。
+**Input**: 使用者描述：「完成 006-question-text（①）。① 預設關閉、開賽後鎖定，文字不足退回題號。」需求來源：[九項加分功能決議](../../../bonus-features-2026-11-16.md) ①。
 
 加分項目編號：BF-01。本 feature 不擁有 47 FR；FR-M02-02「允許只顯示題號」維持為預設行為。
 

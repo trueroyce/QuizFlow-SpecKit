@@ -6,7 +6,7 @@
 
 **Status**: Draft；產品驗收 NOT_RUN；尚無 BLOCKED 項目。
 
-**Input**: 使用者描述：「依 CLAUDE.md『加分功能規則』完成 005-join-and-projection（③④）。③ 只在偵測到非 localhost 的區網位址時才顯示 QR；④ 投影頁不得顯示組別密碼、未公開答案或管理操作。」需求來源：[九項加分功能決議](../../docs/bonus-features-2026-11-16.md) ③、④。
+**Input**: 使用者描述：「依 CLAUDE.md『加分功能規則』完成 005-join-and-projection（③④）。③ 只在偵測到非 localhost 的區網位址時才顯示 QR；④ 投影頁不得顯示組別密碼、未公開答案或管理操作。」需求來源：[九項加分功能決議](../../../bonus-features-2026-11-16.md) ③、④。
 
 加分項目編號：BF-03（QR／連結加入）、BF-04（教師投影模式）。本 feature 不擁有 47 FR 中的任何一條；既有 FR 行為（加入需活動碼＋組別密碼、學生端不洩漏他組資訊）必須維持。
 

@@ -30,7 +30,7 @@
 
 ## 設計
 
-### API（寫入 [api-contract.md](../_shared/contracts/api-contract.md)「加分功能」段）
+### API（寫入 [api-contract.md](../../../../specs/_shared/contracts/api-contract.md)「加分功能」段）
 
 - `GET /api/teacher/activities/{id}/join-link` → `{ "path": "/?code=ABC234", "url": "http://192.168.1.5:8000/?code=ABC234" | null, "lan": bool }`。
   - `url` 的基底：`settings.join_base_url`；沒有時，若教師請求的 Host 不是 loopback（`localhost`、127.0.0.0/8、::1），用請求的 scheme＋host；否則 `null`。

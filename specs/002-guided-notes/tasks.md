@@ -40,3 +40,23 @@ T 編號、標籤與依賴都未變；未核定的數值以 [SHARED-LIMITS](../.
 - T026：公式、題目文字、小題標記拒絕；其他有文字格須確認「將被覆寫」（待核定）。
 - T029：不支援物件匯入時列出並由教師確認；必要內容核對失敗不產出（待核定）。
 - T030：檔案 ≤10 MiB、解壓 ≤50 MiB、≤50 題、≤100 格（待核定）；辨識不到題號時匯入失敗。
+
+## 九項增量（QF-B01、QF-B09；2026-11-17 由早期 005～010 拆分併入）
+
+任務 ID 與正文沿用早期拆分（歷史紀錄見 [docs/history/bonus-split-005-010](../../docs/history/bonus-split-005-010/README.md)），只把依賴改為符合四 feature 相依順序。標籤 [BF-0n] 即手冊 QF-B0n。規格見本 feature [spec.md](spec.md)「九項增量」一節。
+
+
+**來自 006-question-text：**
+
+- [X] T130 [BF-01]（依賴：F002_P0。）更新 `diagrams/class.puml`（MappingVersion.show_question_text、Question.question_text、QuestionPart.prompt_text 與附註），重新產生 PNG 並記入 `diagram-render-log.md`。
+- [X] T131 [BF-01]（依賴：T130。）新增 `backend/tests/integration/test_question_text.py` 並確認紅燈：新匯入預設關閉；關閉時學生題目回應鍵集合與既有相同；開啟後單題有 `text`、題組無共同 `text` 但各小題有 `prompt`；空題幹退回題號；移位檔文字正確；切換不使 CONFIRMED 回到草稿；開賽後切換 409；原生來源不可開啟；開與關的完成版寫入集合相同；預覽 `studentView` 與學生端相同。
+- [X] T132 [BF-01]（依賴：T131。）實作 migration `0007_question_text`、`xlsx_adapter` 小題提示、`mapping` 文件／預覽／更新／確認、`projection.question_views` 與 `MappingUpdate.showQuestionText`，使 T131 轉綠且既有後端測試全過。
+- [X] T133 [BF-01]（依賴：T132。）新增 `frontend/tests/question-text.test.tsx` 並確認紅燈：映射預覽有「學生端顯示題目文字」開關、預設未勾、勾選送出 `showQuestionText`、開啟時顯示學生端預覽；已凍結時開關停用；學生作答卡顯示題幹與小題提示，沒有文字時只顯示題號。
+- [X] T134 [BF-01]（依賴：T133。）實作 `MappingPreview.tsx` 開關與預覽、`AnswerForm.tsx` 顯示，使 T133 轉綠且前端全部測試通過。
+
+**來自 007-mapping-draft：**
+
+- [X] T135 [BF-09]（依賴：F002_P0。）新增 `backend/tests/integration/test_mapping_draft.py` 並確認紅燈：匯入後 `savedAt` 存在；儲存校正後 `savedAt` 前進且新教師工作階段重開讀到修改後的答案格；未儲存的內容不會出現；版本衝突的儲存不改 `savedAt`。
+- [X] T136 [BF-09]（依賴：T135。）實作 migration `0008_mapping_saved_at`、`MappingVersion.saved_at`、各儲存路徑更新時間、`preview().savedAt`，使 T135 轉綠且既有後端測試全過。
+- [X] T137 [BF-09]（依賴：T136。）新增 `frontend/tests/mapping-draft.test.tsx` 並確認紅燈：無本機修改時 status 顯示「已儲存」與時間；修改一格後顯示「有未儲存變更」且沒有「已儲存」；儲存成功後回到「已儲存」。
+- [X] T138 [BF-09]（依賴：T137。）在 `MappingPreview.tsx` 加入儲存狀態列，使 T137 轉綠且前端全部測試通過。

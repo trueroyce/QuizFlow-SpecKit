@@ -268,3 +268,18 @@ tests/e2e/ui-polish-results.fixture.ts      # 新增
 ### 複雜度追蹤
 
 無違反 constitution 的項目。「摘要放最後」改成「摘要放在總覽之後、詳細之前」，原因是既有測試的限制，不是 constitution 違反。
+
+## 九項增量規劃（QF-B04、QF-B08 各輪結果、QF-B05 公布、QF-B07、QF-B02、QF-B06；2026-11-17）
+
+早期拆分的完整技術規劃見 [005-join-and-projection](../../docs/history/bonus-split-005-010/005-join-and-projection/plan.md)、[008-rounds](../../docs/history/bonus-split-005-010/008-rounds/plan.md)、[009-correctness-mode](../../docs/history/bonus-split-005-010/009-correctness-mode/plan.md)、[010-export-details](../../docs/history/bonus-split-005-010/010-export-details/plan.md)（歷史紀錄，已併入；檔案路徑、API 與 migration 以該處及 [共用契約](../_shared/contracts/api-contract.md)「加分功能」段為準）。本節只列本 feature 承接的部分。Diagram First：三張圖已依九項修改並以 CLI 重新產生 PNG，**新版人工看圖尚未完成，本節規劃維持 provisional**；圖↔設計↔程式↔測試追溯見 [diagram-code-review.md](../../docs/diagram-code-review.md) 表 A、表 B。
+
+| 項目 | 內容 |
+|---|---|
+| 投影 | `projection.projector_view()` 白名單欄位、`GET /projection`、`ProjectorPage`、`JoinLink`（QR 由瀏覽器內 `qrcode@1.5.4` 產生） |
+| 各輪結果 | `export` 的 `teacher_results(..., round)`、`results.csv?round=`、`POST exports {round}`；`RoundHistory`、`Results`／`ExportPanel` 的 `round` |
+| 公布 | `POST /publish`（全部確定才可）、學生 403 `RESULTS_NOT_PUBLIC`、快照與投影 `awaitingPublication`；完成版與準備下一輪需公布後 |
+| 回顧 | `GET /review?round=`、`Review.tsx`（開啟才讀取） |
+| CSV／預估 | `csv_export` 正確性模式表頭；`export.preview` 用產生完成版的同一 write set；未公布時未定小題另計 `pendingParts`，不算無勝出（BF06-R04） |
+| 圖 | component.puml：ProjectorUI、redacted projection、ExportService 的 CSV 正確性欄位與 export preview |
+| 測試 | `test_join_projection.py`、`test_rounds.py`、`test_correctness.py`、`test_export_details.py`、`test_csv_export.py` 與對應前端測試 |
+| 相依 | T126 依 T123（001）與 F004_P0；T144 依 T143、T154 依 T153（003） |

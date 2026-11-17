@@ -611,3 +611,25 @@ args 見外部證據 `teacher-implementation-14/16-args.txt`；細節見外部 `
 - 004 T096 仍是 PARTIAL。
 - T072 沒有簽核。
 - 實體 Windows 字型渲染與人的觀感，沒有列為通過條件。
+
+## 九項增量（QF-B08（輪次核心）、QF-B05（選模式、判定、逐小題勝出）；2026-11-17 由早期 005～010 拆分併入）
+
+任務 ID 與正文沿用早期拆分（歷史紀錄見 [docs/history/bonus-split-005-010](../../docs/history/bonus-split-005-010/README.md)），只把依賴改為符合四 feature 相依順序。標籤 [BF-0n] 即手冊 QF-B0n。規格見本 feature [spec.md](spec.md)「九項增量」一節。
+
+
+**來自 008-rounds：**
+
+- [X] T139 [BF-08]（依賴：T138,F003_P0。）更新 `diagrams/class.puml`（Round、current_round、round_number）與 `diagrams/sequence.puml`（準備／開始下一輪、舊頁拒絕），重新產生 PNG 並記入 `diagram-render-log.md`。依使用者 2026-11-17 指示，人工看圖延到隔天。
+- [X] T140 [BF-08]（依賴：T139。）新增 `backend/tests/integration/test_rounds.py` 的遷移與約束案例並確認紅燈：升級後既有活動有第 1 輪且 current_round=1；提交的輪次與其映射版本輪次不符時資料庫拒絕。
+- [X] T141 [BF-08]（依賴：T140。）實作 migration `0009_rounds`、`models.Round` 與輪次欄位、`rounds.ensure_round` 與建立活動時建立第 1 輪，使 T140 轉綠且既有後端測試全過。
+- [X] T142 [BF-08]（依賴：T141。）在 `test_rounds.py` 新增流程案例並確認紅燈：未結束不可準備；準備後學生快照與結果仍是第 1 輪（逐欄位相同）、新學生不可加入；準備中的輪可匯入／確認、第 1 輪映射不變；開始下一輪後學生原工作階段讀到第 2 輪並可提交；舊頁（第 1 輪映射版本）的新請求被拒且無新提交、無序號；舊請求編號重送回覆第 1 輪原收據；同時只能一個準備中的輪。
+- [X] T143 [BF-08]（依賴：T142。）實作 `rounds.py`（editable_round、prepare_next、round_info）、`mapping` 可編輯輪與開始下一輪、`submission` 寫入輪次、`POST /rounds`、教師／學生／投影快照的 `round`，使 T142 轉綠。
+- [X] T146 [BF-08]（依賴：T143。）在 `test_rounds.py` 新增案例並確認紅燈：新輪的 mode 沿用上一輪；（模式設定 API 由 009 提供）。實作 `prepare_next` 沿用規則使其轉綠。（本案例與 T142 同時寫成並同時確認紅燈。）
+
+**來自 009-correctness-mode：**
+
+- [X] T149 [BF-05] [BF-07]（依賴：T146。）更新 `diagrams/class.puml`（AnswerJudgment、SubmissionAnswer 附註）與 `diagrams/sequence.puml`（判定／遞補／公布段、匯出附註改為「速度模式不混組；正確性模式逐小題」），重新產生 PNG 並記入 `diagram-render-log.md`。
+- [X] T150 [BF-05] [009a]（依賴：T149。）新增 `backend/tests/integration/test_correctness.py` 的選模式案例並確認紅燈：預設 SPEED；等待中可改；開賽後 409；準備中的下一輪可改；未知模式 422。
+- [X] T151 [BF-05] [009a]（依賴：T150。）實作 migration `0010_answer_judgments`、`PUT /mode`、`mapping.preview.mode`，使 T150 轉綠。
+- [X] T152 [BF-05] [009b]（依賴：T151。）在 `test_correctness.py` 寫 ⑤ 原例並確認紅燈：A 第 1 (1)對(2)錯、B 第 2 兩題對 → (1) A、(2) B 且完成版分別回填；A(2) 未判定 → (2) 未定；全錯 → 無勝出不回填；A、B 各 1 次勝出、無題組勝出；單題勝出 1 次；速度模式不可判定。
+- [X] T153 [BF-05] [009b]（依賴：T152。）實作 `correctness.py`、`AnswerJudgment`、`PUT /judgments`、結果與摘要的正確性欄位、`_winner_writes` 逐小題寫入，使 T152 轉綠且既有測試全過。
