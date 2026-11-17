@@ -154,3 +154,26 @@ def test_projection_is_owner_only(clients):
     assert s["a1"].get(f"/api/teacher/activities/{s['id']}/projection").status_code == 401
     missing = s["teacher"].get("/api/teacher/activities/00000000-0000-0000-0000-000000000000/projection")
     assert missing.status_code == 404
+
+
+# ---- 2026-11-17 handbook QF-B04 gaps (T171) ----
+
+
+def test_projector_after_reload_follows_the_current_round_and_never_shows_the_prepared_one(clients):
+    from tests.builders import workbook_bytes
+
+    s = scenario(clients)
+    teacher, base = s["teacher"], f"/api/teacher/activities/{s['id']}"
+    end(s)
+    assert teacher.post(f"{base}/rounds").status_code == 201
+    uploaded = teacher.post(f"{base}/workbooks", files={"file": ("r2.xlsx", workbook_bytes(3), "application/octet-stream")}).json()
+    confirmed = teacher.post(f"{base}/mapping/confirm", json={"expectedRevision": uploaded["revision"]}).json()
+
+    reloaded = _projection(teacher, s["id"])  # a fresh GET is what a reload or a direct URL does
+    assert reloaded["state"] == "ENDED" and len(reloaded["questions"]) == 6  # still round 1, not the 3 prepared questions
+    assert not (_keys(reloaded) & FORBIDDEN_KEYS)
+
+    assert teacher.post(f"{base}/start", json={"mappingVersionId": confirmed["mappingVersionId"]}).status_code == 200
+    switched = _projection(teacher, s["id"])
+    assert switched["state"] == "ACTIVE" and len(switched["questions"]) == 3
+    assert all(q["submittedGroups"] == 0 for q in switched["questions"])

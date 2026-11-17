@@ -249,3 +249,94 @@ def test_monitor_does_not_call_rank_one_the_winner_in_correctness_mode(clients):
     rows = s["teacher"].get(f"{base(s)}/snapshot").json()["questions"][0]["submissions"]
     assert [r["rank"] for r in rows] == [1, 2]
     assert not any(r["winner"] for r in rows)
+
+
+# ---- 2026-11-17 handbook QF-B05 gaps (T170) ----
+
+
+def test_three_groups_later_rank_may_stay_undecided_and_corrections_recompute(clients):
+    """A first, B second, C third. A(1) wrong, B(1) right -> B wins (1) while C stays undecided.
+    A(2) right -> A wins (2). Before publishing, flipping B(1) to wrong makes (1) undecided again
+    (C not judged); judging C(1) right makes C the winner."""
+    s = correctness(clients, groups=3)
+    c1 = member_of(clients, s, "c1", 2)
+    q = s["questions"][0]
+    assert submit_parts(s["a1"], s, q, ["ANS-A1", "ANS-A2"]).status_code == 201
+    assert submit_parts(s["b1"], s, q, ["ANS-B1", "ANS-B2"]).status_code == 201
+    assert submit_parts(c1, s, q, ["ANS-C1", "ANS-C2"]).status_code == 201
+    assert end(s).status_code == 200
+    judge(s, q, 0, 0, "WRONG")
+    judge(s, q, 1, 0, "CORRECT")
+    judge(s, q, 0, 1, "CORRECT")
+    parts = results(s)["questions"][0]["parts"]
+    assert [(p["status"], (p["winner"] or {}).get("groupName")) for p in parts] == [("WINNER", "第 2 組"), ("WINNER", "第 1 組")]
+    ranks = [r["rank"] for r in results(s)["questions"][0]["submissions"]]
+    assert ranks == [1, 2, 3]  # judging never rewrites the original order
+
+    judge(s, q, 1, 0, "WRONG")
+    assert results(s)["questions"][0]["parts"][0]["status"] == "UNDETERMINED"
+    assert publish(s).status_code == 409
+    judge(s, q, 2, 0, "CORRECT")
+    parts = results(s)["questions"][0]["parts"]
+    assert parts[0]["winner"]["groupName"] == "第 3 組"
+    assert publish(s).status_code == 200
+    assert sorted(written_cells(s, "abc").values()) == ["ANS-A2", "ANS-C1"]
+    wins = {row["groupName"]: row["wins"] for row in results(s)["summary"]}
+    assert wins == {"第 1 組": 1, "第 2 組": 0, "第 3 組": 1}
+
+
+def test_same_grouped_answers_in_speed_mode_keep_the_old_rule(clients):
+    """The same A/B/C submissions in speed mode: A supplies every part, groups are never mixed."""
+    s = scenario(clients, groups=3, workbook=fixture_workbook(GROUP).read_bytes())
+    c1 = member_of(clients, s, "c1", 2)
+    q = s["questions"][0]
+    for client, prefix in ((s["a1"], "ANS-A"), (s["b1"], "ANS-B"), (c1, "ANS-C")):
+        assert submit_parts(client, s, q, [prefix + "1", prefix + "2"]).status_code == 201
+    end(s)
+    assert results(s)["questions"][0]["winner"]["groupName"] == "第 1 組"
+    assert sorted(written_cells(s, "speed-abc").values()) == ["ANS-A1", "ANS-A2"]
+
+
+# ---- 2026-11-17 handbook QF-B07 / QF-B05 publish gaps (T171) ----
+
+
+def test_review_is_teacher_only_per_round_and_shows_a_rate_once_fully_judged(clients):
+    s = _grouped_a_then_b(clients)
+    q = s["questions"][0]
+    assert s["b1"].get(f"{base(s)}/review").status_code == 401
+    for args in ((0, 0, "CORRECT"), (1, 0, "CORRECT"), (0, 1, "WRONG"), (1, 1, "WRONG")):
+        judge(s, q, *args)
+    parts = s["teacher"].get(f"{base(s)}/review").json()["questions"][0]["parts"]
+    assert [p["accuracy"] for p in parts] == [1.0, 0.0]
+    assert publish(s).status_code == 200
+    assert s["teacher"].post(f"{base(s)}/rounds").status_code == 201
+    uploaded = s["teacher"].post(f"{base(s)}/workbooks", files={"file": ("r2.xlsx", workbook_bytes(2), "application/octet-stream")})
+    confirmed = s["teacher"].post(f"{base(s)}/mapping/confirm", json={"expectedRevision": uploaded.json()["revision"]})
+    assert s["teacher"].post(f"{base(s)}/start", json={"mappingVersionId": confirmed.json()["mappingVersionId"]}).status_code == 200
+    one = s["teacher"].get(f"{base(s)}/review", params={"round": 1}).json()
+    two = s["teacher"].get(f"{base(s)}/review", params={"round": 2}).json()
+    assert [p["accuracy"] for p in one["questions"][0]["parts"]] == [1.0, 0.0]
+    assert len(two["questions"]) == 2 and all(q2["submittedGroups"] == 0 for q2 in two["questions"])
+
+
+def test_judging_and_publishing_at_the_same_time_are_serialized(clients):
+    """Either the correction lands before the publish (and is in the published result) or it is refused."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    s = _grouped_a_then_b(clients)
+    q = s["questions"][0]
+    for args in ((0, 0, "CORRECT"), (0, 1, "WRONG"), (1, 0, "CORRECT"), (1, 1, "CORRECT")):
+        judge(s, q, *args)
+    other = clients("teacher-second-tab")
+    other.cookies.update(s["teacher"].cookies)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        published = pool.submit(publish, s)
+        corrected = pool.submit(judge, {**s, "teacher": other}, q, 0, 1, "CORRECT")
+        publish_code, judge_code = published.result().status_code, corrected.result().status_code
+    assert publish_code == 200
+    winner = results(s)["questions"][0]["parts"][1]["winner"]["groupName"]
+    if judge_code == 200:
+        assert winner == "第 1 組"
+    else:
+        assert judge_code == 409 and winner == "第 2 組"
+    assert judge(s, q, 0, 1, "WRONG").status_code == 409

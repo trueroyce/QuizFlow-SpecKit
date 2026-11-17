@@ -239,3 +239,10 @@ T 編號、標籤與依賴都未變；未核定的數值以 [SHARED-LIMITS](../.
 - [X] T163 [BF-06]（依賴：T162。）在 `test_export_details.py` 新增案例並確認紅燈：題組兩小題一個有勝出 → 回填 1 格、1 小題無勝出、題組算有人提交；全錯算有人提交無勝出；無提交題數；速度與正確性模式都核對「預估回填格數 = 完成版 written_cells 數 = CSV 勝出列數」、CSV 筆數 = CSV 資料列數。
 - [X] T164 [BF-06]（依賴：T163。）實作 `export.preview` 與 `GET /export-preview`，使 T163 轉綠。
 - [X] T165 [BF-06]（依賴：T164。）新增 `frontend/tests/export-details.test.tsx` 並確認紅燈：匯出區有「匯出前統計」、打開才讀取、顯示來源範本、預計回填格數、題數與答案格數、無人提交與無勝出數、CSV 筆數；不出現確認視窗。實作 `ExportPanel` 預估使其轉綠且前端全部測試通過。
+
+### 2026-11-17 續作手冊補缺（QF-B 測試缺口與修正；依 analyze 2026-11-17 報告）
+
+- [X] T172 [BF-04] [BF-07] [BF-05]（依賴：T159,T148。）QF-B04／B07／B05 補測：`test_join_projection.py::test_projector_after_reload_follows_the_current_round_and_never_shows_the_prepared_one`；`test_correctness.py::test_review_is_teacher_only_per_round_and_shows_a_rate_once_fully_judged`（學生 401、全判完顯示答對率、各輪回顧）；`test_judging_and_publishing_at_the_same_time_are_serialized`（判定與公布同時送出：改判若成功就在公布結果內，否則 409）。首次執行即綠（既有行為）。
+- [X] T173 [BF-06]（依賴：T165。）QF-B06／BF06-R04 失敗測試：`test_export_details.py` 的兩個 pending 案例（未公布時未定小題算 `pendingParts`，不算「有人提交但無勝出」）與 `frontend/tests/export-details.test.tsx`「shows the pending parts separately」；確認紅燈（`KeyError: 'pendingParts'`、畫面沒有「尚未判定」）。
+- [X] T174 [BF-06]（依賴：T173。）修正 `export.preview`：UNDETERMINED 另計 `pendingParts`，「有人提交但無勝出」只算 NO_WINNER，題目層級需沒有勝出也沒有未定；`Results.tsx` 匯出前統計多一行「尚未判定到能確定結果：n 個小題（不算無勝出）」，使 T173 轉綠。
+- [X] T175 [BF-02]（依賴：T165。）QF-B02 補測（`test_csv_export.py`）：文字型數字 007、1e3、3.10 原樣保留；同一請求編號重送不新增列、同組第二人不覆蓋。首次執行即綠（既有行為）。跨輪 CSV 只含指定輪已由 T144 的 `test_each_round_has_its_own_ranking_csv_and_export` 涵蓋。

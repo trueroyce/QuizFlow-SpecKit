@@ -128,3 +128,26 @@ def test_csv_cell_leaves_ordinary_text_alone():
     assert csv_export.csv_cell("答案 = 2") == "答案 = 2"
     assert csv_export.csv_cell(None) == ""
     assert csv_export.csv_cell("=x") == "'=x"
+
+
+# ---- 2026-11-17 handbook QF-B02 gaps (T174) ----
+
+
+def test_text_like_numbers_stay_exact_text(clients):
+    s = scenario(clients)
+    for question, value in zip(s["questions"][:3], ("007", "1e3", "3.10")):
+        assert submit(s["a1"], s, question, value).status_code == 201
+    end(s)
+    answers = [row[6] for row in parse(s["teacher"].get(path(s)))[1:]]
+    assert answers == ["007", "1e3", "3.10"]
+
+
+def test_a_resent_request_never_adds_a_second_row(clients):
+    s = scenario(clients)
+    request_id = str(uuid.uuid4())
+    assert submit(s["a1"], s, s["questions"][0], "只算一次", request_id=request_id).status_code == 201
+    assert submit(s["a1"], s, s["questions"][0], "只算一次", request_id=request_id).status_code == 200
+    assert submit(s["a2"], s, s["questions"][0], "同組另一位").status_code in (409, 200)
+    end(s)
+    rows = parse(s["teacher"].get(path(s)))[1:]
+    assert [(r[3], r[6]) for r in rows] == [("第 1 組", "只算一次")]

@@ -60,3 +60,7 @@ T 編號、標籤與依賴都未變；未核定的數值以 [SHARED-LIMITS](../.
 - [X] T136 [BF-09]（依賴：T135。）實作 migration `0008_mapping_saved_at`、`MappingVersion.saved_at`、各儲存路徑更新時間、`preview().savedAt`，使 T135 轉綠且既有後端測試全過。
 - [X] T137 [BF-09]（依賴：T136。）新增 `frontend/tests/mapping-draft.test.tsx` 並確認紅燈：無本機修改時 status 顯示「已儲存」與時間；修改一格後顯示「有未儲存變更」且沒有「已儲存」；儲存成功後回到「已儲存」。
 - [X] T138 [BF-09]（依賴：T137。）在 `MappingPreview.tsx` 加入儲存狀態列，使 T137 轉綠且前端全部測試通過。
+
+### 2026-11-17 續作手冊補缺（QF-B 測試缺口與修正；依 analyze 2026-11-17 報告）
+
+- [X] T166 [BF-09]（依賴：T138。）QF-B09 補測：`frontend/tests/mapping-draft.test.tsx`「a failed save never shows as saved」— 儲存失敗（503）時狀態維持「有未儲存變更」、不顯示「已儲存」、本機修改保留，再按儲存成功；`backend/tests/integration/test_mapping_draft.py::test_student_cannot_save_a_mapping`（學生 401）。兩者首次執行即綠（既有行為，本任務把它固定成測試，不改程式）。

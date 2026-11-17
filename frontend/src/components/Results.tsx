@@ -346,6 +346,8 @@ interface ExportPreview {
   unsubmittedQuestions: number;
   submittedNoWinnerQuestions: number;
   submittedNoWinnerParts: number;
+  /** Handbook QF-B06: correctness mode, parts not yet decided (never counted as "no winner"). */
+  pendingParts?: number;
   csvRows: number;
   published?: boolean;
 }
@@ -372,6 +374,7 @@ function ExportStats({ activityId, round }: { activityId: string; round?: number
           <li>共 {stats.questionCount} 題、{stats.targetCells} 個答案格</li>
           <li>無人提交 {stats.unsubmittedQuestions} 題</li>
           <li>有人提交但無勝出：{stats.submittedNoWinnerQuestions} 題、{stats.submittedNoWinnerParts} 個小題</li>
+          {!!stats.pendingParts && <li>尚未判定到能確定結果：{stats.pendingParts} 個小題（不算無勝出）</li>}
           <li>結果 CSV 有效提交 {stats.csvRows} 筆</li>
           {stats.published === false && <li>正確性模式尚未公布：數字依目前判定計算，公布後才能產生完成版。</li>}
         </ul>

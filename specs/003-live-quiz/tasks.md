@@ -633,3 +633,11 @@ args 見外部證據 `teacher-implementation-14/16-args.txt`；細節見外部 `
 - [X] T151 [BF-05] [009a]（依賴：T150。）實作 migration `0010_answer_judgments`、`PUT /mode`、`mapping.preview.mode`，使 T150 轉綠。
 - [X] T152 [BF-05] [009b]（依賴：T151。）在 `test_correctness.py` 寫 ⑤ 原例並確認紅燈：A 第 1 (1)對(2)錯、B 第 2 兩題對 → (1) A、(2) B 且完成版分別回填；A(2) 未判定 → (2) 未定；全錯 → 無勝出不回填；A、B 各 1 次勝出、無題組勝出；單題勝出 1 次；速度模式不可判定。
 - [X] T153 [BF-05] [009b]（依賴：T152。）實作 `correctness.py`、`AnswerJudgment`、`PUT /judgments`、結果與摘要的正確性欄位、`_winner_writes` 逐小題寫入，使 T152 轉綠且既有測試全過。
+
+### 2026-11-17 續作手冊補缺（QF-B 測試缺口與修正；依 analyze 2026-11-17 報告）
+
+- [X] T167 [BF-01] [BF-08]（依賴：T146,T134。）QF-B01／BF01-R08 失敗測試：`test_question_text.py::test_next_round_inherits_the_question_text_setting_and_can_change_before_start`（第 2 輪匯入沿用第 1 輪的題目文字設定、開賽前可改、開始後 409）與 `test_a_round_one_reimport_still_defaults_to_off`；確認紅燈（第 2 輪原為 false）。放在 003 是因為需要輪次（002 不能依賴 003）。
+- [X] T168 [BF-01] [BF-08]（依賴：T167。）實作 `mapping._inherited_question_text`：第 2 輪起的 .xlsx 匯入以上一輪凍結映射的 `show_question_text` 為預設，第 1 輪維持關閉，使 T167 轉綠。原生來源仍不可開啟。
+- [X] T169 [BF-09] [BF-08]（依賴：T143,T138。）QF-B09 補測：`test_mapping_draft.py::test_save_targets_only_the_editable_round_and_a_stale_save_changes_nothing`（作答中不可儲存；準備第 2 輪時儲存只改第 2 輪；舊 revision 的儲存 409 且 savedAt 不變；第 1 輪映射 revision／saved_at 不變）。首次執行即綠（既有行為）。
+- [X] T170 [BF-08]（依賴：T146。）QF-B08 補測（`test_rounds.py`）：兩輪相同題號各自排名與勝出；新連線與重建的 app（同一資料庫，模擬服務重啟）仍是同一組、目前輪，第 1 輪結果不變；兩個分頁同時按開始下一輪只切換一次（第二個請求因既有的重送安全回 200，current_round=2、rounds 只有 2 列）。首次執行即綠；並發案例原先假設第二個請求回 409，依既有的開始重送安全語意更正斷言。
+- [X] T171 [BF-05]（依賴：T153。）QF-B05 補測（`test_correctness.py`）：A／B／C 三組 — A(1) 錯、B(1) 對時 C 可保持未判定，(2) 由 A 勝出；原始順位不因判定改寫；公布前把 B(1) 改錯使 (1) 回到未定、無法公布，判 C(1) 對後由 C 勝出並各自回填；同樣的題組在速度模式仍整份由 A 回填。首次執行即綠（既有行為）。

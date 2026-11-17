@@ -726,7 +726,11 @@
       "status": "PASS",
       "status_note": "自動測試 PASS；人工驗收 NOT_RUN（docs/bonus-manual-test.md）",
       "acceptance": "QF-B01",
-      "history": "docs/history/bonus-split-005-010/README.md"
+      "history": "docs/history/bonus-split-005-010/README.md",
+      "handbook_gap_tasks": [
+        "T167",
+        "T168"
+      ]
     },
     {
       "bonus": "BF-02",
@@ -745,7 +749,10 @@
       "status": "PASS",
       "status_note": "自動測試 PASS；人工驗收 NOT_RUN（docs/bonus-manual-test.md）",
       "acceptance": "QF-B02",
-      "history": "docs/history/bonus-split-005-010/README.md"
+      "history": "docs/history/bonus-split-005-010/README.md",
+      "handbook_gap_tasks": [
+        "T175"
+      ]
     },
     {
       "bonus": "BF-03",
@@ -783,7 +790,10 @@
       "status": "PASS",
       "status_note": "自動測試 PASS；人工驗收 NOT_RUN（docs/bonus-manual-test.md）",
       "acceptance": "QF-B04",
-      "history": "docs/history/bonus-split-005-010/README.md"
+      "history": "docs/history/bonus-split-005-010/README.md",
+      "handbook_gap_tasks": [
+        "T172"
+      ]
     },
     {
       "bonus": "BF-05",
@@ -802,7 +812,11 @@
       "status": "PASS",
       "status_note": "自動測試 PASS；人工驗收 NOT_RUN（docs/bonus-manual-test.md）",
       "acceptance": "QF-B05",
-      "history": "docs/history/bonus-split-005-010/README.md"
+      "history": "docs/history/bonus-split-005-010/README.md",
+      "handbook_gap_tasks": [
+        "T171",
+        "T172"
+      ]
     },
     {
       "bonus": "BF-06",
@@ -821,7 +835,11 @@
       "status": "PASS",
       "status_note": "自動測試 PASS；人工驗收 NOT_RUN（docs/bonus-manual-test.md）",
       "acceptance": "QF-B06",
-      "history": "docs/history/bonus-split-005-010/README.md"
+      "history": "docs/history/bonus-split-005-010/README.md",
+      "handbook_gap_tasks": [
+        "T173",
+        "T174"
+      ]
     },
     {
       "bonus": "BF-07",
@@ -840,7 +858,10 @@
       "status": "PASS",
       "status_note": "自動測試 PASS；人工驗收 NOT_RUN（docs/bonus-manual-test.md）",
       "acceptance": "QF-B07",
-      "history": "docs/history/bonus-split-005-010/README.md"
+      "history": "docs/history/bonus-split-005-010/README.md",
+      "handbook_gap_tasks": [
+        "T172"
+      ]
     },
     {
       "bonus": "BF-08",
@@ -859,7 +880,10 @@
       "status": "PASS",
       "status_note": "自動測試 PASS；人工驗收 NOT_RUN（docs/bonus-manual-test.md）",
       "acceptance": "QF-B08",
-      "history": "docs/history/bonus-split-005-010/README.md"
+      "history": "docs/history/bonus-split-005-010/README.md",
+      "handbook_gap_tasks": [
+        "T170"
+      ]
     },
     {
       "bonus": "BF-09",
@@ -878,7 +902,11 @@
       "status": "PASS",
       "status_note": "自動測試 PASS；人工驗收 NOT_RUN（docs/bonus-manual-test.md）",
       "acceptance": "QF-B09",
-      "history": "docs/history/bonus-split-005-010/README.md"
+      "history": "docs/history/bonus-split-005-010/README.md",
+      "handbook_gap_tasks": [
+        "T166",
+        "T169"
+      ]
     }
   ]
 }

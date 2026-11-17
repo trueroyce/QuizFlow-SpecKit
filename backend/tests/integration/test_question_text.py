@@ -157,3 +157,39 @@ def test_native_source_cannot_turn_text_on(clients, session):
     response = _patch(teacher, activity["id"], {"expectedRevision": preview["revision"], "showQuestionText": True})
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "QUESTION_TEXT_UNSUPPORTED"
+
+
+# ---- 2026-11-17 handbook QF-B01: the next round keeps the setting (T166) ----
+
+
+def test_next_round_inherits_the_question_text_setting_and_can_change_before_start(clients):
+    """QF-B01 / BF01-R08: round 2 starts with round 1's choice; editable before start, locked after."""
+    s = scenario(clients, start=False, workbook=fixture_workbook(GROUP).read_bytes())
+    teacher, base = s["teacher"], f"/api/teacher/activities/{s['id']}"
+    mapping = teacher.get(f"{base}/mapping").json()
+    turned_on = _patch(teacher, s["id"], {"expectedRevision": mapping["revision"], "showQuestionText": True})
+    assert turned_on.status_code == 200, turned_on.text
+    assert teacher.post(f"{base}/start", json={"mappingVersionId": s["mappingVersionId"]}).status_code == 200
+    assert end(s).status_code == 200
+
+    assert teacher.post(f"{base}/rounds").status_code == 201
+    round_two = _upload(teacher, s["id"], fixture_workbook(GROUP).read_bytes())
+    assert round_two["showQuestionText"] is True  # inherited from round 1
+
+    turned_off = _patch(teacher, s["id"], {"expectedRevision": round_two["revision"], "showQuestionText": False})
+    assert turned_off.status_code == 200 and turned_off.json()["showQuestionText"] is False
+    confirmed = teacher.post(f"{base}/mapping/confirm", json={"expectedRevision": turned_off.json()["revision"]})
+    assert confirmed.status_code == 200, confirmed.text
+    started = teacher.post(f"{base}/start", json={"mappingVersionId": confirmed.json()["mappingVersionId"]})
+    assert started.status_code == 200, started.text
+    locked = _patch(teacher, s["id"], {"expectedRevision": confirmed.json()["revision"], "showQuestionText": True})
+    assert locked.status_code == 409
+    question = s["a1"].get(f"/api/activities/{s['id']}/self").json()["questions"][0]
+    assert "text" not in question and all("prompt" not in p for p in question["parts"])
+
+
+def test_a_round_one_reimport_still_defaults_to_off(clients):
+    """Inheritance is only across rounds: a fresh round-1 import keeps the default (off)."""
+    teacher = login_teacher(clients)
+    activity = new_activity(teacher)
+    assert _upload(teacher, activity["id"], fixture_workbook(GROUP).read_bytes())["showQuestionText"] is False

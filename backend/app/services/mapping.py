@@ -179,11 +179,21 @@ def import_workbook(db: Session, store: WorkbookStore, activity: Activity, filen
     db.flush()
     version = MappingVersion(
         id=uuid.uuid4(), activity_id=activity.id, workbook_id=workbook.id, revision=1, status="DRAFT", draft_document=_document(parsed),
-        round_number=round_number,
+        round_number=round_number, show_question_text=_inherited_question_text(db, activity, round_number),
     )
     db.add(version)
     db.commit()
     return version
+
+
+def _inherited_question_text(db: Session, activity: Activity, round_number: int) -> bool:
+    """Handbook QF-B01 (BF01-R08): a next round starts with the previous round's choice; round 1 starts off.
+    The teacher can still change it before the round starts; starting freezes it with the mapping."""
+    if round_number <= 1:
+        return False
+    previous = rounds.frozen_version_id(db, activity, round_number - 1)
+    row = db.get(MappingVersion, previous) if previous is not None else None
+    return bool(row is not None and row.show_question_text)
 
 
 def _source_of(db: Session, store: WorkbookStore, version: MappingVersion) -> bytes:

@@ -1,6 +1,6 @@
 # 002-guided-notes｜Guided Notes 匯入與回填
 
-狀態：Draft；產品測試 NOT_RUN；三張 CLI PNG 已產生並人工看圖（commit 9c80230、80fb068），G1 由使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核。建議 feature branch 為 `002-guided-notes`，尚未建立，也未執行官方 specify。
+狀態：Draft；產品測試 NOT_RUN；三張 CLI PNG 已產生並人工看圖（commit 9c80230、80fb068），G1 由使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核。建議 feature branch 為 `002-guided-notes`，尚未建立，也未執行官方 specify。九項增量改圖後（2026-11-17），新版三張 PNG 人工看圖尚未完成，舊看圖紀錄不適用新版。
 
 ## Clarifications
 
@@ -51,7 +51,7 @@ Given 官方單題、P1 題組及移位／多表 fixture，When 匯入、校正�
 
 前置 feature：001-activity-access。確切依賴與階段 gate 以 [feature-map.json](../feature-map.json) 和 [tasks](tasks.md) 為準。
 
-本 feature 任務：T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030, T065。先讀 [plan](plan.md) 的共享契約章節，僅擴讀必要上下文。
+本 feature 任務：T020, T021, T022, T023, T024, T025, T026, T027, T028, T029, T030, T065；九項增量：T130～T138、T166（BF01-R08 的下一輪沿用與 BF09-R05 的輪次檢查需要輪次，由 003 的 T167～T169 承接）（見「九項增量」一節）。先讀 [plan](plan.md) 的共享契約章節，僅擴讀必要上下文。
 
 Done：範圍內 QF 有實測證據，必要人工檢查完成，三圖與程式一致，雙組同一範圍。P1 未啟用維持 NOT_RUN 並寫原因，不能標 PASS。共同基線、10 個 DEC 與 P1 若要改，須兩組同步處理。
 
@@ -89,9 +89,9 @@ Done：範圍內 QF 有實測證據，必要人工檢查完成，三圖與程式
 
 ### QF-B01 教師選擇顯示題目文字（owner 002；任務 T130～T134）
 
-### User Scenarios & Testing *(mandatory)*
+#### User Scenarios & Testing *(mandatory)*
 
-#### User Story 1 - 教師確認學習單時預覽並選擇是否顯示題目文字（Priority: P1）
+##### User Story 1 - 教師確認學習單時預覽並選擇是否顯示題目文字（Priority: P1）
 
 教師匯入 .xlsx 後，在映射預覽看到「學生端顯示題目文字」開關（預設關閉）。打開後，預覽中每題顯示學生會看到的內容：單題顯示題幹；題組只在各小題旁顯示來源列上的小題提示，不另外拼出共同題幹；來源沒有文字的題目或小題只顯示題號／小題標記。開賽後開關鎖定。
 
@@ -108,16 +108,16 @@ Done：範圍內 QF 有實測證據，必要人工檢查完成，三圖與程式
 5. **Given** 活動已開始，**When** 教師嘗試切換開關，**Then** 被拒並維持原值。
 6. **Given** 開關打開，**When** 學生提交、教師結束並匯出，**Then** 順位、完成版與 CSV 與開關關閉時相同。
 
-#### Edge Cases
+##### Edge Cases
 
 - 移位檔（題號、題目欄位位置改變）：題目文字仍取自解析出的題目格，不用固定座標。
 - 原生 Google 試算表來源：本輪不提供，開關不可打開（伺服器拒絕）。
 - 加分功能前已存在的映射草稿沒有小題提示資料：視為空，退回題號。
 - 題目文字很長：學生端完整顯示並自動換行，不截斷、不擋作答區。
 
-### Requirements *(mandatory)*
+#### Requirements *(mandatory)*
 
-#### Functional Requirements
+##### Functional Requirements
 
 - **BF01-R01**: 系統 MUST 在映射中保存「學生端顯示題目文字」設定，新匯入時預設關閉。
 - **BF01-R02**: 教師 MUST 能在活動開始前切換設定；切換不改變答案格映射，也不使已確認的映射回到草稿。
@@ -128,26 +128,26 @@ Done：範圍內 QF 有實測證據，必要人工檢查完成，三圖與程式
 - **BF01-R06**: 題目文字 MUST NOT 影響提交、順位、結果、完成版與 CSV。
 - **BF01-R07**: 系統 MUST NOT 顯示解答，也不提供手動編輯題目文字（本輪範圍外）。
 
-#### Key Entities
+##### Key Entities
 
 - **MappingVersion.showQuestionText**：布林，預設 false，隨映射凍結。
 - **Question.questionText／QuestionPart.promptText**：確認映射時由草稿複製的來源文字。
 
-### Success Criteria *(mandatory)*
+#### Success Criteria *(mandatory)*
 
 - **SC-006-01**: 開關關閉時，學生端題目回應與加分前逐欄位相同（自動測試）。
 - **SC-006-02**: 單題、題組、移位三份檔案的預覽文字與學生端文字 100% 一致（自動測試）。
 - **SC-006-03**: 開賽後切換開關的請求 100% 被拒（自動測試）。
 - **SC-006-04**: 開與關兩種設定下完成版寫入內容相同（自動測試）。
 
-### Assumptions
+#### Assumptions
 
 - 「小題提示」指題組每一小題所在列的題目格文字（官方題組範本 C5／C6 等）。
 - 預覽的「相符」以同一份保存的文字為準，學生端與教師預覽用相同資料。
 
 ### QF-B09 手動儲存草稿、重開續做（owner 002；任務 T135～T138）
 
-### 既有功能盤點（2026-11-17）
+#### 既有功能盤點（2026-11-17）
 
 | 決議要求 | 現況 | 結論 |
 |---|---|---|
@@ -158,9 +158,9 @@ Done：範圍內 QF 有實測證據，必要人工檢查完成，三圖與程式
 | 不要求自動儲存、捲動位置 | 無 | 符合 |
 | 準備下一輪時不影響上一輪結果 | 已有多輪（003／004） | 跨輪隔離由 QF-B08 的 T144 驗收 |
 
-### User Scenarios & Testing *(mandatory)*
+#### User Scenarios & Testing *(mandatory)*
 
-#### User Story 1 - 教師清楚知道映射是否已儲存，關頁後可續做（Priority: P1）
+##### User Story 1 - 教師清楚知道映射是否已儲存，關頁後可續做（Priority: P1）
 
 教師修改答案格對應後，畫面顯示「有未儲存變更」；按「儲存校正」後顯示「已儲存（時間）」。關閉分頁再打開同一活動，看到的是已儲存的對應。
 
@@ -175,15 +175,15 @@ Done：範圍內 QF 有實測證據，必要人工檢查完成，三圖與程式
 3. **Given** 教師儲存修改後關頁，**When** 重新開啟同一活動，**Then** 修改後的答案格仍在、最後儲存時間不早於儲存當下。
 4. **Given** 教師修改但未儲存就關頁，**When** 重新開啟，**Then** 顯示的是上次儲存的內容（不要求還原未儲存內容）。
 
-#### Edge Cases
+##### Edge Cases
 
 - 儲存失敗（例如版本衝突）：維持「有未儲存變更」與錯誤訊息，不顯示「已儲存」。
 - 已確認的映射再修改並儲存：回到草稿（既有行為），仍顯示已儲存時間。
 - 加分功能前建立的映射沒有儲存時間：以建立時間代替。
 
-### Requirements *(mandatory)*
+#### Requirements *(mandatory)*
 
-#### Functional Requirements
+##### Functional Requirements
 
 - **BF09-R01**: 系統 MUST 在每次成功儲存映射時記錄最後儲存時間，並在預覽回應中提供。
 - **BF09-R02**: 預覽 MUST 在沒有本機修改時明示「已儲存」與時間；有本機修改時明示「有未儲存變更」。
@@ -191,15 +191,15 @@ Done：範圍內 QF 有實測證據，必要人工檢查完成，三圖與程式
 - **BF09-R04**: 系統 MUST NOT 自動儲存。
 - **BF09-R05**（2026-11-17 依手冊 QF-B09 補充）: 儲存失敗時 MUST 保留「有未儲存變更」並可再按儲存重試；儲存端點 MUST 只寫目前可編輯的輪並檢查教師權限；儲存請求所依據的映射版本與伺服器目前版本不符時 MUST 拒絕並提示重新載入，不覆蓋。
 
-#### Key Entities
+##### Key Entities
 
 - **MappingVersion.savedAt**：最後一次成功儲存（匯入、校正、設定切換、確認）的時間。
 
-### Success Criteria *(mandatory)*
+#### Success Criteria *(mandatory)*
 
 - **SC-007-01**: 儲存後重開，已儲存對應保留率 100%（自動測試）。
 - **SC-007-02**: 有本機修改時「已儲存」字樣出現次數為 0（自動測試）。
 
-### Assumptions
+#### Assumptions
 
 - 「重開」指同一位教師之後再開啟同一活動，可能是新的瀏覽器工作階段。

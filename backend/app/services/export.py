@@ -136,12 +136,14 @@ def preview(db: Session, activity: Activity, round_number: int | None = None) ->
     result = _final_results(db, activity.id, number)
     targets = db.execute(select(AnswerTarget).where(AnswerTarget.mapping_version_id == version_id)).scalars().all()
     submitted = [q for q in result["questions"] if q["submissions"]]
-    no_winner_questions = no_winner_parts = 0
+    no_winner_questions = no_winner_parts = pending_parts = 0
     if result.get("mode") == "CORRECTNESS":
+        # Handbook QF-B06 (BF06-R04): an undecided part is still pending, not "submitted without a winner".
         for question in submitted:
-            missing = [p for p in question["parts"] if p["status"] in ("NO_WINNER", "UNDETERMINED")]
-            no_winner_parts += len(missing)
-            if len(missing) == len(question["parts"]):
+            statuses = [p["status"] for p in question["parts"]]
+            pending_parts += statuses.count("UNDETERMINED")
+            no_winner_parts += statuses.count("NO_WINNER")
+            if "WINNER" not in statuses and "UNDETERMINED" not in statuses:
                 no_winner_questions += 1
     view = {
         "round": number,
@@ -156,6 +158,7 @@ def preview(db: Session, activity: Activity, round_number: int | None = None) ->
     }
     if result.get("mode") == "CORRECTNESS":
         view["published"] = bool(result.get("published"))
+        view["pendingParts"] = pending_parts
     return view
 
 

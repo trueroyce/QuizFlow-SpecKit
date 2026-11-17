@@ -237,3 +237,69 @@ def test_rounds_that_do_not_exist_or_are_running_cannot_be_exported(clients):
         assert response.status_code == status, (round_number, response.text)
     assert s["teacher"].get(f"{base(s)}/results.csv", params={"round": 2}).status_code == 409
     assert r2["questions"]
+
+
+# ---- 2026-11-17 handbook QF-B08 gaps (T169) ----
+
+
+def test_same_question_numbers_in_two_rounds_never_mix(clients):
+    """Round 1 and round 2 both have question 1; ranks and winners stay in their own round."""
+    s = scenario(clients)
+    assert submit(s["a1"], s, s["questions"][0], "第一輪甲").status_code == 201
+    assert submit(s["b1"], s, s["questions"][0], "第一輪乙").status_code == 201
+    end(s)
+    r2 = second_round(s, workbook_bytes(3))
+    assert r2["questions"][0]["displayNumber"] == s["questions"][0]["displayNumber"] == "1"
+    assert submit(r2["b1"], r2, r2["questions"][0], "第二輪乙").status_code == 201
+    assert submit(r2["a1"], r2, r2["questions"][0], "第二輪甲").status_code == 201
+    end(r2)
+    one = s["teacher"].get(f"/api/activities/{s['id']}/results", params={"round": 1}).json()["questions"][0]
+    two = s["teacher"].get(f"/api/activities/{s['id']}/results", params={"round": 2}).json()["questions"][0]
+    assert [(x["groupName"], x["rank"]) for x in one["submissions"]] == [("第 1 組", 1), ("第 2 組", 2)]
+    assert [(x["groupName"], x["rank"]) for x in two["submissions"]] == [("第 2 組", 1), ("第 1 組", 2)]
+    assert one["winner"]["groupName"] == "第 1 組" and two["winner"]["groupName"] == "第 2 組"
+
+
+def test_reconnect_and_service_restart_keep_the_group_and_the_current_round(clients, clients_factory, settings):
+    """A new connection (and a new app process over the same database) sees the same group and round."""
+    from app.main import create_app
+
+    s = scenario(clients)
+    submit(s["a1"], s, s["questions"][0], "第一輪")
+    end(s)
+    round_one = s["teacher"].get(f"/api/activities/{s['id']}/results", params={"round": 1}).json()
+    r2 = second_round(s)
+    before = s["a1"].get(f"/api/activities/{s['id']}/self").json()
+
+    restarted = clients_factory(create_app(settings))
+    student, teacher = restarted("a1-again"), restarted("teacher-again")
+    student.cookies.update(s["a1"].cookies)
+    teacher.cookies.update(s["teacher"].cookies)
+    after = student.get(f"/api/activities/{s['id']}/self").json()
+    assert after["round"] == 2 and after["state"] == "ACTIVE"
+    assert after["ownGroup"] == before["ownGroup"] and after["mappingVersionId"] == r2["mappingVersionId"]
+    assert teacher.get(f"/api/activities/{s['id']}/results", params={"round": 1}).json() == round_one
+
+
+def test_two_simultaneous_start_next_requests_switch_the_round_only_once(clients, session):
+    from concurrent.futures import ThreadPoolExecutor
+
+    s = scenario(clients)
+    end(s)
+    assert prepare(s).status_code == 201
+    view = import_and_confirm(s, workbook_bytes(3))
+    other = clients("teacher-second-tab")
+    other.cookies.update(s["teacher"].cookies)
+    body = {"mappingVersionId": view["mappingVersionId"]}
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(c.post, f"{base(s)}/start", json=body) for c in (s["teacher"], other)]
+        codes = sorted(f.result().status_code for f in futures)
+    # Start is retry-safe: the second request sees ACTIVE and returns the same state (200), never a second switch.
+    assert codes == [200, 200], codes
+    session.expire_all()
+    current = session.execute(
+        text("SELECT current_round, state, frozen_mapping_version_id FROM activities WHERE id = :id"), {"id": s["id"]}
+    ).one()
+    assert (current[0], current[1], str(current[2])) == (2, "ACTIVE", view["mappingVersionId"])
+    assert session.execute(text("SELECT count(*) FROM rounds WHERE activity_id = :id"), {"id": s["id"]}).scalar() == 2
+    assert submit(s["b1"], {**s, "mappingVersionId": view["mappingVersionId"]}, s["b1"].get(f"/api/activities/{s['id']}/self").json()["questions"][0], "x").status_code == 201

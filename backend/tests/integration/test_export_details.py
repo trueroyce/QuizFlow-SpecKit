@@ -131,3 +131,24 @@ def test_preview_equals_workbook_equals_csv_in_speed_mode(clients):
 def test_preview_needs_an_ended_round(clients):
     s = scenario(clients)
     assert s["teacher"].get(f"{base(s)}/export-preview").status_code == 409
+
+
+# ---- 2026-11-17 handbook QF-B06: pending is not "no winner" (T172) ----
+
+
+def test_unpublished_undecided_parts_are_pending_not_without_winner(clients):
+    s = _grouped_a_then_b(clients)
+    q = s["questions"][0]
+    judge(s, q, 0, 0, "CORRECT")  # (1) decided; (2) still undecided for A
+    stats = preview(s)
+    assert stats["published"] is False
+    assert stats["pendingParts"] == 1
+    assert stats["submittedNoWinnerParts"] == 0
+    assert stats["submittedNoWinnerQuestions"] == 0
+    assert stats["unsubmittedQuestions"] == 3
+
+
+def test_a_question_with_nothing_judged_yet_is_pending_not_without_winner(clients):
+    s = _grouped_a_then_b(clients)
+    stats = preview(s)
+    assert (stats["pendingParts"], stats["submittedNoWinnerParts"], stats["submittedNoWinnerQuestions"]) == (2, 0, 0)

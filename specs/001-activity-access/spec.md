@@ -1,6 +1,6 @@
 # 001-activity-access｜活動與安全加入
 
-狀態：Draft；產品測試 NOT_RUN；三張 CLI PNG 已產生並人工看圖（commit 9c80230、80fb068），G1 由使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核。建議 feature branch 為 `001-activity-access`，尚未建立，也未執行官方 specify。
+狀態：Draft；產品測試 NOT_RUN；三張 CLI PNG 已產生並人工看圖（commit 9c80230、80fb068），G1 由使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核。建議 feature branch 為 `001-activity-access`，尚未建立，也未執行官方 specify。九項增量改圖後（2026-11-17），新版三張 PNG 人工看圖尚未完成，舊看圖紀錄不適用新版。
 
 ## Clarifications
 
@@ -49,7 +49,7 @@ Given 隔離的教師、A1/A2 同組與 B1 另一組，When 建立兩組並以�
 
 前置 feature：無其他產品 feature；先完成共享基礎。確切依賴與階段 gate 以 [feature-map.json](../feature-map.json) 和 [tasks](tasks.md) 為準。
 
-本 feature 任務：T011, T012, T013, T014, T015, T016, T017, T018, T019。先讀 [plan](plan.md) 的共享契約章節，僅擴讀必要上下文。
+本 feature 任務：T011, T012, T013, T014, T015, T016, T017, T018, T019；九項增量：T123, T124, T125（見「九項增量」一節）。先讀 [plan](plan.md) 的共享契約章節，僅擴讀必要上下文。
 
 Done：範圍內 QF 有實測證據，必要人工檢查完成，三圖與程式一致，雙組同一範圍。P1 未啟用維持 NOT_RUN 並寫原因，不能標 PASS。共同基線、10 個 DEC 與 P1 若要改，須兩組同步處理。
 

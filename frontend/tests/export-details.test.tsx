@@ -38,3 +38,16 @@ describe("pre-export statistics (BF-06)", () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 });
+
+// 2026-11-17 handbook QF-B06 (T172/T173): undecided parts are pending, not "no winner".
+describe("pre-export statistics before publishing (QF-B06)", () => {
+  it("shows the pending parts separately from parts without a winner", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ...STATS, submittedNoWinnerParts: 0, pendingParts: 1, published: false }))));
+    const user = userEvent.setup();
+    render(<ExportPanel activityId="a1" />);
+    await user.click(screen.getByText("匯出前統計"));
+    const list = await screen.findByRole("list", { name: "匯出前統計" });
+    expect(list).toHaveTextContent("有人提交但無勝出：0 題、0 個小題");
+    expect(list).toHaveTextContent("尚未判定到能確定結果：1 個小題（不算無勝出）");
+  });
+});
