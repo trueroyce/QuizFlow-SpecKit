@@ -203,3 +203,33 @@ Done：範圍內 QF 有實測證據，必要人工檢查完成，三圖與程式
 #### Assumptions
 
 - 「重開」指同一位教師之後再開啟同一活動，可能是新的瀏覽器工作階段。
+
+## Google Sheets 為主要來源（2026-11-17 晚；匯入端，寫回原件由 004 主責）
+
+狀態：Draft；改圖後待人工看圖，本節所有檢查 NOT_RUN；真 Google 帳號驗收在條件不足時記 BLOCKED。
+
+**來源與取代關係：** 同 [004「Google Sheets 寫回原件」](../004-results-export/spec.md) 與 [constitution「原生 Google Sheets 寫回原件決議與取代紀錄」](../../.specify/memory/constitution.md)：助教 2026-11-17 公告要求直接串接雲端 Google Sheets 讀寫，`.xlsx` 下載匯入只保留為備用。`common/` 未修改。
+
+### 使用者情境與測試
+
+#### User Story GSI-1 - 老師預設從 Google Sheets 選學習單（Priority: P1）
+
+**Acceptance Scenarios**:
+
+1. **Given** 教師頁「學習單與答案格」，**When** 尚未匯入，**Then** 主要動作是「從 Google 試算表選取」，說明寫明結束後答案會寫回這份試算表、匯入時會先建立備份快照；「上傳 .xlsx（備用）」放在次要位置。
+2. **Given** 尚未連結 Google 帳號，**When** 開啟該頁，**Then** 提示先連結帳號，並保留 .xlsx 備用入口。
+3. **Given** 老師對所選試算表沒有編輯權，**When** 選取，**Then** 拒絕並提示「你對這份試算表沒有編輯權，無法把答案寫回」；不建立快照。
+4. **Given** 帳號授權範圍不足，**When** 選取，**Then** 提示重新連結 Google 帳號；不建立快照。
+5. **Given** 原生來源，**When** 老師看題目文字設定，**Then** 顯示「Google Sheets 來源暫不支援顯示題目文字」，開關不可開啟（QF-B01 本批不做）。
+
+### 需求
+
+- **GSI-R01**：匯入 MUST 在建立快照前檢查原件的編輯權（`capabilities.canEdit`）與帳號授權範圍；不足 MUST 明確拒絕，不留下任何 Drive 副本。
+- **GSI-R02**：既有匯入流程（整份快照、snapshotId ≠ originalId、指紋比對、動態映射）不變；快照即寫回時的備份。
+- **GSI-R03**：教師頁與步驟列 MUST 以 Google Sheets 為主要來源；`.xlsx` 標為備用，解析與映射行為不變。
+- **GSI-R04**：原生來源題目文字 MUST 顯示「Google Sheets 來源暫不支援顯示題目文字」。
+
+### 成功條件
+
+- **SC-GSI-01**（自動，假 Google adapter）：無編輯權或範圍不足時，複製請求數為 0、錯誤碼明確。
+- **SC-GSI-02**（自動，前端）：未匯入時主要按鈕是 Google 選取，.xlsx 標「備用」。

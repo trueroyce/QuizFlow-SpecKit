@@ -246,3 +246,11 @@ c6ead6b722e30d1397941dbef2e7c284da382804e2d201f66308b4b397944114  diagrams/class
 ## 2026-11-17｜加分功能 010：component.puml 的 ExportService 附註（CSV 欄位、匯出前統計與完成版同一 write set）
 
 - 命令：`java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/component.puml"`，exit code 0。人工看圖：**未執行**。
+
+## 2026-11-17 晚｜原生 Google Sheets 寫回原件：三圖修改
+
+- 依據：constitution「原生 Google Sheets 寫回原件決議與取代紀錄」；004 spec「Google Sheets 寫回原件」、002 spec「Google Sheets 為主要來源」。
+- 命令（repo 根目錄）：`java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/*.puml"`，exit code 0；PlantUML 1.2026.9、Temurin 25.0.5。
+- 輸出：class.png 2334×2186、component.png 3511×2015、sequence.png 2163×14803。
+- AI 看圖（作者本身）：未見裁切或文字重疊；不代表人工看圖。
+- 人工看圖：**未執行**，使用者看圖前不進入 plan。
