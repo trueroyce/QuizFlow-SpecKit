@@ -1,6 +1,6 @@
 {
   "baseline": "QF-STARTER-2026-11-05-v1",
-  "requirements_version": "CURRENT-FRD v1.3",
+  "requirements_version": "CURRENT-FRD v1.4 草案（依 2026-11-16 團隊決議修訂，待組長與 OpenSpec 組確認；前版 v1.3）",
   "created_at": "2026-11-05 UTC",
   "status": "DOCUMENT_STARTER_NOT_PRODUCT_ACCEPTANCE",
   "git_tag_created_by_this_assembly": false,
@@ -9,11 +9,11 @@
     "sha256": "65f1818b9fd6a96a0857a5d09a25583b824290a9825a9048341a683edb8bd44b"
   },
   "common_files": {
-    "common/ACCEPTANCE.md": "82137755583be6806cdbdc62b8d3e6b4e4f6ed25a4241f28532877364732f2f0",
-    "common/BASELINE.md": "343156c83fa7cb2e99ee49559d736fba2a05de5311bb63d73b28a6c95c1fa12b",
-    "common/CURRENT-FRD.md": "4ca516f8df41beb8d00c3e17fd9de2c7eda2b42987d2e6aa752b83f7a7f36a2c",
-    "common/DECISIONS.md": "ab0ea4a7442240c1be33475de3174ce0295a5e35958adcee56ec229d4bb2946c",
-    "common/OPEN-GAPS.md": "6b47b9437373cd8b0af1c0f19705bcaa525c5eac361a90be1e86d822407fc738",
+    "common/ACCEPTANCE.md": "836aba7f3bf6d00134356246a6ba2dea961ce8b6acfbf38938de9a2029016b36",
+    "common/BASELINE.md": "11559f426da9c0fc98130eb1192561cc5554e26f9ea11c3800108638e827dd19",
+    "common/CURRENT-FRD.md": "711673a89ff74f3f7c235ef0953c55ce191b0ca7555d9fbedaa743a10fd004af",
+    "common/DECISIONS.md": "3a2950cddb298b003bfba3d74b69369bbb8c3f094a31ff91686209058cd76148",
+    "common/OPEN-GAPS.md": "20cf4ea848d42c10d09c6fadc84a86c29c0eb0f02858a6961f44cc0a7b077059",
     "common/SHARED-LIMITS.md": "4ac5759665d82a930a9b756cb3e144958057041500aef8d1529197a146defbdd",
     "common/SHEETS-FEASIBILITY.md": "52496b250b09a3565a0dcef577a16f28a08a5a40a8436cb0dabea31df3e9c016",
     "common/SOURCE-INDEX.md": "b11b346812dc8ae0dce4bf58c777e580e1d74d80fed007578bfe650cc7dc2a7a"
