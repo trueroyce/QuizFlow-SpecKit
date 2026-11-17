@@ -83,3 +83,15 @@
 | 004-results-export | FR-M07 等（9） | QF-B04、QF-B08（各輪結果與匯出）、QF-B05（公布與鎖定）、QF-B07、QF-B02、QF-B06 | [spec「九項增量」](../specs/004-results-export/spec.md) | [plan](../specs/004-results-export/plan.md) | T049、T056～T064、T088～T110；T126～T129、T144、T145、T147、T148、T154～T165、T172～T175 | `export.py`、`csv_export.py`、`projection.projector_view`、`Results.tsx`、`Review.tsx`、`RoundHistory.tsx`、`ProjectorPage.tsx`、`JoinLink.tsx` | `test_results_export.py`、`test_csv_export.py`、`test_export_details.py`、`test_join_projection.py`、`test_rounds.py`（各輪匯出）、`test_correctness.py`（公布／回顧）、對應前端測試 |
 
 `specs/_shared` 是共用模型、契約與 quickstart，不算第五個 feature；九項在其中只新增 api-contract「加分功能」段。機器可讀的同一份追溯在 `specs/feature-map.json`（`bonus_ids`、`bonus_tests`、`supplementary_acceptance_tasks` 的 QF-B01～B09）與 `docs/traceability.json` 的 `bonus_items`。
+
+## Google Sheets 寫回原件追溯（2026-11-17 晚；本輪影響範圍，不是全系統 T072）
+
+圖面版本：寫回原件改圖經使用者人工看圖通過（commit 39a5e3b）；converge 文字修正（QF-B 命名、標題與圖例、class 補 migration 欄位）後的 PNG 待使用者最後看一次。review 證據欄為作者 AI 核對（Claude Opus 5.5），不是獨立 reviewer。
+
+| # | 設計問題 | 圖元素 | 採用決策 | owner／契約 | 實作 | 測試 | review 證據 |
+|---|---|---|---|---|---|---|---|
+| A9 | 課程要求寫回原 Guided Notes，又不能蓋掉老師或他人的修改 | component「Native ORIGINAL / ONLY winner answer anchors written」「SNAPSHOT / BACKUP」；sequence 匯出段三種情況 | 快照為備份不寫；目標格三態（S／A／其他）；其他格不擋並回報；讀回核對 | 004（T179、T180）；api-contract「Google Sheets 寫回原件」 | `native_sheets.create_export`、`sheets_adapter.cell_value`／`other_changes`／`differences` | `test_write_back_changes_only_the_winning_targets_of_the_original`、`test_a_target_changed_by_someone_stops_everything`、`test_other_edits_in_the_original_are_kept_and_reported`、`test_a_readback_that_does_not_match_is_never_shown_as_done` | AI 核對一致；人工看圖通過（寫回設計） |
+| A10 | 回覆遺失或重送時不重複寫、不寫錯 | sequence「write timeout or outcome unknown」「every target C == A」 | 同一 operationId；重讀原件依三態決定 | 004（T180） | 同上 | `test_a_lost_write_reply_is_unknown_then_confirmed_without_writing_again`、`test_a_write_that_never_happened_is_written_once_on_retry`、`test_a_partly_written_original_is_completed_without_rewriting` | AI 核對一致 |
+| A11 | 寫錯要能回復 | sequence「Restore from snapshot」；class `NATIVE_RESTORE`、`snapshot_values`、`kept_cells` | 只還原仍是本系統寫入值的格 | 004（T182） | `native_sheets.restore`、`POST /exports/{id}/restore` | `test_restore_*` 四個 | AI 核對一致；`kept_cells` 是實作時新增欄位，converge 補進 class 圖 |
+| A12 | 權限不足要明確提示 | component SheetsAdapter 附註、sequence 匯入段 alt | 授權範圍與 canEdit 在任何複製或寫入前檢查 | 002（T176、T177）；004（T179） | `google_oauth.require_write_access`、`sheets_adapter.can_edit` | `test_import_needs_*`、`test_write_back_needs_*` | AI 核對一致；真帳號 NOT_RUN |
+| A13 | 各輪寫各自原件；正確性模式先公布 | sequence「Export only after ENDED (chosen round)」 | 與 .xlsx 路線同一套輪次與公布檢查 | 004（T181） | `native_sheets.exportable_workbook`、`rounds.round_info` 的 `sourceKind`、`RoundHistory` | `test_each_round_writes_its_own_original`、`test_correctness_mode_writes_each_part_from_its_own_winner_only_after_publication`、`rounds.test.tsx` | AI 核對一致 |

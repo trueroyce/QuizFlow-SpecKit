@@ -1,9 +1,9 @@
 """Native Google Sheets path, step 1: the OAuth login itself.
 
-Scope only. This module gets a teacher from "not connected" to "we hold a refresh
-token for their account" and nothing more — no Drive copy, no snapshot, no write-back.
-Those belong to a later task (T077 in docs/traceability.md) once GS-F01 has real
-evidence. Per common/SHEETS-FEASIBILITY.md section 3, scope stays the per-file
+This module gets a teacher from "not connected" to "we hold a refresh token for their
+account", and checks that the stored grant can write (answers are written back to the
+original sheet since 2026-11-17; Drive and Sheets calls themselves live in
+sheets_adapter). Per common/SHEETS-FEASIBILITY.md section 3, scope stays the per-file
 ``drive.file`` grant, tokens are encrypted at rest, and nothing here is reachable
 unless the teacher has supplied their own Google Cloud OAuth web-client — see
 docs/GOOGLE-SHEETS-SETUP.md. We never create that client or request access on their
@@ -178,6 +178,30 @@ def disconnect(db: Session, teacher_id: uuid.UUID) -> None:
     if account is not None:
         db.delete(account)
         db.commit()
+
+
+# Any of these lets the app write a sheet the teacher picked (drive.file covers picker-chosen files).
+WRITE_SCOPES = frozenset(
+    {
+        "https://www.googleapis.com/auth/drive.file",
+        "https://www.googleapis.com/auth/drive",
+        "https://www.googleapis.com/auth/spreadsheets",
+    }
+)
+
+
+def require_write_access(db: Session, teacher_id: uuid.UUID) -> None:
+    """Answers are written back to the teacher's original sheet (2026-11-17), so a grant that
+    cannot write is refused up front, before any Google call, instead of failing later."""
+    account = db.get(GoogleAccount, teacher_id)
+    if account is None:
+        raise ApiError(409, "GOOGLE_NOT_CONNECTED", "尚未連結 Google 帳號。")
+    if not set((account.scope or "").split()) & WRITE_SCOPES:
+        raise ApiError(
+            403,
+            "GOOGLE_SCOPE_INSUFFICIENT",
+            "目前連結的 Google 帳號沒有寫入試算表的權限。請在「Google Sheets 連結」中斷連結後重新連結，並同意存取權限。",
+        )
 
 
 def access_token_for(db: Session, cipher, settings: Settings, teacher_id: uuid.UUID) -> str:

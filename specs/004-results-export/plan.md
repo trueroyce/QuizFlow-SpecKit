@@ -283,3 +283,49 @@ tests/e2e/ui-polish-results.fixture.ts      # 新增
 | 圖 | component.puml：ProjectorUI、redacted projection、ExportService 的 CSV 正確性欄位與 export preview |
 | 測試 | `test_join_projection.py`、`test_rounds.py`、`test_correctness.py`、`test_export_details.py`、`test_csv_export.py` 與對應前端測試 |
 | 相依 | T126 依 T123（001）與 F004_P0；T144 依 T143、T154 依 T153（003） |
+
+## Google Sheets 寫回原件規劃（2026-11-17 晚；需求見 spec「Google Sheets 寫回原件」）
+
+Diagram First：三張圖已依寫回原件修改並以 CLI 重新產生 PNG，使用者 2026-11-17 晚人工看圖通過（claude.ai 協助判讀；紀錄見 diagram-render-log.md）。本規劃依該版圖面。
+
+### 摘要
+
+原生來源的匯出不再複製完成版，改為把勝出答案寫回 `Workbook.original_id`。匯入時的整份快照（`snapshot_id`）是備份與比對基準。`sheets_adapter` 仍是唯一和 Google 溝通的模組；`native_sheets` 負責規則（寫入前三態比對、讀回、冪等、還原）；`export._winner_writes` 仍是唯一勝出來源。
+
+### 決策（每項附理由）
+
+| # | 決策 | 理由 |
+|---|---|---|
+| D1 | 寫入前讀快照與原件，對每個目標格比較：快照值 S、預期答案 A、目前值 C。任何 C ∉ {S, A} → `TARGET_CHANGED`，一格不寫。全部 C = A → 已完成、不再寫。否則只寫 C = S 的格 | 同一規則同時處理「被別人改過」與「上次寫到一半／回覆遺失」，不需要另外的狀態機 |
+| D2 | 目標格以外與快照不同的格數記為 `other_changes`，不阻擋；讀回時目標格以外必須與寫入前讀到的原件完全相同 | 使用者決定；老師改標題不應擋匯出，但本系統不能動到它們 |
+| D3 | 比較值時只比 `userEnteredValue`（目標格）；格式、註解、驗證不在目標格比較範圍，但讀回時目標格的非值屬性必須與寫入前相同 | 寫入只用 `userEnteredValue` 遮罩，格式不該變 |
+| D4 | 授權檢查：`google_oauth.require_write_access(db, teacher_id)` 讀 `GoogleAccount.scope`，需含 `drive.file`、`drive` 或 `spreadsheets` 其一；編輯權用 Drive `capabilities.canEdit`（`file_info` 多要這個欄位）。匯入（建立快照前）與寫回（寫入前）都檢查 | 不足時在呼叫 Google 前就明確失敗（`GOOGLE_SCOPE_INSUFFICIENT` 403、`GOOGLE_NO_EDIT_PERMISSION` 403） |
+| D5 | 還原是另一種匯出紀錄 `kind = NATIVE_RESTORE`，有自己的操作編號；只把 C = A 的格改回 S，C = S 的格已是還原狀態，其他值列出不動 | 冪等規則與寫回對稱，重送安全 |
+| D6 | `ExportArtifact` 新增 `target_id`（被寫入的原件 ID）、`snapshot_values`（目標格的快照值，JSON）、`other_changes`（整數）；`kind` 允許 `NATIVE_RESTORE`。舊欄位 `completed_id` 保留給 2026-11-17 前產生的紀錄，新流程不再寫入 | migration 0011；不刪舊資料 |
+| D7 | 原生匯出改用 `rounds.resolve_round`、`require_ended`、`awaiting_publication` 與 `rounds.frozen_version_id`，和 xlsx 路線相同；每輪的 Workbook 決定寫入哪份原件 | 修正既有兩個缺口（只能匯出目前輪、正確性模式未檢查公布） |
+| D8 | `rounds.round_info` 每輪多回 `sourceKind`；前端 `RoundHistory` 依各輪來源決定寫回或 xlsx | 各輪可用不同來源 |
+| D9 | 前端：寫回按鈕「寫回原本的 Google 試算表」、成功後顯示寫入格數、原件其他修改提示、原件連結與「還原為匯入時的內容」（需確認）；`TARGET_CHANGED` 列出格子 | GSW-1～4 |
+
+### 結構
+
+| 檔案 | 變更 |
+|---|---|
+| `backend/migrations/versions/0011_native_write_back.py` | ExportArtifact 三欄、kind 檢查加 `NATIVE_RESTORE` |
+| `backend/app/models.py` | 對應欄位 |
+| `backend/app/services/google_oauth.py` | `require_write_access` |
+| `backend/app/services/sheets_adapter.py` | `file_info` 加 `canEdit`；`target_values`、`other_changes` 等純函式 |
+| `backend/app/services/native_sheets.py` | `create_export` 改寫回原件；`restore`；`import_source` 加授權與編輯權檢查 |
+| `backend/app/services/rounds.py` | `round_info` 加 `sourceKind` |
+| `backend/app/api/teacher.py` | 匯出帶 round；`POST /exports/{id}/restore` |
+| `frontend/src/components/Results.tsx`、`RoundHistory.tsx`、`pages/TeacherPage.tsx` | 寫回、還原、各輪來源 |
+| `backend/tests/fake_google.py` | `canEdit` 與他人編輯的模擬 |
+| `backend/tests/integration/test_native_sheets.py` | 改寫完成版副本案例為寫回原件；新增安全要求案例 |
+| `frontend/tests/native-sheets.test.tsx` | 寫回與還原 |
+
+### 驗證方式
+
+自動：pytest（假 Google adapter）、vitest、typecheck、build、e2e（e2e 不連 Google）。人工：真 Google 帳號步驟見 `docs/bonus-manual-test.md`「Google Sheets 寫回原件」，結果記 results.csv 的 QF-GSW 與 GS-F 列，未做為 NOT_RUN。
+
+### 複雜度追蹤
+
+無新服務、無新元件；Google 呼叫仍集中在 `sheets_adapter`。

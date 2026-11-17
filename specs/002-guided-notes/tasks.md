@@ -64,3 +64,9 @@ T 編號、標籤與依賴都未變；未核定的數值以 [SHARED-LIMITS](../.
 ### 2026-11-17 續作手冊補缺（QF-B 測試缺口與修正；依 analyze 2026-11-17 報告）
 
 - [X] T166 [BF-09]（依賴：T138。）QF-B09 補測：`frontend/tests/mapping-draft.test.tsx`「a failed save never shows as saved」— 儲存失敗（503）時狀態維持「有未儲存變更」、不顯示「已儲存」、本機修改保留，再按儲存成功；`backend/tests/integration/test_mapping_draft.py::test_student_cannot_save_a_mapping`（學生 401）。兩者首次執行即綠（既有行為，本任務把它固定成測試，不改程式）。
+
+### 2026-11-17 晚 Google Sheets 為主要來源（匯入端；寫回在 004）
+
+- [X] T176 [GSW]（依賴：T138。）失敗測試（`test_native_sheets.py`）：帳號授權範圍不含寫入所需範圍時匯入回 403 `GOOGLE_SCOPE_INSUFFICIENT`、老師對原件沒有編輯權時回 403 `GOOGLE_NO_EDIT_PERMISSION`，兩者 Drive 複製請求數為 0、沒有 Workbook 列；確認紅燈。
+- [X] T177 [GSW]（依賴：T176。）實作 `google_oauth.require_write_access`、`sheets_adapter.file_info` 取 `capabilities.canEdit`、`native_sheets.import_source` 在複製前檢查，使 T176 轉綠。
+- [X] T178 [GSW]（依賴：T177。）前端：先寫失敗測試（`native-sheets.test.tsx`：Google 就緒時主要按鈕為「從 Google 試算表選取」、.xlsx 標「備用」、尚未連結帳號時提示先連結並保留 .xlsx 入口；`question-text.test.tsx`：原生來源顯示「Google Sheets 來源暫不支援顯示題目文字」），再改 `MappingPreview.tsx` 與 `TeacherPage.tsx` 步驟列文字。

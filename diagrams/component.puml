@@ -4,13 +4,13 @@ left to right direction
 skinparam componentStyle rectangle
 skinparam shadowing false
 skinparam defaultFontName SansSerif
-title QuizFlow - Component blueprint (specify-stage DRAFT)
+title QuizFlow - Component blueprint\n設計先行引導，現已實作；圖碼核對見 docs/diagram-code-review.md
 
 actor Teacher
 actor "Student member" as Student
 component TeacherUI
 component StudentUI
-component "ProjectorUI\n(bonus BF-04, no admin actions)" as ProjectorUI
+component "ProjectorUI\n(bonus QF-B04, no admin actions)" as ProjectorUI
 package "Server-side authorization boundary" {
   component AuthService
   component ActivityService
@@ -37,9 +37,9 @@ TeacherUI --> ProjectionService : poll teacher-scoped snapshot
 StudentUI --> ProjectionService : poll member-scoped snapshot
 TeacherUI --> ExportService : write back after ENDED (correctness: after publish)\nchosen round; preview; restore
 Teacher --> ProjectorUI : opens second tab
-TeacherUI --> ActivityService : join link (BF-03)\nactivity code only, LAN URL if any
+TeacherUI --> ActivityService : join link (QF-B03)\nactivity code only, LAN URL if any
 StudentUI ..> AuthService : QR / link only prefills activity code\n(group password still required)
-ProjectorUI --> ProjectionService : redacted projection (BF-04)\nphase, join link, joined groups,\nsubmitted-group counts only
+ProjectorUI --> ProjectionService : redacted projection (QF-B04)\nphase, join link, joined groups,\nsubmitted-group counts only
 AuthService --> DB : verify identity; lock activity to join\nrecheck phase + current credential version
 ActivityService --> AuthService : require owning teacher
 MappingService --> AuthService : require owning teacher
@@ -69,7 +69,7 @@ note bottom of ProjectionService
   Owning teacher: all submissions/ranks.
   ENDED existing member: public final results.
   Reconnect reads server state before retry.
-  Projector view (BF-04): owning teacher only;
+  Projector view (QF-B04): owning teacher only;
   never passwords, answer text, ranks or winners.
 end note
 note bottom of DB
@@ -98,13 +98,13 @@ note bottom of SheetsAdapter
   GS-F08 uses real teacher + 2 groups, not a fixed winner fixture.
 end note
 note bottom of ExportService
-  BF-02: results CSV lists every valid submission and part with its
+  QF-B02: results CSV lists every valid submission and part with its
   original rank; correctness mode adds verdict and part-winner columns
   (speed-mode CSV unchanged).
-  BF-06: export preview uses the SAME winner write set as the write-back
+  QF-B06: export preview uses the SAME winner write set as the write-back
   (or xlsx fallback copy), so preview = written cells = CSV winner rows.
-  BF-05: correctness-mode workbook only after publication; per-part winners.
-  BF-08: results, CSV, preview and write-back are per round;
+  QF-B05: correctness-mode workbook only after publication; per-part winners.
+  QF-B08: results, CSV, preview and write-back are per round;
   each round writes the original of its own mapping.
 end note
 note bottom of Originals
@@ -113,7 +113,7 @@ note bottom of Originals
   Fallback never overwrites the uploaded file.
 end note
 legend bottom
-  DRAFT only: diagrams precede plan; no implementation or runtime test result.
+  設計先行引導，現已實作；圖碼核對見 docs/diagram-code-review.md.
   Service boxes are logical responsibilities, not a commitment to microservices.
 endlegend
 @enduml

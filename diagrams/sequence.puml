@@ -4,7 +4,7 @@ skinparam shadowing false
 skinparam defaultFontName SansSerif
 skinparam maxMessageSize 75
 autonumber
-title QuizFlow - Atomic submission, ending and export (specify-stage DRAFT)
+title QuizFlow - Atomic submission, ending and export\n設計先行引導，現已實作；圖碼核對見 docs/diagram-code-review.md
 actor "Student member" as Member
 participant StudentUI
 participant SubmissionService as Submit
@@ -168,7 +168,7 @@ else unauthorized or state not ACTIVE
   Activity --> Teacher : rejected or already ended
 end
 
-== Next round (BF-08): prepare while students keep the ended round ==
+== Next round (QF-B08): prepare while students keep the ended round ==
 Teacher -> Activity : prepare next round (owning teacher)
 Activity -> DB : BEGIN; SELECT activity FOR UPDATE
 alt current round ENDED and no preparing round (and published if CORRECTNESS)
@@ -196,7 +196,7 @@ else new request with old mapping version
   Submit --> StudentUI : 409 MAPPING_FROZEN; never counted in the new round
 end
 
-== Correctness mode (BF-05): judge, fall back per part, publish ==
+== Correctness mode (QF-B05): judge, fall back per part, publish ==
 Teacher -> Export : set verdict (question, group, part) = CORRECT / WRONG / none
 Export -> DB : lock activity; require ENDED + CORRECTNESS + not published
 loop each part
@@ -277,11 +277,11 @@ note over Export,Originals
   Unanswered targets are never written.
   Treat =,+,-,@ prefixes as answer text, not executable formulas.
   SPEED: a grouped-question winner supplies every part; never mix groups.
-  CORRECTNESS (BF-05, after publish): each part is written from its own
+  CORRECTNESS (QF-B05, after publish): each part is written from its own
   per-part winner; a part without a winner is left unchanged.
 end note
 legend bottom
-  DRAFT blueprint before plan; no implementation or concurrency tests executed.
+  設計先行引導，現已實作；圖碼核對見 docs/diagram-code-review.md.
   Native Google Sheets is the primary route; .xlsx is the fallback.
 endlegend
 @enduml

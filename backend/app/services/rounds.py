@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.errors import ApiError
-from app.models import Activity, MappingVersion, Round
+from app.models import Activity, MappingVersion, Round, Workbook
 
 MODES = ("SPEED", "CORRECTNESS")
 
@@ -135,11 +135,26 @@ def round_info(db: Session, activity: Activity) -> dict[str, Any]:
     if not rows:
         rows = [Round(activity_id=activity.id, number=1, mode="SPEED")]
     preparing = activity.current_round + 1 if activity.state == "ENDED" and any(r.number == activity.current_round + 1 for r in rows) else None
+    # Each round's latest imported source decides how it is exported (Google write-back or .xlsx).
+    sources: dict[int, str] = {}
+    for number, kind in db.execute(
+        select(MappingVersion.round_number, Workbook.source_kind)
+        .join(Workbook, Workbook.id == MappingVersion.workbook_id)
+        .where(MappingVersion.activity_id == activity.id)
+        .order_by(MappingVersion.created_at, MappingVersion.revision)
+    ):
+        sources[number] = kind
     return {
         "current": activity.current_round,
         "preparing": preparing,
         "rounds": [
-            {"number": r.number, "state": round_state(activity, r.number), "mode": r.mode, **({"published": True} if r.published_at else {})}
+            {
+                "number": r.number,
+                "state": round_state(activity, r.number),
+                "mode": r.mode,
+                "sourceKind": sources.get(r.number),
+                **({"published": True} if r.published_at else {}),
+            }
             for r in rows
             if r.number <= activity.current_round + 1
         ],

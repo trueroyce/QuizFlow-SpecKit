@@ -245,7 +245,9 @@ def choose_google_source(
     teacher: TeacherSession = Depends(require_teacher),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Copy a native Google Sheet into a frozen snapshot and use it as the activity's source."""
+    """Copy a native Google Sheet into a frozen snapshot and use it as the activity's source.
+    The answers are written back to that sheet later, so the grant must be able to write."""
+    google_oauth.require_write_access(db, teacher.teacher_id)
     state = request.app.state
     token = google_oauth.access_token_for(db, state.cipher, google_config.settings_for(db, state.cipher, state.settings), teacher.teacher_id)
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
@@ -415,14 +417,44 @@ def create_export(
 ) -> JSONResponse:
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
     if body.kind == "sheets":
-        native_sheets.exportable_workbook(db, activity)
-        state = request.app.state
-        token = google_oauth.access_token_for(db, state.cipher, google_config.settings_for(db, state.cipher, state.settings), teacher.teacher_id)
-        status, view = native_sheets.create_export(db, activity, token, body.operationId)
+        # Writes the winning answers back into the original Google Sheet (2026-11-17).
+        native_sheets.exportable_workbook(db, activity, body.round)
+        token = _write_token(request, db, teacher)
+        status, view = native_sheets.create_export(db, activity, token, body.operationId, body.round)
         return JSONResponse(view, status_code=status)
     status, view = export.create_export(
         db, request.app.state.workbook_store, request.app.state.export_store, activity, body.kind, body.operationId, body.round
     )
+    return JSONResponse(view, status_code=status)
+
+
+class RestoreRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    operationId: str = Field(min_length=1, max_length=128)
+
+
+def _write_token(request: Request, db: Session, teacher: TeacherSession) -> str:
+    google_oauth.require_write_access(db, teacher.teacher_id)
+    state = request.app.state
+    return google_oauth.access_token_for(db, state.cipher, google_config.settings_for(db, state.cipher, state.settings), teacher.teacher_id)
+
+
+@router.post("/activities/{activity_id}/exports/{export_id}/restore")
+def restore_export(
+    activity_id: uuid.UUID,
+    export_id: uuid.UUID,
+    body: RestoreRequest,
+    request: Request,
+    teacher: TeacherSession = Depends(require_teacher),
+    db: Session = Depends(get_db),
+) -> JSONResponse:
+    """Put the snapshot values back into the answer cells this app wrote (only those still unchanged)."""
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
+    source = export.owned_export(db, activity, export_id)
+    if source.kind != native_sheets.SOURCE_KIND or source.status != "COMPLETE":
+        raise ApiError(409, "INVALID_REQUEST", "只能還原已完成的 Google 試算表寫回。")
+    token = _write_token(request, db, teacher)
+    status, view = native_sheets.restore(db, activity, token, export_id, body.operationId)
     return JSONResponse(view, status_code=status)
 
 
@@ -436,7 +468,7 @@ def export_status(
 ) -> dict[str, Any]:
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
     artifact = export.owned_export(db, activity, export_id)
-    if artifact.kind == native_sheets.SOURCE_KIND:
+    if artifact.kind in (native_sheets.SOURCE_KIND, native_sheets.RESTORE_KIND):
         return native_sheets.status(artifact)
     return export.export_status(db, request.app.state.workbook_store, activity, export_id)
 

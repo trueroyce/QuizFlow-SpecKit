@@ -4,7 +4,18 @@ import { useState } from "react";
 import { ExportPanel, Results } from "./Results";
 import { Review } from "./Review";
 
-export function RoundHistory({ activityId, current, native = false }: { activityId: string; current: number; native?: boolean }) {
+export function RoundHistory({
+  activityId,
+  current,
+  native = false,
+  sources = {},
+}: {
+  activityId: string;
+  current: number;
+  native?: boolean;
+  // Each round's source kind (from the snapshot's round info): a Google round is written back, an .xlsx round downloaded.
+  sources?: Record<number, string | null | undefined>;
+}) {
   const [chosen, setChosen] = useState(current);
   const numbers = Array.from({ length: current }, (_, i) => i + 1);
   return (
@@ -18,7 +29,12 @@ export function RoundHistory({ activityId, current, native = false }: { activity
         </select>
       </label>
       <h2>第 {chosen} 輪結果</h2>
-      <ExportPanel key={`e${chosen}`} activityId={activityId} native={native && chosen === current} round={chosen} />
+      <ExportPanel
+        key={`e${chosen}`}
+        activityId={activityId}
+        native={sources[chosen] ? sources[chosen] === "NATIVE_SHEETS" : native && chosen === current}
+        round={chosen}
+      />
       <Results key={`r${chosen}`} activityId={activityId} teacher round={chosen} />
       <Review key={`v${chosen}`} activityId={activityId} round={chosen} />
     </section>

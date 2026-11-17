@@ -82,6 +82,10 @@ class FakeGoogle:
     def copies_of(self, prefix: str) -> list[str]:
         return [f["id"] for f in self.files.values() if f["appProperties"].get(adapter.OPERATION_KEY, "").startswith(prefix)]
 
+    def edit_cell(self, file_id: str, anchor: str, text: str, sheet: int = 0) -> None:
+        """Someone else types into the file directly in Google Sheets."""
+        self.files[file_id]["sheets"][sheet]["cells"].setdefault(anchor, {})["userEnteredValue"] = {"stringValue": text}
+
     def cell(self, file_id: str, anchor: str, sheet: int = 0) -> dict[str, Any]:
         return self.files[file_id]["sheets"][sheet]["cells"].get(anchor, {})
 
@@ -135,7 +139,11 @@ class FakeGoogle:
                 return httpx.Response(file["permissions_status"], json={"error": {"code": file["permissions_status"]}})
             # Unknown to the model unless a test set it: Google may omit the field.
             return httpx.Response(200, json={} if file.get("permissions") is None else {"permissions": file["permissions"]})
-        return httpx.Response(200, json={"id": file["id"], "name": file["name"], "mimeType": file["mimeType"]})
+        body = {"id": file["id"], "name": file["name"], "mimeType": file["mimeType"]}
+        if "capabilities" in (params or {}).get("fields", ""):
+            # Google reports what the signed-in account may do with this file; a test can take edit away.
+            body["capabilities"] = {"canEdit": file.get("canEdit", True), "canCopy": True, "canAddChildren": True}
+        return httpx.Response(200, json=body)
 
     def _list(self, params: dict[str, Any], body: dict[str, Any]) -> httpx.Response:
         match = re.search(r"value='((?:[^'\\]|\\.)*)'", params["q"])
@@ -203,7 +211,11 @@ class FakeGoogle:
             if area["sheetId"] not in by_id:
                 return httpx.Response(400, json={"error": {"code": 400}})
             anchor = f"{adapter.column_letters(area['startColumnIndex'])}{area['startRowIndex'] + 1}"
-            staged.append((by_id[area["sheetId"]], anchor, update["rows"][0]["values"][0]["userEnteredValue"]))
+            # With the userEnteredValue mask, a cell given no value is emptied (Sheets API updateCells).
+            staged.append((by_id[area["sheetId"]], anchor, update["rows"][0]["values"][0].get("userEnteredValue")))
         for sheet, anchor, value in staged:
-            sheet["cells"].setdefault(anchor, {})["userEnteredValue"] = value
+            if value is None:
+                sheet["cells"].get(anchor, {}).pop("userEnteredValue", None)
+            else:
+                sheet["cells"].setdefault(anchor, {})["userEnteredValue"] = value
         return httpx.Response(200, json={"replies": [{}] * len(staged)})

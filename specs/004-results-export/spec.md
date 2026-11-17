@@ -411,7 +411,7 @@ Done：範圍內 QF 有實測證據，必要人工檢查完成，三圖與程式
 **Acceptance Scenarios**:
 
 1. **Given** 老師對原件只有檢視或註解權限，**When** 匯入或寫回，**Then** 明確提示「你對這份試算表沒有編輯權」，不建立寫入紀錄、不寫任何格。
-2. **Given** 帳號實際授權範圍不含寫入所需範圍（`GoogleAccount.scope` 不含 `drive.file` 或 `spreadsheets`），**When** 匯入或寫回，**Then** 提示重新連結 Google 帳號，不默默失敗。
+2. **Given** 帳號實際授權範圍不含寫入所需範圍（`GoogleAccount.scope` 不含 `drive.file`、`drive`、`spreadsheets` 任一），**When** 匯入或寫回，**Then** 提示重新連結 Google 帳號，不默默失敗。
 3. **Given** Google 回 401／403／404／429 或逾時，**When** 寫回，**Then** 顯示可理解的錯誤；逾時記為「結果未知」，引導用同一按鈕重新查證。
 
 #### User Story GSW-5 - 正確性模式與多輪（Priority: P1）
@@ -433,14 +433,14 @@ Done：範圍內 QF 有實測證據，必要人工檢查完成，三圖與程式
 ### 需求
 
 - **GSW-R01**：原生 Google Sheets 來源的匯出 MUST 寫入原件（originalId）的勝出目標格；MUST NOT 寫入快照；MUST NOT 另建完成版副本。
-- **GSW-R02**：寫入前 MUST 讀原件，確認每個目標格的值等於快照值（或等於本次預期答案，見重試）；有任何目標格是第三種值 MUST 停止、一格不寫，回報這些格子。
+- **GSW-R02**：寫入前 MUST 讀原件，確認每個目標格的值等於快照值（或等於本次預期答案，見重試）；有任何目標格是第三種值 MUST 停止（409 `TARGET_CHANGED`）、一格不寫，回報這些格子。
 - **GSW-R03**：目標格以外與快照不同 MUST NOT 阻擋；MUST 回報差異格數並保留。
 - **GSW-R04**：寫入 MUST 只含目標格、以文字（stringValue）寫入、以 `userEnteredValue` 欄位遮罩一次送出；目標格的格式、註解、驗證不變。
 - **GSW-R05**：寫入後 MUST 讀回整份原件：目標格等於預期答案，目標格以外與寫入前讀到的完全相同；不一致 MUST 標示驗證失敗、不顯示成功。
 - **GSW-R06**：同一操作編號重送 MUST 冪等：已完成直接回原結果；回覆遺失時依原件現況（全是答案／全是快照值／混合）決定完成、寫入或補寫，不重複、不錯位。
 - **GSW-R07**：MUST 提供還原：只把仍等於本系統寫入值的目標格改回快照值，其餘列出不動；還原後讀回核對；還原也有操作編號與冪等。
 - **GSW-R08**：匯入與寫回前 MUST 檢查老師對原件有編輯權（Drive `capabilities.canEdit`）；不足 MUST 回明確錯誤。
-- **GSW-R09**：匯入與寫回前 MUST 檢查 `GoogleAccount.scope` 含寫入所需範圍；不足 MUST 提示重新連結。
+- **GSW-R09**：匯入與寫回前 MUST 檢查 `GoogleAccount.scope` 含寫入所需範圍（`drive.file`、`drive`、`spreadsheets` 其一）；不足 MUST 提示重新連結。
 - **GSW-R10**：正確性模式 MUST 先公布才能寫回，逐小題寫入（與 BF05-R04、R07 同一勝出來源）；MUST 可指定輪次，各輪寫入該輪映射所屬的原件（BF08-R07）。
 - **GSW-R11**：匯出前統計（BF06）在原生來源 MUST 以同一寫入集合計算，並標示「將寫入原本的 Google 試算表」。
 - **GSW-R12**：教師頁 MUST 以 Google Sheets 為主要來源與匯出方式；`.xlsx` 上傳與下載完成版標為備用，行為不變。

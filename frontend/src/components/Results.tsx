@@ -282,29 +282,77 @@ interface ExportView {
   unpreservedObjects: string[];
   downloadPath: string | null;
   openUrl?: string | null;
+  writtenCells?: number;
+  otherChanges?: number;
 }
 
+interface CellRef {
+  sheet: string;
+  anchor: string;
+}
+
+interface RestoreView {
+  id: string;
+  status: string;
+  restoredCells: number;
+  keptCells: CellRef[];
+  openUrl: string | null;
+}
+
+const WRITE_BACK = "寫回原本的 Google 試算表";
+
 export function ExportPanel({ activityId, native = false, round }: { activityId: string; native?: boolean; round?: number }) {
-  // A native copy keeps one operation id, so pressing again checks the earlier attempt instead of copying twice.
+  // A write-back keeps one operation id, so pressing again checks the earlier attempt instead of writing twice.
+  // A restore starts a new one, so writing back afterwards is a fresh operation.
   const nativeOperation = useRef(newId());
+  const restoreOperation = useRef(newId());
   const [view, setView] = useState<ExportView | null>(null);
+  const [restored, setRestored] = useState<RestoreView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [changedCells, setChangedCells] = useState<CellRef[]>([]);
   const [busy, setBusy] = useState(false);
+  const roundField = round !== undefined ? { round } : {};
 
   async function create() {
     setBusy(true);
     setError(null);
+    setChangedCells([]);
+    setRestored(null);
     try {
       setView(
         await request<ExportView>(`/api/teacher/activities/${activityId}/exports`, {
           method: "POST",
           json: native
-            ? { kind: "sheets", operationId: nativeOperation.current }
-            : { kind: "xlsx", operationId: newId(), ...(round !== undefined ? { round } : {}) },
+            ? { kind: "sheets", operationId: nativeOperation.current, ...roundField }
+            : { kind: "xlsx", operationId: newId(), ...roundField },
         }),
       );
     } catch (caught) {
+      const failure = caught as ApiRequestError;
       setView(null);
+      setError(failure.message);
+      if (failure.code === "TARGET_CHANGED") setChangedCells((failure.details?.cells as CellRef[] | undefined) ?? []);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function restore() {
+    if (!view) return;
+    if (!window.confirm("確定要把本系統寫入的答案格還原為匯入時的內容嗎？寫回後被其他人改過的格子不會被動到。")) return;
+    setBusy(true);
+    setError(null);
+    try {
+      setRestored(
+        await request<RestoreView>(`/api/teacher/activities/${activityId}/exports/${view.id}/restore`, {
+          method: "POST",
+          json: { operationId: restoreOperation.current },
+        }),
+      );
+      setView(null);
+      nativeOperation.current = newId();
+      restoreOperation.current = newId();
+    } catch (caught) {
       setError((caught as ApiRequestError).message);
     } finally {
       setBusy(false);
@@ -313,16 +361,44 @@ export function ExportPanel({ activityId, native = false, round }: { activityId:
 
   return (
     <section className="card export-panel">
-      <h2>完成版學習單</h2>
+      <h2>{native ? WRITE_BACK : "完成版學習單"}</h2>
+      {native && <p className="muted">只寫入勝出答案的答案格；寫入前會確認這些格子沒被改過，寫入後讀回核對。</p>}
       <button type="button" disabled={busy} onClick={() => void create()}>
-        {busy ? "產生中…" : native ? "建立／驗證 Google 完成版" : "產生完成版"}
+        {busy ? (native ? "寫回中…" : "產生中…") : native ? WRITE_BACK : "產生完成版"}
       </button>
-      <ExportStats activityId={activityId} round={round} />
+      <ExportStats activityId={activityId} round={round} native={native} />
       {error && <p role="alert" className="error">{error}</p>}
+      {changedCells.length > 0 && (
+        <ul aria-label="已被修改的答案格">
+          {changedCells.map((cell) => (
+            <li key={`${cell.sheet}!${cell.anchor}`}>{`${cell.sheet}!${cell.anchor}`}</li>
+          ))}
+        </ul>
+      )}
       {view?.status === "COMPLETE" && view.openUrl && (
         <>
-          {view.noWinners && <p className="notice">本次沒有勝出答案，內容與來源快照相同。</p>}
-          <p><a className="button-link" href={view.openUrl} target="_blank" rel="noopener noreferrer">開啟 Google 完成版（已讀回驗證）</a></p>
+          {view.noWinners ? (
+            <p className="notice">本次沒有勝出答案，沒有寫入任何格子。</p>
+          ) : (
+            <p className="notice">已寫回 {view.writtenCells ?? 0} 格（已讀回核對）。</p>
+          )}
+          {!!view.otherChanges && <p className="warning">原本的試算表有其他修改（{view.otherChanges} 格），已保留未動。</p>}
+          <p><a className="button-link" href={view.openUrl} target="_blank" rel="noopener noreferrer">開啟原本的 Google 試算表</a></p>
+          {!view.noWinners && (
+            <p>
+              <button type="button" className="secondary" disabled={busy} onClick={() => void restore()}>還原為匯入時的內容</button>
+            </p>
+          )}
+        </>
+      )}
+      {restored?.status === "COMPLETE" && (
+        <>
+          <p className="notice">已還原 {restored.restoredCells} 格為匯入時的內容（已讀回核對）。</p>
+          {restored.keptCells.length > 0 && (
+            <p className="warning">
+              以下格子在寫回後被修改過，未還原：{restored.keptCells.map((cell) => `${cell.sheet}!${cell.anchor}`).join("、")}
+            </p>
+          )}
         </>
       )}
       {view?.status === "COMPLETE" && view.downloadPath && (
@@ -354,7 +430,7 @@ interface ExportPreview {
 
 /** Bonus BF-06: figures beside the download buttons, computed by the server from the same winner set
  * as the completed workbook. Read only when opened; no confirmation dialog. */
-function ExportStats({ activityId, round }: { activityId: string; round?: number }) {
+function ExportStats({ activityId, round, native = false }: { activityId: string; round?: number; native?: boolean }) {
   const [stats, setStats] = useState<ExportPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   function load() {
@@ -369,6 +445,7 @@ function ExportStats({ activityId, round }: { activityId: string; round?: number
       {error && <p role="alert" className="error">{error}</p>}
       {stats && (
         <ul aria-label="匯出前統計">
+          {native && <li>將寫入原本的 Google 試算表</li>}
           <li>來源範本：{stats.sourceName ?? "（未知）"}</li>
           <li>預計回填 {stats.fillCells} 格</li>
           <li>共 {stats.questionCount} 題、{stats.targetCells} 個答案格</li>

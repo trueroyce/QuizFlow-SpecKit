@@ -379,6 +379,13 @@ class ExportArtifact(Base):
     written_cells: Mapped[Optional[list[Any]]] = mapped_column(JSONB)
     # Bonus BF-08: each round exports on its own and never overwrites another round's file.
     round_number: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    # Native write-back (2026-11-17, migration 0011): the original written, each target's snapshot
+    # value (the backup a restore puts back), non-target edits kept, and cells a restore left alone.
+    # completed_id above is only for completed copies made before this change.
+    target_id: Mapped[Optional[str]] = mapped_column(Text)
+    snapshot_values: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB)
+    other_changes: Mapped[Optional[int]] = mapped_column(Integer)
+    kept_cells: Mapped[Optional[list[Any]]] = mapped_column(JSONB)
 
     __table_args__ = (
         ForeignKeyConstraint(
@@ -387,7 +394,7 @@ class ExportArtifact(Base):
             name="fk_export_artifacts_round_mapping",
         ),
         UniqueConstraint("activity_id", "operation_id"),
-        CheckConstraint("kind IN ('XLSX','NATIVE_SHEETS','CSV')", name="kind_known"),
+        CheckConstraint("kind IN ('XLSX','NATIVE_SHEETS','NATIVE_RESTORE','CSV')", name="kind_known"),
         CheckConstraint("status IN ('REQUESTED','RUNNING','COMPLETE','FAILED','UNKNOWN')", name="status_known"),
         ForeignKeyConstraint(["activity_id", "mapping_version_id"], ["mapping_versions.activity_id", "mapping_versions.id"]),
     )

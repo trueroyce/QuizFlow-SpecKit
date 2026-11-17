@@ -24,6 +24,9 @@ interface JoinInfo {
 
 // Display only: worked out from what the page already loaded. It never blocks a button or calls the server.
 const STEPS = ["建立活動", "匯入 xlsx", "預覽、校正並確認映射", "開始", "監控", "結束並下載完成版"];
+// Google Sheets is the main route (TA notice 2026-11-17); once an account is ready the steps say so.
+// Without one the .xlsx fallback keeps its wording.
+const GOOGLE_STEPS = ["建立活動", "匯入 Google 試算表", "預覽、校正並確認映射", "開始", "監控", "結束並寫回試算表"];
 
 export function TeacherPage() {
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
@@ -230,7 +233,7 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
         <aside className="tv2-rail" aria-label="教學步驟與活動">
           <h2 className="tv2-rail-h">教學步驟</h2>
           <ol className="steps" aria-label="教學步驟">
-            {STEPS.map((label, index) => (
+            {(googleReady ? GOOGLE_STEPS : STEPS).map((label, index) => (
               <li
                 key={label}
                 className={step !== null && index + 1 < step ? "done" : undefined}
@@ -401,7 +404,7 @@ export function GoogleAccountPanel({ onReady }: { onReady: (ready: boolean) => v
         <>
           <p>已連結：{status.email ?? "（無法取得 email）"}</p>
           {!status.pickerConfigured && <p>尚未設定選檔器（API key 與專案編號），目前只能連結帳號，還不能選取試算表。</p>}
-          {status.pickerConfigured && <p>建立活動後，可在「學習單與答案格」改用原生 Google 試算表。</p>}
+          {status.pickerConfigured && <p>建立活動後，在「學習單與答案格」從 Google 試算表選取；結束後勝出答案會寫回那份試算表。</p>}
           <button type="button" className="secondary" onClick={disconnect}>取消連結</button>
         </>
       )}
@@ -437,6 +440,7 @@ function ActivityPanel({
   // Bonus BF-08: round information reported by the monitor's own polling (no extra request).
   const [round, setRound] = useState<RoundInfo | null>(null);
   const preparing = round?.preparing ?? null;
+  const roundSources = Object.fromEntries((round?.rounds ?? []).map((r) => [r.number, r.sourceKind]));
 
   const step =
     phase === "ENDED" ? 6
@@ -514,7 +518,7 @@ function ActivityPanel({
           onSource={(kind) => setNative(kind === "NATIVE_SHEETS")}
           onStatus={setMappingStatus}
         />
-        <RoundHistory activityId={activityId} current={preparing - 1} native={native} />
+        <RoundHistory activityId={activityId} current={preparing - 1} native={native} sources={roundSources} />
       </>
     );
   }
@@ -528,7 +532,7 @@ function ActivityPanel({
       side={join}
       onResults={() =>
         round && round.current > 1 ? (
-          <RoundHistory key={round.current} activityId={activityId} current={round.current} native={native} />
+          <RoundHistory key={round.current} activityId={activityId} current={round.current} native={native} sources={roundSources} />
         ) : (
           <>
             <ExportPanel activityId={activityId} native={native} />

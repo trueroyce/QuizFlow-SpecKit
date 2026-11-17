@@ -335,7 +335,23 @@ export function MappingPreview({ activityId, onStarted, googleReady = false, onS
         {!mapping && (
           <div className="tv2-import-text">
             <h3>匯入學習單</h3>
-            <p>選擇 .xlsx 學習單後按「匯入」，系統會列出每題的答案格，讓你在確認前檢查。</p>
+            {googleReady ? (
+              <>
+                <p>
+                  從 Google 試算表選取學習單：活動結束後，勝出答案會寫回這份試算表；選取時會先在你指定的資料夾建立一份備份快照，需要時可用它還原。
+                </p>
+                <p>
+                  <button type="button" disabled={busy} onClick={() => void chooseFromGoogle()}>
+                    {pending ? "重新查證 Google 來源" : "從 Google 試算表選取"}
+                  </button>
+                </p>
+              </>
+            ) : (
+              <p>
+                建議先在下方「Google Sheets 連結」連結帳號，直接從 Google 試算表選取並在結束後寫回。尚未連結時，可先用 .xlsx 備用：選擇檔案後按「匯入」，系統會列出每題的答案格，讓你在確認前檢查。
+              </p>
+            )}
+            {googleReady && <p className="muted">備用：上傳 .xlsx</p>}
           </div>
         )}
         <form onSubmit={upload} className="tv2-upload">
@@ -352,21 +368,23 @@ export function MappingPreview({ activityId, onStarted, googleReady = false, onS
             <button type="button" className="secondary" disabled={busy} onClick={() => loadExample("grouped")}>載入題組範例</button>
           </p>
         )}
-        {googleReady && mapping?.status !== "FROZEN" && (
+        {googleReady && mapping && mapping.status !== "FROZEN" && (
           <p className="tv2-examples">
             <button type="button" className="secondary" disabled={busy} onClick={() => void chooseFromGoogle()}>
-              {pending ? "重新查證 Google 來源" : "改用原生 Google 試算表"}
+              {pending ? "重新查證 Google 來源" : "改選 Google 試算表"}
             </button>
           </p>
         )}
       </div>
       {mapping?.sourceKind === "NATIVE_SHEETS" && (
-        <p className="notice">來源是 Google 試算表的凍結快照；原件之後的修改不會影響這個活動。</p>
+        <p className="notice">
+          來源是 Google 試算表。活動使用匯入時建立的備份快照（之後原表的修改不影響題目與答案格）；結束後勝出答案會寫回原本的試算表，快照可用來還原。
+        </p>
       )}
       {(mapping?.warnings.outputFolderSharing === "PUBLIC" || mapping?.warnings.outputFolderSharing === "DOMAIN") && (
         <p className="warning">
           提醒：輸出資料夾目前{mapping.warnings.outputFolderSharing === "PUBLIC" ? "任何知道連結的人都能開啟" : "整個網域的人都能開啟"}，
-          快照與完成版會放在這裡。若不希望學生看到，請先到 Google 雲端硬碟改成不公開。
+          備份快照會放在這裡。若不希望學生看到，請先到 Google 雲端硬碟改成不公開。
         </p>
       )}
       {mapping?.warnings.outputFolderSharing === "UNKNOWN" && (
@@ -690,7 +708,7 @@ function QuestionTextSetting({ mapping, disabled, onChange }: { mapping: Mapping
       </label>
       <p className="muted">
         {native
-          ? "原生 Google 試算表本輪不提供題目文字。"
+          ? "Google Sheets 來源暫不支援顯示題目文字。"
           : frozen
             ? "活動開始後已鎖定，不能再切換。"
             : "只顯示學習單上的題目文字，不顯示解答；題組只顯示各小題的提示。沒有文字的題目只顯示題號。不影響提交、順位與匯出。"}

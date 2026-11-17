@@ -4,7 +4,7 @@
 
 教師匯入 Guided Notes，學生分組搶答，結束後將最快有效答案回填完成版。
 
-**P0 核心功能已在本分支實作（xlsx 路線，操作日誌 2026-11-06），自動測試通過，但人工驗收（T071）尚未進行。** 本機啟動方式見 [quickstart](specs/_shared/quickstart.md)。 47 條 FR、10 個 DEC 及原 T001～T077 都保留；之後陸續追加任務（UI 增量 T078～T122、九項增量 T123～T165，目前最大 T165，實際數量以 `specs/feature-map.json` 為準）；原交接文件中的「全為NOT_RUN」是當時快照；目前僅可依個別測試證據判定，不代表全面驗收。三張 PlantUML 原始圖已有，PNG 已用 CLI 產生並完成人工看圖（commit 9c80230、80fb068；操作日誌 2026-11-05 23:56、23:59）；2026-11-17 九項增量改了三張圖並重新產生 PNG，新版人工看圖尚未完成，各 plan 仍為 provisional。
+**P0 核心功能已在本分支實作（xlsx 路線，操作日誌 2026-11-06），自動測試通過，但人工驗收（T071）尚未進行。** 本機啟動方式見 [quickstart](specs/_shared/quickstart.md)。 47 條 FR、10 個 DEC 及原 T001～T077 都保留；之後陸續追加任務（UI 增量 T078～T122、九項增量 T123～T165，目前最大 T165，實際數量以 `specs/feature-map.json` 為準）；原交接文件中的「全為NOT_RUN」是當時快照；目前僅可依個別測試證據判定，不代表全面驗收。三張 PlantUML 原始圖已有，PNG 已用 CLI 產生並完成人工看圖（commit 9c80230、80fb068；操作日誌 2026-11-05 23:56、23:59）；2026-11-17 九項增量改了三張圖並重新產生 PNG；同日晚間「Google Sheets 寫回原件」改圖後由使用者人工看圖通過，converge 的文字修正版待使用者最後看一次。
 
 **九項增量（2026-11-17）：** QF-B01～B09 依 [Coco 續作手冊](docs/coco-nine-items-handbook.md) 實作在既有 001～004 四個 feature 中（早期拆成 005～010 的設計紀錄移到 [docs/history/bonus-split-005-010](docs/history/bonus-split-005-010/README.md)）；取代關係見 constitution「九項增量決議與取代紀錄」。`common/` 未修改，共同文字提案見 [docs/proposals](docs/proposals/frd-v1.4-nine-items-proposal.md)。
 
@@ -149,7 +149,7 @@ diagrams/                         component / class / sequence .puml
 
 執行 `python3 tools/validate_documents.py` 檢查文件；`--initial` 只適用最初未實作的 77 任務快照，已開發的本分支不要加；比較另一組加 `--peer ../quizflow-openspec`。這不是官方 CLI、PNG 或產品驗收。
 
-共同需求版本仍為 CURRENT-FRD v1.3，來源基線為 QF-STARTER-2026-11-05-v1；四feature結構仍為 QF-FEATURES-v2，本次追加Sheets工程文件修訂，不代表 Git tag。課程截止為 2026-11-30 00:00（當日開始），時區／提交入口仍未確認；.xlsx 回填副本已依續作手冊由 Royce 確認可交（不是助教回覆）。
+共同需求版本仍為 CURRENT-FRD v1.3，來源基線為 QF-STARTER-2026-11-05-v1；四feature結構仍為 QF-FEATURES-v2，本次追加Sheets工程文件修訂，不代表 Git tag。課程截止為 2026-11-30 00:00（當日開始），時區／提交入口仍未確認；.xlsx 回填副本曾依續作手冊由 Royce 確認可交（不是助教回覆）；2026-11-17 助教公告要求直接串接雲端 Google Sheets 讀寫，本線改以「寫回原本的 Google 試算表」為主要路線，.xlsx 只作備用（見 constitution「原生 Google Sheets 寫回原件決議與取代紀錄」與 docs/sources/）。
 
 ## 先驗證Sheets工程風險
 

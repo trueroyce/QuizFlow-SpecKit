@@ -22,7 +22,7 @@ interface TeacherQuestion {
 export interface RoundInfo {
   current: number;
   preparing: number | null;
-  rounds: { number: number; state: "WAITING" | "ACTIVE" | "ENDED"; mode: string; published?: boolean }[];
+  rounds: { number: number; state: "WAITING" | "ACTIVE" | "ENDED"; mode: string; published?: boolean; sourceKind?: string | null }[];
 }
 
 export interface TeacherSnapshot {

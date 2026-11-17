@@ -80,6 +80,7 @@ describe("mapping preview switch (BF-01)", () => {
     stub(mapping({ sourceKind: "NATIVE_SHEETS" }), mapping());
     render(<MappingPreview activityId="a1" onStarted={() => undefined} />);
     expect(await screen.findByRole("checkbox", { name: "學生端顯示題目文字（預設關閉）" })).toBeDisabled();
+    expect(screen.getByText("Google Sheets 來源暫不支援顯示題目文字。")).toBeInTheDocument();
   });
 });
 

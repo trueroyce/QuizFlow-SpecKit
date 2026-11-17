@@ -253,4 +253,13 @@ c6ead6b722e30d1397941dbef2e7c284da382804e2d201f66308b4b397944114  diagrams/class
 - 命令（repo 根目錄）：`java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/*.puml"`，exit code 0；PlantUML 1.2026.9、Temurin 25.0.5。
 - 輸出：class.png 2334×2186、component.png 3511×2015、sequence.png 2163×14803。
 - AI 看圖（作者本身）：未見裁切或文字重疊；不代表人工看圖。
-- 人工看圖：**未執行**，使用者看圖前不進入 plan。
+- 人工看圖：**通過**（2026-11-17 晚，使用者開啟三張 PNG，claude.ai 協助判讀）：component 的 ORIGINAL／BACKUP／xlsx FALLBACK、sequence 寫入前三種情況、讀回核對、UNKNOWN、Restore 段、class 的 ExportArtifact 欄位正確，無截斷、文字可讀。收尾文字修正於 converge 處理後再看一次。
+
+## 2026-11-17 晚｜converge 文字修正（QF-B 命名、標題與圖例、class 補 migration 欄位）
+
+- 依使用者看圖後的收尾要求（授權修改 .puml）：BF-0n → QF-B0n；標題與圖例改為「設計先行引導，現已實作；圖碼核對見 docs/diagram-code-review.md」；class 圖補 Activity `name`、`archived_at`，MappingVersion `revision`、`draft_document`、`saved_at`，ExportArtifact `kept_cells`、`completed_id`。
+- 命令：`java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar -charset UTF-8 "./diagrams/*.puml"`，exit code 0（圖上有中文，加 `-charset UTF-8`）。
+- 輸出：class.png 2345×2345、component.png 3532×2035、sequence.png 2163×14821。
+- 第一次產圖時新欄位寫成 `(... migration 0005)`，PlantUML 視為方法而隱藏；改為方括號後重產並確認顯示。
+- AI 看圖（作者本身）：中文標題與圖例正常、新欄位顯示、無裁切。人工看圖：**待使用者最後看一次**。
+

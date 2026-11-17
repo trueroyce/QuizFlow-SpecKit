@@ -84,7 +84,10 @@
         "T136",
         "T137",
         "T138",
-        "T166"
+        "T166",
+        "T176",
+        "T177",
+        "T178"
       ],
       "depends_on": [
         "001-activity-access"
@@ -284,7 +287,13 @@
         "T172",
         "T173",
         "T174",
-        "T175"
+        "T175",
+        "T179",
+        "T180",
+        "T181",
+        "T182",
+        "T183",
+        "T184"
       ],
       "depends_on": [
         "001-activity-access",
@@ -308,7 +317,9 @@
         "frontend/tests/correctness.test.tsx",
         "backend/tests/integration/test_export_details.py",
         "backend/tests/integration/test_csv_export.py",
-        "frontend/tests/export-details.test.tsx"
+        "frontend/tests/export-details.test.tsx",
+        "backend/tests/integration/test_native_sheets.py",
+        "frontend/tests/native-sheets.test.tsx"
       ]
     }
   ],
@@ -1096,6 +1107,35 @@
     ],
     "T175": [
       "T165"
+    ],
+    "T176": [
+      "T138"
+    ],
+    "T177": [
+      "T176"
+    ],
+    "T178": [
+      "T177"
+    ],
+    "T179": [
+      "T177",
+      "T175"
+    ],
+    "T180": [
+      "T179"
+    ],
+    "T181": [
+      "T180"
+    ],
+    "T182": [
+      "T180"
+    ],
+    "T183": [
+      "T181",
+      "T182"
+    ],
+    "T184": [
+      "T183"
     ]
   },
   "supplementary_acceptance_tasks": {
@@ -1315,6 +1355,15 @@
       "T136",
       "T166",
       "T169"
+    ],
+    "QF-GSW": [
+      "T176",
+      "T177",
+      "T179",
+      "T180",
+      "T181",
+      "T182",
+      "T183"
     ]
   },
   "task_stages": {

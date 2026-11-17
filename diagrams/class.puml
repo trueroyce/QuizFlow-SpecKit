@@ -4,7 +4,7 @@ hide methods
 skinparam shadowing false
 skinparam defaultFontName SansSerif
 skinparam linetype ortho
-title QuizFlow - Domain/data blueprint (specify-stage DRAFT)
+title QuizFlow - Domain/data blueprint\n設計先行引導，現已實作；圖碼核對見 docs/diagram-code-review.md
 
 class Activity {
   id : UUID
@@ -14,7 +14,9 @@ class Activity {
   event_seq : Integer
   frozen_mapping_version_id : UUID [0..1]
   ended_event_seq : Integer [0..1]
-  current_round : Integer = 1 [BF-08]
+  current_round : Integer = 1 [QF-B08]
+  name : String [0..1, activity naming, migration 0005]
+  archived_at : Timestamp [0..1, archive, migration 0006]
 }
 class Round {
   activity_id : UUID
@@ -58,23 +60,26 @@ class MappingVersion {
   activity_id : UUID
   workbook_id : UUID
   status : DRAFT | CONFIRMED | FROZEN
-  round_number : Integer = 1 [BF-08]
+  revision : Integer
+  draft_document : JSON [0..1, editable draft, migration 0002]
+  saved_at : Timestamp [draft save, migration 0008] [QF-B09]
+  round_number : Integer = 1 [QF-B08]
   snapshot_id : String [native]
   canonical_structure_fingerprint : String
   fingerprint_version : String
-  show_question_text : Boolean = false [BF-01]
+  show_question_text : Boolean = false [QF-B01]
 }
 class Question {
   id : UUID
   mapping_version_id : UUID
   display_number : String
-  question_text : String [0..1] [BF-01]
+  question_text : String [0..1] [QF-B01]
 }
 class QuestionPart {
   id : UUID
   question_id : UUID
   display_label : String
-  prompt_text : String [0..1] [BF-01]
+  prompt_text : String [0..1] [QF-B01]
 }
 class AnswerTarget {
   id : UUID
@@ -96,7 +101,7 @@ class Submission {
   request_id : ClientRequestId
   payload_hash : String
   accepted_event_seq : Integer
-  round_number : Integer = 1 [BF-08]
+  round_number : Integer = 1 [QF-B08]
   /rank : per-question derived Integer
 }
 class SubmissionAnswer {
@@ -117,11 +122,13 @@ class ExportArtifact {
   source_hash : String
   result_fingerprint : String
   kind : XLSX | NATIVE_SHEETS | NATIVE_RESTORE | CSV
-  round_number : Integer = 1 [BF-08]
+  round_number : Integer = 1 [QF-B08]
   snapshot_id : String [native backup]
   target_id : String [native: the original written]
   snapshot_values : Map [anchor -> backup value]
   other_changes : Integer [non-target edits kept]
+  kept_cells : List [restore: cells changed by others, left alone]
+  completed_id : String [0..1, completed copies made before 2026-11-17]
   operation_id : String
   worksheet_identity_map : Map
   expected_write_set : Set [actual winner parts]
@@ -148,7 +155,7 @@ Question "1" -- "0..*" Submission
 MappingVersion "1" -- "0..*" Submission
 Submission "1" *-- "1..*" SubmissionAnswer
 QuestionPart "1" -- "0..*" SubmissionAnswer
-SubmissionAnswer "1" -- "0..1" AnswerJudgment : BF-05 teacher verdict
+SubmissionAnswer "1" -- "0..1" AnswerJudgment : QF-B05 teacher verdict
 
 note right of Workbook
   Native provenance: originalId -> WHOLE snapshotId (backup).
@@ -162,7 +169,7 @@ note right of Workbook
   Import and write-back need canEdit and the granted scope.
 end note
 note left of Question
-  BF-01 question text (xlsx only; not for Google Sheets
+  QF-B01 question text (xlsx only; not for Google Sheets
   sources in this batch): copied from the parsed
   source at confirmation. Shown to students only when
   show_question_text is on; frozen with the mapping at start.
@@ -186,7 +193,7 @@ note right of ExportArtifact
   GS-F04/08 human acceptance is separate, not a runtime per-export gate.
 end note
 note top of Round
-  BF-08 rounds. The Activity row is the CURRENT round's live state
+  QF-B08 rounds. The Activity row is the CURRENT round's live state
   and the only serialization lock (submit/end/join unchanged).
   Past rounds are ENDED and read-only; at most one preparing round
   (current+1, WAITING) whose mapping alone is editable.
@@ -229,16 +236,16 @@ note bottom of SubmissionAnswer
   P0 single question has one part; P1 grouped question has many.
   A grouped question has ONE submission and ONE original rank.
   SPEED (default): one winning group for the whole question.
-  CORRECTNESS (BF-05, teacher-chosen): each part's winner is the
+  CORRECTNESS (QF-B05, teacher-chosen): each part's winner is the
   earliest rank judged CORRECT; an undecided earlier rank leaves
   the part undecided; all WRONG -> no winner. Parts may differ.
 end note
 note right of AnswerJudgment
-  BF-05: no row = undecided. Only for the current round,
+  QF-B05: no row = undecided. Only for the current round,
   ENDED, CORRECTNESS, before Round.published_at.
   Publish requires every submitted part decided, then locks.
   Students see nothing until published.
-  BF-07 review: accuracy only when a part is fully judged.
+  QF-B07 review: accuracy only when a part is fully judged.
 end note
 note right of AnswerTarget
   UNIQUE(mapping_version_id, worksheet_identity,
@@ -266,7 +273,8 @@ note left of MemberSession
   do not create new answering identities.
 end note
 legend bottom
-  Logical model DRAFT, not executed DDL or proof of test success.
+  設計先行引導，現已實作；圖碼核對見 docs/diagram-code-review.md.
+  Fields follow backend/migrations 0001-0011.
   Credential/session lifetimes and limits remain plan decisions.
 endlegend
 @enduml

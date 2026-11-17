@@ -70,3 +70,14 @@ Given 官方單題、P1 題組及移位／多表 fixture，When 匯入、校正�
 | 圖 | class.puml：三個題目文字屬性；`saved_at` 不改圖（稽核時間戳，不改關係或流程） |
 | 測試 | `test_question_text.py`、`test_mapping_draft.py`、`frontend/tests/question-text.test.tsx`、`frontend/tests/mapping-draft.test.tsx` |
 | 相依 | T130、T135 依 F002_P0；下一輪草稿的輪次隔離由 003 的輪次邊界提供 |
+
+## Google Sheets 為主要來源規劃（2026-11-17 晚；需求見 spec「Google Sheets 為主要來源」）
+
+Diagram First：同 004「Google Sheets 寫回原件規劃」，使用者 2026-11-17 晚人工看圖通過。
+
+| 項目 | 內容 |
+|---|---|
+| 匯入檢查 | `native_sheets.import_source` 在任何複製前呼叫 `google_oauth.require_write_access` 與檢查 `file_info` 的 `capabilities.canEdit`；不足回 403 `GOOGLE_SCOPE_INSUFFICIENT`／`GOOGLE_NO_EDIT_PERMISSION` |
+| 教師頁 | `MappingPreview`：Google 帳號就緒時主要按鈕為「從 Google 試算表選取」，說明答案會寫回、會先建立備份快照；.xlsx 上傳標「備用」。步驟列「匯入學習單」 |
+| 題目文字 | 原生來源顯示「Google Sheets 來源暫不支援顯示題目文字」（取代原「原生 Google 試算表本輪不提供題目文字」） |
+| 測試 | `test_native_sheets.py` 匯入案例；`frontend/tests/native-sheets.test.tsx`、`question-text.test.tsx` |

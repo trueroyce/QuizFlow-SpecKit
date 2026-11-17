@@ -246,3 +246,12 @@ T 編號、標籤與依賴都未變；未核定的數值以 [SHARED-LIMITS](../.
 - [X] T173 [BF-06]（依賴：T165。）QF-B06／BF06-R04 失敗測試：`test_export_details.py` 的兩個 pending 案例（未公布時未定小題算 `pendingParts`，不算「有人提交但無勝出」）與 `frontend/tests/export-details.test.tsx`「shows the pending parts separately」；確認紅燈（`KeyError: 'pendingParts'`、畫面沒有「尚未判定」）。
 - [X] T174 [BF-06]（依賴：T173。）修正 `export.preview`：UNDETERMINED 另計 `pendingParts`，「有人提交但無勝出」只算 NO_WINNER，題目層級需沒有勝出也沒有未定；`Results.tsx` 匯出前統計多一行「尚未判定到能確定結果：n 個小題（不算無勝出）」，使 T173 轉綠。
 - [X] T175 [BF-02]（依賴：T165。）QF-B02 補測（`test_csv_export.py`）：文字型數字 007、1e3、3.10 原樣保留；同一請求編號重送不新增列、同組第二人不覆蓋。首次執行即綠（既有行為）。跨輪 CSV 只含指定輪已由 T144 的 `test_each_round_has_its_own_ranking_csv_and_export` 涵蓋。
+
+### 2026-11-17 晚 Google Sheets 寫回原件（主責 004；匯入檢查在 002 的 T176～T178）
+
+- [X] T179 [GSW]（依賴：T177,T175。）失敗測試（`test_native_sheets.py`）：寫回只改原件的勝出目標格、快照不變、不建任何副本；目標格被改則 409 `TARGET_CHANGED` 且寫入請求數為 0；目標格以外被改照常寫入並回報 `otherChanges`、那些格不變；讀回不一致不顯示成功；同一操作重送與「寫入成功但回覆遺失」後重送只寫一次；無勝出不寫；授權範圍不足或無編輯權時寫入請求數為 0；原件已刪除（404）明確回報；快照中的工作表在原件被改名或刪除時停止且不寫。同時把既有「完成版副本」案例改寫為寫回原件。確認紅燈。
+- [X] T180 [GSW]（依賴：T179。）migration `0011_native_write_back`（ExportArtifact `target_id`、`snapshot_values`、`other_changes`，kind 加 `NATIVE_RESTORE`）與 model；改寫 `native_sheets.create_export` 為寫回原件（三態比對、只寫快照值的目標格、讀回、冪等），使 T179 轉綠。
+- [X] T181 [GSW] [BF-05] [BF-08]（依賴：T180。）失敗測試再實作：原生寫回可指定輪次、各輪寫各自來源的原件；正確性模式未公布 409 `NOT_PUBLISHED`、公布後逐小題寫入；`round_info` 每輪回 `sourceKind`。
+- [X] T182 [GSW]（依賴：T180。）失敗測試再實作：`POST /exports/{id}/restore` 只把仍等於本系統寫入值的目標格改回快照值，被他人改過的格列出不動，讀回核對，重送冪等，學生 401。
+- [X] T183 [GSW]（依賴：T181,T182。）前端：先寫失敗測試（`native-sheets.test.tsx`：寫回按鈕、寫入格數、原件其他修改提示、`TARGET_CHANGED` 列出格子、還原需確認、匯出前統計在原生來源標示「將寫入原本的 Google 試算表」（GSW-R11）；`rounds.test.tsx`：各輪依 `sourceKind` 決定寫回或 xlsx），再改 `Results.tsx`、`RoundHistory.tsx`、`TeacherPage.tsx`。
+- [X] T184 [GSW]（依賴：T183。）converge：三圖 BF-0n 改 QF-B0n、標題與圖例改為「設計先行引導，現已實作」、class 圖補活動封存／命名／草稿儲存與寫回欄位（以 migration 為準），重新產圖；更新 `docs/diagram-code-review.md` 追溯表、`docs/bonus-manual-test.md` 真 Google 帳號步驟、results.csv 的 QF-GSW 列，全套回歸。

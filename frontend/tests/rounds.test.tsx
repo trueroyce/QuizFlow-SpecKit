@@ -80,6 +80,21 @@ describe("per-round results and export (BF-08)", () => {
     expect(calls.find((c) => c.method === "POST")?.body).toMatchObject({ kind: "xlsx", round: 1 });
   });
 
+  it("exports each round by its own source: Google write-back or .xlsx", async () => {
+    const calls = stub((m, path) => {
+      if (path.includes("/results")) return [200, { state: "ENDED", questions: [], summary: [] }];
+      if (m === "POST" && path.endsWith("/exports")) return [201, { id: "e1", kind: "sheets", status: "COMPLETE", noWinners: true, writtenCells: 0, otherChanges: 0, unpreservedObjects: [], downloadPath: null, openUrl: "https://docs.google.com/spreadsheets/d/o1/edit" }];
+      return undefined;
+    });
+    const user = userEvent.setup();
+    render(<RoundHistory activityId="a1" current={2} sources={{ 1: "NATIVE_SHEETS", 2: "XLSX" }} />);
+    expect(await screen.findByRole("button", { name: "產生完成版" })).toBeInTheDocument();
+    await user.selectOptions(screen.getByRole("combobox", { name: "查看哪一輪" }), "1");
+    await user.click(await screen.findByRole("button", { name: "寫回原本的 Google 試算表" }));
+    await screen.findByText(/本次沒有勝出答案/);
+    expect(calls.find((c) => c.method === "POST")?.body).toMatchObject({ kind: "sheets", round: 1 });
+  });
+
   it("lets the teacher pick an earlier round", async () => {
     stub((_m, path) => (path.includes("/results") ? [200, { state: "ENDED", questions: [], summary: [] }] : undefined));
     const user = userEvent.setup();

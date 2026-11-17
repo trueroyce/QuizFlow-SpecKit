@@ -86,7 +86,7 @@ def test_new_activity_has_round_one(clients, session):
     s = scenario(clients, start=False)
     assert session.execute(text("SELECT count(*) FROM rounds WHERE activity_id = :id"), {"id": s["id"]}).scalar() == 1
     assert s["teacher"].get(f"{base(s)}/snapshot").json()["round"] == {
-        "current": 1, "preparing": None, "rounds": [{"number": 1, "state": "WAITING", "mode": "SPEED"}],
+        "current": 1, "preparing": None, "rounds": [{"number": 1, "state": "WAITING", "mode": "SPEED", "sourceKind": "XLSX"}],
     }
 
 
