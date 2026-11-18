@@ -82,7 +82,7 @@ def _call(method: str, url: str, token: str, *, params: dict[str, Any] | None = 
 
 def file_info(token: str, file_id: str) -> dict[str, Any]:
     return _call(
-        "GET", f"{DRIVE_FILES}/{file_id}", token, params={"fields": "id,name,mimeType,capabilities(canCopy,canAddChildren)", "supportsAllDrives": "true"}
+        "GET", f"{DRIVE_FILES}/{file_id}", token, params={"fields": "id,name,mimeType,capabilities(canCopy,canAddChildren,canEdit)", "supportsAllDrives": "true"}
     ).json()
 
 
@@ -230,14 +230,24 @@ def fingerprint(grid: dict[str, Any]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def can_edit(info: dict[str, Any]) -> bool:
+    """From file_info. Missing means Google did not say so; treated as no, never assumed."""
+    capabilities = info.get("capabilities")
+    return isinstance(capabilities, dict) and capabilities.get("canEdit") is True
+
+
 def differences(source: dict[str, Any], output: dict[str, Any], writes: list[NativeWrite]) -> list[str]:
-    """Problems that stop a completed copy from being offered.
+    """Problems that stop a write from being reported as done.
 
     Cells named in `writes` must hold exactly the answer as a string and keep everything
     else (format, note, validation). Every other cell, including unanswered answer cells,
-    and all structure must equal the frozen source.
+    and all structure must equal `source` (the original as read just before the write).
     """
-    expected = {(w.worksheet_identity, w.anchor): w.text for w in writes}
+    return value_differences(source, output, {(w.worksheet_identity, w.anchor): {"stringValue": w.text} for w in writes})
+
+
+def value_differences(source: dict[str, Any], output: dict[str, Any], expected: dict[tuple[str, str], Any]) -> list[str]:
+    """Like `differences`, for any expected value per cell; None means the cell must be empty."""
     problems: list[str] = []
     if source["namedRanges"] != output["namedRanges"]:
         problems.append("namedRanges")
@@ -254,12 +264,11 @@ def differences(source: dict[str, Any], output: dict[str, Any], writes: list[Nat
         for anchor in sorted(set(old["cells"]) | set(new["cells"]) | targets):
             before = old["cells"].get(anchor, {})
             after = new["cells"].get(anchor, {})
-            text = expected.get((identity, anchor))
-            if text is None:
+            if (identity, anchor) not in expected:
                 if before != after:
                     problems.append(f"{identity}!{anchor}")
                 continue
-            if after.get("v") != {"stringValue": text}:
+            if after.get("v") != expected[(identity, anchor)]:
                 problems.append(f"{identity}!{anchor}:value")
             if {k: v for k, v in before.items() if k != "v"} != {k: v for k, v in after.items() if k != "v"}:
                 problems.append(f"{identity}!{anchor}:format")
@@ -269,25 +278,53 @@ def differences(source: dict[str, Any], output: dict[str, Any], writes: list[Nat
     return problems
 
 
+def cell_value(grid: dict[str, Any], identity: str, anchor: str) -> Any:
+    """The entered value of one cell (a userEnteredValue dict), or None when empty or the tab is gone."""
+    for sheet in grid["sheets"]:
+        if sheet["identity"] == identity:
+            return sheet["cells"].get(anchor, {}).get("v")
+    return None
+
+
+def other_changes(source: dict[str, Any], current: dict[str, Any], targets: set[tuple[str, str]]) -> int:
+    """Cells outside the answer targets whose content differs between the snapshot and the original now."""
+    old = {sheet["identity"]: sheet["cells"] for sheet in source["sheets"]}
+    count = 0
+    for sheet in current["sheets"]:
+        before = old.get(sheet["identity"])
+        if before is None:
+            continue
+        for anchor in set(before) | set(sheet["cells"]):
+            if (sheet["identity"], anchor) not in targets and before.get(anchor, {}) != sheet["cells"].get(anchor, {}):
+                count += 1
+    return count
+
+
 def write_answers(token: str, spreadsheet_id: str, grid: dict[str, Any], writes: list[NativeWrite]) -> None:
-    """One atomic request. Sheet ids are looked up in the copy itself, never assumed from the source."""
+    """Answers as plain text (stringValue), never formulas."""
+    write_values(token, spreadsheet_id, grid, [(w.worksheet_identity, w.anchor, {"stringValue": w.text}) for w in writes])
+
+
+def write_values(token: str, spreadsheet_id: str, grid: dict[str, Any], cells: list[tuple[str, str, Any]]) -> None:
+    """One atomic request touching only userEnteredValue; a None value empties the cell.
+    Sheet ids are looked up in the file being written, never assumed from another copy."""
     sheet_ids = {sheet["identity"]: sheet["sheetId"] for sheet in grid["sheets"]}
     requests = []
-    for write in writes:
-        if write.worksheet_identity not in sheet_ids:
+    for identity, anchor, value in cells:
+        if identity not in sheet_ids:
             raise GoogleFailure("rejected")
-        row, column = anchor_indexes(write.anchor)
+        row, column = anchor_indexes(anchor)
         requests.append(
             {
                 "updateCells": {
                     "range": {
-                        "sheetId": sheet_ids[write.worksheet_identity],
+                        "sheetId": sheet_ids[identity],
                         "startRowIndex": row,
                         "endRowIndex": row + 1,
                         "startColumnIndex": column,
                         "endColumnIndex": column + 1,
                     },
-                    "rows": [{"values": [{"userEnteredValue": {"stringValue": write.text}}]}],
+                    "rows": [{"values": [{"userEnteredValue": value} if value is not None else {}]}],
                     "fields": "userEnteredValue",
                 }
             }

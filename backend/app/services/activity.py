@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.errors import ApiError
 from app.models import Activity, Group
-from app.services import auth
+from app.services import auth, netinfo, rounds
 
 GROUP_COUNT_MIN = 2
 GROUP_COUNT_MAX = 20
@@ -49,6 +49,7 @@ def create_activity(
         except IntegrityError:
             db.rollback()
             continue
+        rounds.ensure_round(db, activity.id, 1)  # bonus BF-08: every activity starts in round 1
         for index, (password, verifier) in enumerate(zip(secrets_by_group, verifiers), start=1):
             db.add(
                 Group(
@@ -88,6 +89,19 @@ def join_info(db: Session, activity: Activity, cipher: auth.DisplayCipher) -> di
             for g in groups_of(db, activity.id)
         ],
     }
+
+
+def join_link(activity: Activity, configured_base: str | None, scheme: str, host_header: str) -> dict[str, Any]:
+    """Bonus BF-03. Only the activity code goes into the link, never a group or password.
+
+    The full URL is offered only when a phone could open it: a configured LAN base, or the
+    teacher's own non-loopback Host. On localhost alone the URL is None, so no QR is shown.
+    """
+    path = f"/?code={activity.activity_code}"
+    base = configured_base
+    if base is None and host_header and not netinfo.is_loopback_host(netinfo.split_host(host_header)):
+        base = f"{scheme}://{host_header}"
+    return {"path": path, "url": f"{base.rstrip('/')}{path}" if base else None, "lan": base is not None}
 
 
 def join_options(db: Session, code: str) -> dict[str, Any]:

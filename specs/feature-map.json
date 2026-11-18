@@ -29,9 +29,19 @@
         "T016",
         "T017",
         "T018",
-        "T019"
+        "T019",
+        "T123",
+        "T124",
+        "T125"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "bonus_ids": [
+        "BF-03"
+      ],
+      "bonus_tests": [
+        "backend/tests/integration/test_join_projection.py",
+        "frontend/tests/join-projection.test.tsx"
+      ]
     },
     {
       "id": "002-guided-notes",
@@ -64,10 +74,33 @@
         "T028",
         "T029",
         "T030",
-        "T065"
+        "T065",
+        "T130",
+        "T131",
+        "T132",
+        "T133",
+        "T134",
+        "T135",
+        "T136",
+        "T137",
+        "T138",
+        "T166",
+        "T176",
+        "T177",
+        "T178"
       ],
       "depends_on": [
         "001-activity-access"
+      ],
+      "bonus_ids": [
+        "BF-01",
+        "BF-09"
+      ],
+      "bonus_tests": [
+        "backend/tests/integration/test_question_text.py",
+        "frontend/tests/question-text.test.tsx",
+        "backend/tests/integration/test_mapping_draft.py",
+        "frontend/tests/mapping-draft.test.tsx"
       ]
     },
     {
@@ -152,11 +185,36 @@
         "T119",
         "T120",
         "T121",
-        "T122"
+        "T122",
+        "T139",
+        "T140",
+        "T141",
+        "T142",
+        "T143",
+        "T146",
+        "T149",
+        "T150",
+        "T151",
+        "T152",
+        "T153",
+        "T167",
+        "T168",
+        "T169",
+        "T170",
+        "T171"
       ],
       "depends_on": [
         "001-activity-access",
         "002-guided-notes"
+      ],
+      "bonus_ids": [
+        "BF-05",
+        "BF-08"
+      ],
+      "bonus_tests": [
+        "backend/tests/integration/test_rounds.py",
+        "backend/tests/integration/test_correctness.py",
+        "frontend/tests/correctness.test.tsx"
       ]
     },
     {
@@ -205,12 +263,63 @@
         "T107",
         "T108",
         "T109",
-        "T110"
+        "T110",
+        "T126",
+        "T127",
+        "T128",
+        "T129",
+        "T144",
+        "T145",
+        "T147",
+        "T148",
+        "T154",
+        "T155",
+        "T156",
+        "T157",
+        "T158",
+        "T159",
+        "T160",
+        "T161",
+        "T162",
+        "T163",
+        "T164",
+        "T165",
+        "T172",
+        "T173",
+        "T174",
+        "T175",
+        "T179",
+        "T180",
+        "T181",
+        "T182",
+        "T183",
+        "T184"
       ],
       "depends_on": [
         "001-activity-access",
         "002-guided-notes",
         "003-live-quiz"
+      ],
+      "bonus_ids": [
+        "BF-02",
+        "BF-04",
+        "BF-05",
+        "BF-06",
+        "BF-07",
+        "BF-08"
+      ],
+      "bonus_tests": [
+        "backend/tests/integration/test_join_projection.py",
+        "frontend/tests/join-projection.test.tsx",
+        "backend/tests/integration/test_rounds.py",
+        "frontend/tests/rounds.test.tsx",
+        "backend/tests/integration/test_correctness.py",
+        "frontend/tests/correctness.test.tsx",
+        "backend/tests/integration/test_export_details.py",
+        "backend/tests/integration/test_csv_export.py",
+        "frontend/tests/export-details.test.tsx",
+        "backend/tests/integration/test_native_sheets.py",
+        "frontend/tests/native-sheets.test.tsx"
       ]
     }
   ],
@@ -831,6 +940,202 @@
     ],
     "T122": [
       "T121"
+    ],
+    "T123": [
+      "F001_P0"
+    ],
+    "T124": [
+      "T123"
+    ],
+    "T125": [
+      "T124"
+    ],
+    "T126": [
+      "T123",
+      "F004_P0"
+    ],
+    "T127": [
+      "T126"
+    ],
+    "T128": [
+      "T125",
+      "T127"
+    ],
+    "T129": [
+      "T128"
+    ],
+    "T130": [
+      "F002_P0"
+    ],
+    "T131": [
+      "T130"
+    ],
+    "T132": [
+      "T131"
+    ],
+    "T133": [
+      "T132"
+    ],
+    "T134": [
+      "T133"
+    ],
+    "T135": [
+      "F002_P0"
+    ],
+    "T136": [
+      "T135"
+    ],
+    "T137": [
+      "T136"
+    ],
+    "T138": [
+      "T137"
+    ],
+    "T139": [
+      "T138",
+      "F003_P0"
+    ],
+    "T140": [
+      "T139"
+    ],
+    "T141": [
+      "T140"
+    ],
+    "T142": [
+      "T141"
+    ],
+    "T143": [
+      "T142"
+    ],
+    "T144": [
+      "T143"
+    ],
+    "T145": [
+      "T144"
+    ],
+    "T146": [
+      "T143"
+    ],
+    "T147": [
+      "T145",
+      "T146"
+    ],
+    "T148": [
+      "T147"
+    ],
+    "T149": [
+      "T146"
+    ],
+    "T150": [
+      "T149"
+    ],
+    "T151": [
+      "T150"
+    ],
+    "T152": [
+      "T151"
+    ],
+    "T153": [
+      "T152"
+    ],
+    "T154": [
+      "T153"
+    ],
+    "T155": [
+      "T154"
+    ],
+    "T156": [
+      "T153"
+    ],
+    "T157": [
+      "T156"
+    ],
+    "T158": [
+      "T155",
+      "T157"
+    ],
+    "T159": [
+      "T158"
+    ],
+    "T160": [
+      "T159"
+    ],
+    "T161": [
+      "T160"
+    ],
+    "T162": [
+      "T161"
+    ],
+    "T163": [
+      "T162"
+    ],
+    "T164": [
+      "T163"
+    ],
+    "T165": [
+      "T164"
+    ],
+    "T166": [
+      "T138"
+    ],
+    "T167": [
+      "T146",
+      "T134"
+    ],
+    "T168": [
+      "T167"
+    ],
+    "T169": [
+      "T143",
+      "T138"
+    ],
+    "T170": [
+      "T146"
+    ],
+    "T171": [
+      "T153"
+    ],
+    "T172": [
+      "T159",
+      "T148"
+    ],
+    "T173": [
+      "T165"
+    ],
+    "T174": [
+      "T173"
+    ],
+    "T175": [
+      "T165"
+    ],
+    "T176": [
+      "T138"
+    ],
+    "T177": [
+      "T176"
+    ],
+    "T178": [
+      "T177"
+    ],
+    "T179": [
+      "T177",
+      "T175"
+    ],
+    "T180": [
+      "T179"
+    ],
+    "T181": [
+      "T180"
+    ],
+    "T182": [
+      "T180"
+    ],
+    "T183": [
+      "T181",
+      "T182"
+    ],
+    "T184": [
+      "T183"
     ]
   },
   "supplementary_acceptance_tasks": {
@@ -1002,10 +1307,68 @@
     "GS-F08": [
       "T066",
       "T071"
+    ],
+    "QF-B01": [
+      "T131",
+      "T134",
+      "T167",
+      "T168"
+    ],
+    "QF-B02": [
+      "T161",
+      "T162",
+      "T175"
+    ],
+    "QF-B03": [
+      "T124",
+      "T125"
+    ],
+    "QF-B04": [
+      "T126",
+      "T127",
+      "T172"
+    ],
+    "QF-B05": [
+      "T152",
+      "T155",
+      "T171",
+      "T172"
+    ],
+    "QF-B06": [
+      "T163",
+      "T164",
+      "T173",
+      "T174"
+    ],
+    "QF-B07": [
+      "T156",
+      "T157",
+      "T172"
+    ],
+    "QF-B08": [
+      "T142",
+      "T145",
+      "T170"
+    ],
+    "QF-B09": [
+      "T135",
+      "T136",
+      "T166",
+      "T169"
+    ],
+    "QF-GSW": [
+      "T176",
+      "T177",
+      "T179",
+      "T180",
+      "T181",
+      "T182",
+      "T183"
     ]
   },
   "task_stages": {
     "T076": "PREPARATION"
   },
-  "revision": "SHEETS-FEASIBILITY-r1"
+  "revision": "SHEETS-FEASIBILITY-r1",
+  "bonus_note": "九項增量（QF-B01～B09，即 BF-01～BF-09）跨 001～004；每個任務一個 owner。早期 005～010 拆分見 docs/history/bonus-split-005-010。"
 }

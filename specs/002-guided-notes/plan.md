@@ -57,3 +57,27 @@ Given 官方單題、P1 題組及移位／多表 fixture，When 匯入、校正�
 - 請求的 payload 逐字不變。
 
 **任務：** 不新增；呈現任務在 003 的 tasks。
+
+## 九項增量規劃（QF-B01、QF-B09；2026-11-17）
+
+早期拆分的完整技術規劃見 [006-question-text](../../docs/history/bonus-split-005-010/006-question-text/plan.md)、[007-mapping-draft](../../docs/history/bonus-split-005-010/007-mapping-draft/plan.md)（歷史紀錄，已併入；檔案路徑、API 與 migration 以該處及 [共用契約](../_shared/contracts/api-contract.md)「加分功能」段為準）。本節只列本 feature 承接的部分。Diagram First：三張圖已依九項修改並以 CLI 重新產生 PNG，**新版人工看圖尚未完成，本節規劃維持 provisional**；圖↔設計↔程式↔測試追溯見 [diagram-code-review.md](../../docs/diagram-code-review.md) 表 A、表 B。
+
+| 項目 | 內容 |
+|---|---|
+| 資料 | migration `0007_question_text`（`mapping_versions.show_question_text`、`questions.question_text`、`question_parts.prompt_text`）、`0008_mapping_saved_at` |
+| 後端 | `xlsx_adapter` 小題提示；`mapping` 預覽 `studentView`／`showQuestionText`／`savedAt`；`PATCH mapping` 的 `showQuestionText`（只改設定不使 CONFIRMED 回到草稿）；下一輪映射沿用上一輪 `show_question_text`（BF01-R08） |
+| 前端 | `MappingPreview` 開關、學生端預覽、儲存狀態列（已儲存／有未儲存變更；失敗保留 dirty 可重試） |
+| 圖 | class.puml：三個題目文字屬性；`saved_at` 不改圖（稽核時間戳，不改關係或流程） |
+| 測試 | `test_question_text.py`、`test_mapping_draft.py`、`frontend/tests/question-text.test.tsx`、`frontend/tests/mapping-draft.test.tsx` |
+| 相依 | T130、T135 依 F002_P0；下一輪草稿的輪次隔離由 003 的輪次邊界提供 |
+
+## Google Sheets 為主要來源規劃（2026-11-17 晚；需求見 spec「Google Sheets 為主要來源」）
+
+Diagram First：同 004「Google Sheets 寫回原件規劃」，使用者 2026-11-17 晚人工看圖通過。
+
+| 項目 | 內容 |
+|---|---|
+| 匯入檢查 | `native_sheets.import_source` 在任何複製前呼叫 `google_oauth.require_write_access` 與檢查 `file_info` 的 `capabilities.canEdit`；不足回 403 `GOOGLE_SCOPE_INSUFFICIENT`／`GOOGLE_NO_EDIT_PERMISSION` |
+| 教師頁 | `MappingPreview`：Google 帳號就緒時主要按鈕為「從 Google 試算表選取」，說明答案會寫回、會先建立備份快照；.xlsx 上傳標「備用」。步驟列「匯入學習單」 |
+| 題目文字 | 原生來源顯示「Google Sheets 來源暫不支援顯示題目文字」（取代原「原生 Google 試算表本輪不提供題目文字」） |
+| 測試 | `test_native_sheets.py` 匯入案例；`frontend/tests/native-sheets.test.tsx`、`question-text.test.tsx` |

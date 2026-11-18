@@ -1,0 +1,18 @@
+QuizFlow Spec Kit — full regression after the continuation-handbook fixes
+commit: f328a3d3cebde3de0aefc515be8128754866700c (branch work/claude-bonus-20261117)
+machine: Windows 11 local; git 2.43.0, node 24.14.1, npm 11.11.0, uv 0.13.1, Python per backend/pyproject (>=3.11,<3.12)
+runner: Claude Opus 5.5 (claude-opus-5-5) via Claude Code, PowerShell 5.1
+
+backend   cd backend; $env:PYTHONUTF8=1; uv run pytest -q -p no:cacheprovider
+          start 2026-11-17T19:49:44+08:00  end 19:58:18  -> 446 passed, 1 warning in 511.09s   exit 0
+frontend  npm.cmd run typecheck                          -> tsc --noEmit                     exit 0
+          npm.cmd test                (start 19:49:46)   -> Test Files 25 passed, Tests 154 passed  exit 0
+          npm.cmd run build                              -> built (index js 311.53 kB)       exit 0
+          npm.cmd run e2e   start 19:50:04 end 19:51:56  -> 75 passed (1.9m)                 exit 0
+docs      python tools/validate_documents.py             -> 56/56 document checks passed     exit 0
+          python tools/test_validate_documents.py        -> AssertionError ('specs/001-activity-access/tasks.md', '- [ ] T012')
+                                                            pre-existing: its fixture expects T012 unchecked; not fixed (team-lead tool)
+
+warning: StarletteDeprecationWarning (httpx with starlette.testclient), pre-existing.
+Not covered by this run: real-phone QR (QF-B03), two-window projector walk-through (QF-B04),
+manual V0-V3 scripts, new PNG visual review, independent V&V, full-system T072.

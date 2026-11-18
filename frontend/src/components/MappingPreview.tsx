@@ -19,6 +19,8 @@ export interface MappingQuestion {
   questionText: string;
   issues: { code: string; message: string }[];
   parts: MappingPart[];
+  /** Bonus BF-01: what students will see, from the same rule the student page uses. */
+  studentView?: { text: string | null; prompts: (string | null)[] };
 }
 
 export interface MappingView {
@@ -28,6 +30,12 @@ export interface MappingView {
   sourceKind?: "XLSX" | "NATIVE_SHEETS";
   sheets: { identity: string; name: string; selected: boolean }[];
   confirmSheetQualifier: boolean;
+  /** Bonus BF-01: off by default; frozen with the mapping when the activity starts. */
+  showQuestionText?: boolean;
+  /** Bonus BF-09: last successful manual save (ISO time). */
+  savedAt?: string | null;
+  /** Bonus BF-05 (009a): the round's mode; speed by default, fixed once the round starts. */
+  mode?: "SPEED" | "CORRECTNESS";
   warnings: { unsupportedObjects: string[]; outputFolderSharing?: "PUBLIC" | "DOMAIN" | "PRIVATE" | "UNKNOWN" };
   questions: MappingQuestion[];
 }
@@ -327,7 +335,23 @@ export function MappingPreview({ activityId, onStarted, googleReady = false, onS
         {!mapping && (
           <div className="tv2-import-text">
             <h3>匯入學習單</h3>
-            <p>選擇 .xlsx 學習單後按「匯入」，系統會列出每題的答案格，讓你在確認前檢查。</p>
+            {googleReady ? (
+              <>
+                <p>
+                  從 Google 試算表選取學習單：活動結束後，勝出答案會寫回這份試算表；選取時會先在你指定的資料夾建立一份備份快照，需要時可用它還原。
+                </p>
+                <p>
+                  <button type="button" disabled={busy} onClick={() => void chooseFromGoogle()}>
+                    {pending ? "重新查證 Google 來源" : "從 Google 試算表選取"}
+                  </button>
+                </p>
+              </>
+            ) : (
+              <p>
+                建議先在下方「Google Sheets 連結」連結帳號，直接從 Google 試算表選取並在結束後寫回。尚未連結時，可先用 .xlsx 備用：選擇檔案後按「匯入」，系統會列出每題的答案格，讓你在確認前檢查。
+              </p>
+            )}
+            {googleReady && <p className="muted">備用：上傳 .xlsx</p>}
           </div>
         )}
         <form onSubmit={upload} className="tv2-upload">
@@ -344,21 +368,23 @@ export function MappingPreview({ activityId, onStarted, googleReady = false, onS
             <button type="button" className="secondary" disabled={busy} onClick={() => loadExample("grouped")}>載入題組範例</button>
           </p>
         )}
-        {googleReady && mapping?.status !== "FROZEN" && (
+        {googleReady && mapping && mapping.status !== "FROZEN" && (
           <p className="tv2-examples">
             <button type="button" className="secondary" disabled={busy} onClick={() => void chooseFromGoogle()}>
-              {pending ? "重新查證 Google 來源" : "改用原生 Google 試算表"}
+              {pending ? "重新查證 Google 來源" : "改選 Google 試算表"}
             </button>
           </p>
         )}
       </div>
       {mapping?.sourceKind === "NATIVE_SHEETS" && (
-        <p className="notice">來源是 Google 試算表的凍結快照；原件之後的修改不會影響這個活動。</p>
+        <p className="notice">
+          來源是 Google 試算表。活動使用匯入時建立的備份快照（之後原表的修改不影響題目與答案格）；結束後勝出答案會寫回原本的試算表，快照可用來還原。
+        </p>
       )}
       {(mapping?.warnings.outputFolderSharing === "PUBLIC" || mapping?.warnings.outputFolderSharing === "DOMAIN") && (
         <p className="warning">
           提醒：輸出資料夾目前{mapping.warnings.outputFolderSharing === "PUBLIC" ? "任何知道連結的人都能開啟" : "整個網域的人都能開啟"}，
-          快照與完成版會放在這裡。若不希望學生看到，請先到 Google 雲端硬碟改成不公開。
+          備份快照會放在這裡。若不希望學生看到，請先到 Google 雲端硬碟改成不公開。
         </p>
       )}
       {mapping?.warnings.outputFolderSharing === "UNKNOWN" && (
@@ -399,6 +425,23 @@ export function MappingPreview({ activityId, onStarted, googleReady = false, onS
               </button>
             </p>
           )}
+          <ModeSetting
+            activityId={activityId}
+            mapping={mapping}
+            disabled={busy}
+            onSaved={(mode) => setMapping((m) => (m ? { ...m, mode } : m))}
+          />
+          <QuestionTextSetting
+            mapping={mapping}
+            disabled={busy || dirty}
+            onChange={(on) => void patch({ showQuestionText: on })}
+          />
+          {/* Bonus BF-09: saving is manual, so the page always says whether the shown mapping is saved. */}
+          <p role="status" aria-label="映射儲存狀態" className={dirty ? "tv2-savestate tv2-unsaved" : "tv2-savestate tv2-saved"}>
+            {dirty
+              ? "有未儲存變更：按「儲存校正」才會保存，關閉頁面會遺失。"
+              : `已儲存${mapping.savedAt ? `（${new Date(mapping.savedAt).toLocaleTimeString()}）` : ""}。關閉頁面後重新開啟，會從已儲存的內容繼續。`}
+          </p>
           <p className="tv2-sheetstrip">
             <span className="tv2-strip-lab">工作表</span>
             <span className="tv2-sheetname">{selectedSheets.map((s) => s.name).join("、")}</span>
@@ -648,5 +691,85 @@ function SafetySummary({
         <p className="tv2-safety-foot">有 {mapping.warnings.unsupportedObjects.length} 個物件不會保留在完成版，確認前需要勾選下方的「我了解這些物件不會保留」。</p>
       )}
     </section>
+  );
+}
+
+/** Bonus BF-01: the student-side question text switch and a preview of exactly what students will see. */
+function QuestionTextSetting({ mapping, disabled, onChange }: { mapping: MappingView; disabled: boolean; onChange: (on: boolean) => void }) {
+  const native = mapping.sourceKind === "NATIVE_SHEETS";
+  const frozen = mapping.status === "FROZEN";
+  const on = !!mapping.showQuestionText;
+  return (
+    <fieldset className="tv2-qtext">
+      <legend>學生端題目文字</legend>
+      <label className="tv2-chk">
+        <input type="checkbox" checked={on} disabled={disabled || native || frozen} onChange={(e) => onChange(e.target.checked)} />
+        學生端顯示題目文字（預設關閉）
+      </label>
+      <p className="muted">
+        {native
+          ? "Google Sheets 來源暫不支援顯示題目文字。"
+          : frozen
+            ? "活動開始後已鎖定，不能再切換。"
+            : "只顯示學習單上的題目文字，不顯示解答；題組只顯示各小題的提示。沒有文字的題目只顯示題號。不影響提交、順位與匯出。"}
+      </p>
+      {on && (
+        <ul className="tv2-qtext-preview" aria-label="學生端題目文字預覽">
+          {mapping.questions.map((question) => {
+            const view = question.studentView;
+            const prompts = view?.prompts ?? [];
+            const any = !!view?.text || prompts.some((x) => x);
+            return (
+              <li key={`${question.worksheetIdentity}-${question.displayNumber}`}>
+                <strong>第 {question.displayNumber} 題</strong>
+                {view?.text && <span>：{view.text}</span>}
+                {question.parts.length > 1 &&
+                  question.parts.map((part, index) =>
+                    prompts[index] ? (
+                      <span key={part.label} className="tv2-qtext-part">
+                        {part.label} {prompts[index]}
+                      </span>
+                    ) : null,
+                  )}
+                {!any && <span className="muted">（只顯示題號）</span>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </fieldset>
+  );
+}
+
+/** Bonus BF-05 (009a): speed mode (default) or correctness mode, chosen before the round starts. */
+function ModeSetting({
+  activityId, mapping, disabled, onSaved,
+}: { activityId: string; mapping: MappingView; disabled: boolean; onSaved: (mode: "SPEED" | "CORRECTNESS") => void }) {
+  const [error, setError] = useState<string | null>(null);
+  const mode = mapping.mode ?? "SPEED";
+  const frozen = mapping.status === "FROZEN";
+  async function choose(next: "SPEED" | "CORRECTNESS") {
+    setError(null);
+    try {
+      await request(`/api/teacher/activities/${activityId}/mode`, { method: "PUT", json: { mode: next } });
+      onSaved(next);
+    } catch (caught) {
+      setError((caught as ApiRequestError).message);
+    }
+  }
+  return (
+    <fieldset className="tv2-mode">
+      <legend>作答模式</legend>
+      <label className="tv2-chk">
+        <input type="radio" name="tv2-mode" checked={mode === "SPEED"} disabled={disabled || frozen} onChange={() => void choose("SPEED")} />
+        速度模式（預設）：每題最快的有效提交勝出
+      </label>
+      <label className="tv2-chk">
+        <input type="radio" name="tv2-mode" checked={mode === "CORRECTNESS"} disabled={disabled || frozen} onChange={() => void choose("CORRECTNESS")} />
+        正確性模式：結束後由你判定對錯，每個小題由最早答對的組勝出，判完再公布
+      </label>
+      {frozen && <p className="muted">本輪已開始，模式已鎖定。</p>}
+      {error && <p role="alert" className="error">{error}</p>}
+    </fieldset>
   );
 }

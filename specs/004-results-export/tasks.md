@@ -202,3 +202,56 @@ T 編號、標籤與依賴都未變；未核定的數值以 [SHARED-LIMITS](../.
   - **T110 守門：** 用允許的 `git status --short`（相對 HEAD 86033dc，涵蓋 staged、unstaged 與 untracked）和 `git diff --stat` 檢查，守門路徑都沒有出現；`git diff --name-only 86033dc -- diagrams` 輸出為空。
   - **三圖：** 抽象層沒有變更，不簽 T072。
   - **T096：** 6 格 raw alignment 差異仍是 PARTIAL。
+
+## 九項增量（QF-B04、QF-B08（各輪結果與匯出）、QF-B05（公布與鎖定）、QF-B07、QF-B02、QF-B06；2026-11-17 由早期 005～010 拆分併入）
+
+任務 ID 與正文沿用早期拆分（歷史紀錄見 [docs/history/bonus-split-005-010](../../docs/history/bonus-split-005-010/README.md)），只把依賴改為符合四 feature 相依順序。標籤 [BF-0n] 即手冊 QF-B0n。規格見本 feature [spec.md](spec.md)「九項增量」一節。
+
+
+**來自 005-join-and-projection：**
+
+- [X] T126 [BF-04]（依賴：T123,F004_P0。）在 `test_join_projection.py` 新增投影案例並確認紅燈：WAITING／ACTIVE／ENDED 三階段的欄位隨階段變化；整份回應不含 password、answers、text、rank、winner、acceptedEventSeq 等鍵或答案文字；學生 cookie 不可讀、不存在的活動 404。
+- [X] T127 [BF-04]（依賴：T126。）實作 `projection.projector_view()` 與 `GET /api/teacher/activities/{id}/projection`，使 T126 轉綠。
+- [X] T128 [BF-03] [BF-04]（依賴：T125,T127。）新增 `frontend/tests/join-projection.test.tsx` 並確認紅燈：`url` 為 null 時不顯示 QR、只顯示可複製連結與說明；有 `url` 時顯示 QR 圖；學生頁以 `?code=` 預填活動碼且仍需密碼；投影頁三階段畫面、沒有任何按鈕、不顯示密碼。
+- [X] T129 [BF-03] [BF-04]（依賴：T128。）實作 `JoinLink.tsx`、`ProjectorPage.tsx`、`StudentPage.tsx` 預填、`TeacherPage.tsx` 加入資訊區與「開啟投影頁」連結、`main.tsx` 路由；安裝 `qrcode@1.5.4` 與 `@types/qrcode@1.5.5`，使 T128 轉綠，前後端全部測試通過。
+
+**來自 008-rounds：**
+
+- [X] T144 [BF-08] [BF-09]（依賴：T143。）在 `test_rounds.py` 新增案例並確認紅燈：兩輪各自結果只含該輪提交；第 1 輪完成版在第 2 輪匯出前後的儲存格內容相同（xlsx 壓縮檔內含時間戳，不能比位元組）、兩輪匯出不互相覆蓋；`results.csv?round=1` 與 `?round=2` 各自內容；第 2 輪草稿編輯時第 1 輪映射與結果不變；不存在或尚未結束的輪不可匯出；沒有跨輪總榜欄位。
+- [X] T145 [BF-08] [BF-09]（依賴：T144。）實作 `export` 依輪次的結果／CSV／完成版與 API `round` 參數，使 T144 轉綠且既有後端測試全過。
+- [X] T147 [BF-08]（依賴：T145,T146。）新增 `frontend/tests/rounds.test.tsx` 並確認紅燈：結束後監看區有「準備下一輪」並送出 POST；快照回報準備中的輪（onRound）；過去的輪可選擇查看並以 `?round=` 讀取結果、以 `round` 匯出；學生頁顯示第 N 輪。**converge 缺口：**教師端「第 N 輪準備中」畫面與學生「未送出文字只列目前輪」沒有自動測試，列入手動驗收。
+- [X] T148 [BF-08]（依賴：T147。）實作 `Monitor`、`TeacherPage.ActivityPanel`、`Results`／`ExportPanel` 的 `round`、`RoundHistory`、`StudentPage`，使 T147 轉綠且前端全部測試通過。
+
+**來自 009-correctness-mode：**
+
+- [X] T154 [BF-05] [009c]（依賴：T153。）在 `test_correctness.py` 新增案例並確認紅燈：有未定小題時公布 409 並列出；公布前學生結果 403、快照 `awaitingPublication`、投影「等待公布」、不含勝出或判定；公布前可改判；公布後改判 409；未公布不可匯出與準備下一輪。
+- [X] T155 [BF-05] [009c]（依賴：T154。）實作 `POST /publish`、學生端與投影的等待公布、匯出與下一輪的公布前置條件，使 T154 轉綠。
+- [X] T156 [BF-07] [009d]（依賴：T153。）在 `test_correctness.py` 寫 ⑦ 原例並確認紅燈：5 組交、判 2 組 → 只有分類數量、答對率 null；題組一小題全判完有答對率、另一小題 null；速度模式只有作答／未作答組數。
+- [X] T157 [BF-07] [009d]（依賴：T156。）實作 `GET /review`，使 T156 轉綠。
+- [X] T158 [BF-05] [BF-07]（依賴：T155,T157。）新增 `frontend/tests/correctness.test.tsx` 並確認紅燈：映射預覽有模式選擇並送出 PUT；教師結果頁在正確性模式顯示對／錯／未判按鈕與小題狀態、送出 PUT judgments、公布按鈕；學生在等待公布時看到「等待教師公布結果」；回顧表開啟後才讀取，速度模式不顯示答對率。
+- [X] T159 [BF-05] [BF-07]（依賴：T158。）實作 `MappingPreview` 模式選擇、`Results` 判定與公布、`Review.tsx`、`StudentPage` 等待公布，使 T158 轉綠且前端全部測試通過。
+
+**來自 010-export-details：**
+
+- [X] T160 [BF-02] [BF-06]（依賴：T159。）更新 `diagrams/component.puml`（ExportService：正確性模式 CSV 欄位、export preview 與完成版同一 write set），重新產生 PNG 並記入 `diagram-render-log.md`。
+- [X] T161 [BF-02]（依賴：T160。）新增 `backend/tests/integration/test_export_details.py` 並確認紅燈：速度模式 A 先 B 後 → 完成版只回填 A、CSV 有 A 第 1 與 B 第 2、表頭與加分前相同；正確性模式題組 ⑤ 例 → CSV 四列含 A 被判錯的 (2)、判定與本小題勝出欄正確。
+- [X] T162 [BF-02]（依賴：T161。）實作 `csv_export` 正確性模式表頭與列，使 T161 轉綠且既有 CSV 測試全過。
+- [X] T163 [BF-06]（依賴：T162。）在 `test_export_details.py` 新增案例並確認紅燈：題組兩小題一個有勝出 → 回填 1 格、1 小題無勝出、題組算有人提交；全錯算有人提交無勝出；無提交題數；速度與正確性模式都核對「預估回填格數 = 完成版 written_cells 數 = CSV 勝出列數」、CSV 筆數 = CSV 資料列數。
+- [X] T164 [BF-06]（依賴：T163。）實作 `export.preview` 與 `GET /export-preview`，使 T163 轉綠。
+- [X] T165 [BF-06]（依賴：T164。）新增 `frontend/tests/export-details.test.tsx` 並確認紅燈：匯出區有「匯出前統計」、打開才讀取、顯示來源範本、預計回填格數、題數與答案格數、無人提交與無勝出數、CSV 筆數；不出現確認視窗。實作 `ExportPanel` 預估使其轉綠且前端全部測試通過。
+
+### 2026-11-17 續作手冊補缺（QF-B 測試缺口與修正；依 analyze 2026-11-17 報告）
+
+- [X] T172 [BF-04] [BF-07] [BF-05]（依賴：T159,T148。）QF-B04／B07／B05 補測：`test_join_projection.py::test_projector_after_reload_follows_the_current_round_and_never_shows_the_prepared_one`；`test_correctness.py::test_review_is_teacher_only_per_round_and_shows_a_rate_once_fully_judged`（學生 401、全判完顯示答對率、各輪回顧）；`test_judging_and_publishing_at_the_same_time_are_serialized`（判定與公布同時送出：改判若成功就在公布結果內，否則 409）。首次執行即綠（既有行為）。
+- [X] T173 [BF-06]（依賴：T165。）QF-B06／BF06-R04 失敗測試：`test_export_details.py` 的兩個 pending 案例（未公布時未定小題算 `pendingParts`，不算「有人提交但無勝出」）與 `frontend/tests/export-details.test.tsx`「shows the pending parts separately」；確認紅燈（`KeyError: 'pendingParts'`、畫面沒有「尚未判定」）。
+- [X] T174 [BF-06]（依賴：T173。）修正 `export.preview`：UNDETERMINED 另計 `pendingParts`，「有人提交但無勝出」只算 NO_WINNER，題目層級需沒有勝出也沒有未定；`Results.tsx` 匯出前統計多一行「尚未判定到能確定結果：n 個小題（不算無勝出）」，使 T173 轉綠。
+- [X] T175 [BF-02]（依賴：T165。）QF-B02 補測（`test_csv_export.py`）：文字型數字 007、1e3、3.10 原樣保留；同一請求編號重送不新增列、同組第二人不覆蓋。首次執行即綠（既有行為）。跨輪 CSV 只含指定輪已由 T144 的 `test_each_round_has_its_own_ranking_csv_and_export` 涵蓋。
+
+### 2026-11-17 晚 Google Sheets 寫回原件（主責 004；匯入檢查在 002 的 T176～T178）
+
+- [X] T179 [GSW]（依賴：T177,T175。）失敗測試（`test_native_sheets.py`）：寫回只改原件的勝出目標格、快照不變、不建任何副本；目標格被改則 409 `TARGET_CHANGED` 且寫入請求數為 0；目標格以外被改照常寫入並回報 `otherChanges`、那些格不變；讀回不一致不顯示成功；同一操作重送與「寫入成功但回覆遺失」後重送只寫一次；無勝出不寫；授權範圍不足或無編輯權時寫入請求數為 0；原件已刪除（404）明確回報；快照中的工作表在原件被改名或刪除時停止且不寫。同時把既有「完成版副本」案例改寫為寫回原件。確認紅燈。
+- [X] T180 [GSW]（依賴：T179。）migration `0011_native_write_back`（ExportArtifact `target_id`、`snapshot_values`、`other_changes`，kind 加 `NATIVE_RESTORE`）與 model；改寫 `native_sheets.create_export` 為寫回原件（三態比對、只寫快照值的目標格、讀回、冪等），使 T179 轉綠。
+- [X] T181 [GSW] [BF-05] [BF-08]（依賴：T180。）失敗測試再實作：原生寫回可指定輪次、各輪寫各自來源的原件；正確性模式未公布 409 `NOT_PUBLISHED`、公布後逐小題寫入；`round_info` 每輪回 `sourceKind`。
+- [X] T182 [GSW]（依賴：T180。）失敗測試再實作：`POST /exports/{id}/restore` 只把仍等於本系統寫入值的目標格改回快照值，被他人改過的格列出不動，讀回核對，重送冪等，學生 401。
+- [X] T183 [GSW]（依賴：T181,T182。）前端：先寫失敗測試（`native-sheets.test.tsx`：寫回按鈕、寫入格數、原件其他修改提示、`TARGET_CHANGED` 列出格子、還原需確認、匯出前統計在原生來源標示「將寫入原本的 Google 試算表」（GSW-R11）；`rounds.test.tsx`：各輪依 `sourceKind` 決定寫回或 xlsx），再改 `Results.tsx`、`RoundHistory.tsx`、`TeacherPage.tsx`。
+- [X] T184 [GSW]（依賴：T183。）converge：三圖 BF-0n 改 QF-B0n、標題與圖例改為「設計先行引導，現已實作」、class 圖補活動封存／命名／草稿儲存與寫回欄位（以 migration 為準），重新產圖；更新 `docs/diagram-code-review.md` 追溯表、`docs/bonus-manual-test.md` 真 Google 帳號步驟、results.csv 的 QF-GSW 列，全套回歸。

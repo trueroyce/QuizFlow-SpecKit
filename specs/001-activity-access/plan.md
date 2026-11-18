@@ -42,3 +42,15 @@ Given 隔離的教師、A1/A2 同組與 B1 另一組，When 建立兩組並以�
 - 「建立活動」表單同時只能有一份。
 
 **任務：** 不新增；呈現任務在 003 的 tasks。
+
+## 九項增量規劃（QF-B03；2026-11-17）
+
+早期拆分的完整技術規劃見 [005-join-and-projection](../../docs/history/bonus-split-005-010/005-join-and-projection/plan.md)（歷史紀錄，已併入；檔案路徑、API 與 migration 以該處及 [共用契約](../_shared/contracts/api-contract.md)「加分功能」段為準）。本節只列本 feature 承接的部分。Diagram First：三張圖已依九項修改並以 CLI 重新產生 PNG，**新版人工看圖尚未完成，本節規劃維持 provisional**；圖↔設計↔程式↔測試追溯見 [diagram-code-review.md](../../docs/diagram-code-review.md) 表 A、表 B。
+
+| 項目 | 內容 |
+|---|---|
+| 後端 | `backend/app/services/netinfo.py`（私有 IPv4 偵測、loopback 判斷）、`Settings.join_base_url`（`QUIZFLOW_JOIN_BASE_URL`）、`GET /api/teacher/activities/{id}/join-link`、`backend/scripts/run_local.py --lan`（明確選用，預設只聽 127.0.0.1） |
+| 前端 | `StudentPage` 讀 `?code=` 預填（仍需組別密碼）；教師端連結與 QR 元件在 004（T128／T129） |
+| 圖 | component.puml：StudentUI 讀 join link 的活動碼 |
+| 測試 | `backend/tests/integration/test_join_projection.py`（連結、loopback、Host、密碼仍必要）；實體手機 QR 為人工驗收 |
+| 相依 | T123 依 F001_P0；跨輪沿用身分由 003 的 QF-B08 驗收 |

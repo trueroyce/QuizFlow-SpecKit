@@ -4,7 +4,7 @@ hide methods
 skinparam shadowing false
 skinparam defaultFontName SansSerif
 skinparam linetype ortho
-title QuizFlow - Domain/data blueprint (specify-stage DRAFT)
+title QuizFlow - Domain/data blueprint\n設計先行引導，現已實作；圖碼核對見 docs/diagram-code-review.md
 
 class Activity {
   id : UUID
@@ -14,6 +14,16 @@ class Activity {
   event_seq : Integer
   frozen_mapping_version_id : UUID [0..1]
   ended_event_seq : Integer [0..1]
+  current_round : Integer = 1 [QF-B08]
+  name : String [0..1, activity naming, migration 0005]
+  archived_at : Timestamp [0..1, archive, migration 0006]
+}
+class Round {
+  activity_id : UUID
+  number : Integer >= 1
+  mode : SPEED | CORRECTNESS
+  published_at : Timestamp [0..1]
+  created_at : Timestamp
 }
 class Group {
   id : UUID
@@ -40,8 +50,8 @@ class Workbook {
   immutable_storage_key : String
   original_hash : String [xlsx only]
   source_kind : XLSX | NATIVE_SHEETS
-  original_id : String [native]
-  snapshot_id : String [native]
+  original_id : String [native write-back target]
+  snapshot_id : String [native backup]
   canonical_structure_fingerprint : String
   fingerprint_version : String
 }
@@ -50,19 +60,26 @@ class MappingVersion {
   activity_id : UUID
   workbook_id : UUID
   status : DRAFT | CONFIRMED | FROZEN
+  revision : Integer
+  draft_document : JSON [0..1, editable draft, migration 0002]
+  saved_at : Timestamp [draft save, migration 0008] [QF-B09]
+  round_number : Integer = 1 [QF-B08]
   snapshot_id : String [native]
   canonical_structure_fingerprint : String
   fingerprint_version : String
+  show_question_text : Boolean = false [QF-B01]
 }
 class Question {
   id : UUID
   mapping_version_id : UUID
   display_number : String
+  question_text : String [0..1] [QF-B01]
 }
 class QuestionPart {
   id : UUID
   question_id : UUID
   display_label : String
+  prompt_text : String [0..1] [QF-B01]
 }
 class AnswerTarget {
   id : UUID
@@ -84,6 +101,7 @@ class Submission {
   request_id : ClientRequestId
   payload_hash : String
   accepted_event_seq : Integer
+  round_number : Integer = 1 [QF-B08]
   /rank : per-question derived Integer
 }
 class SubmissionAnswer {
@@ -91,15 +109,26 @@ class SubmissionAnswer {
   question_part_id : UUID
   answer_text : String
 }
+class AnswerJudgment {
+  submission_id : UUID
+  question_part_id : UUID
+  verdict : CORRECT | WRONG
+  judged_at : Timestamp
+}
 class ExportArtifact {
   id : UUID
   activity_id : UUID
   mapping_version_id : UUID
   source_hash : String
   result_fingerprint : String
-  kind : XLSX | NATIVE_SHEETS | CSV
-  snapshot_id : String [native]
-  completed_id : String [native]
+  kind : XLSX | NATIVE_SHEETS | NATIVE_RESTORE | CSV
+  round_number : Integer = 1 [QF-B08]
+  snapshot_id : String [native backup]
+  target_id : String [native: the original written]
+  snapshot_values : Map [anchor -> backup value]
+  other_changes : Integer [non-target edits kept]
+  kept_cells : List [restore: cells changed by others, left alone]
+  completed_id : String [0..1, completed copies made before 2026-11-17]
   operation_id : String
   worksheet_identity_map : Map
   expected_write_set : Set [actual winner parts]
@@ -108,6 +137,8 @@ class ExportArtifact {
   path : String [0..1]
   error_code : String [0..1]
 }
+Activity "1" *-- "1..*" Round : current_round
+Round "1" -- "0..*" MappingVersion : round_number
 Activity "1" -- "0..*" ExportArtifact
 MappingVersion "1" -- "0..*" ExportArtifact
 Activity "1" *-- "1..*" Group
@@ -124,32 +155,58 @@ Question "1" -- "0..*" Submission
 MappingVersion "1" -- "0..*" Submission
 Submission "1" *-- "1..*" SubmissionAnswer
 QuestionPart "1" -- "0..*" SubmissionAnswer
+SubmissionAnswer "1" -- "0..1" AnswerJudgment : QF-B05 teacher verdict
 
 note right of Workbook
-  Native provenance: originalId -> WHOLE snapshotId -> completedId.
-  Freeze snapshot before mapping confirmation; never write answers
-  to original or snapshot. Completed copy uses that same snapshot.
+  Native provenance: originalId -> WHOLE snapshotId (backup).
+  Freeze snapshot before mapping confirmation; the snapshot is never
+  written. Answers are written back to the original's target cells
+  (course rule + TA notice 2026-11-17 supersede DEC-010 here).
   Native fingerprint covers ALL tabs and ALL cell values, types and formulas,
   INCLUDING every mapped answer cell original value; no target mask.
   It uses versioned canonical structure, not xlsx bytes.
-  Snapshot drift or stale mapping stops export.
+  Snapshot drift, stale mapping or a changed target stops export.
+  Import and write-back need canEdit and the granted scope.
+end note
+note left of Question
+  QF-B01 question text (xlsx only; not for Google Sheets
+  sources in this batch): copied from the parsed
+  source at confirmation. Shown to students only when
+  show_question_text is on; frozen with the mapping at start.
+  Single question: stem. Grouped: per-part prompts only,
+  no invented common stem. Empty text -> number only.
+  Never affects submission, rank or export.
 end note
 note right of ExportArtifact
   Technical export cache/audit, never ranking authority.
   Source hash, frozen map and result fingerprint identify
   the export inputs. COMPLETE requires a valid artifact;
   failures record an error, never an apparent success.
-  Workbook is P0; CSV and URL UI remain shared P1 goals.
-  Native copy/write are not atomic. UNKNOWN first reconciles
-  known copy IDs and readback; never blind retry, delete or widen access.
-  COMPLETE requires MACHINE readback: written_cells = expected_write_set.
-  Only actual winner cells written may differ in answer value/type/formula;
-  unanswered targets and every other cell must match the snapshot.
+  Workbook is P0; results CSV is implemented [QF-B02];
+  URL UI remains a shared P1 goal.
+  Native writes are not atomic. UNKNOWN first rereads the original;
+  never blind retry, delete or widen access.
+  Precheck: every target equals its snapshot value (or our answer on retry).
+  COMPLETE requires MACHINE readback: written_cells = expected_write_set
+  and every non-target equals the pre-write read.
+  NATIVE_RESTORE resets only cells still holding our answer.
   Required formats are never exempt, including written cells.
   GS-F04/08 human acceptance is separate, not a runtime per-export gate.
 end note
+note top of Round
+  QF-B08 rounds. The Activity row is the CURRENT round's live state
+  and the only serialization lock (submit/end/join unchanged).
+  Past rounds are ENDED and read-only; at most one preparing round
+  (current+1, WAITING) whose mapping alone is editable.
+  Start-next under the same FOR UPDATE: current_round+1, ACTIVE,
+  ended_event_seq NULL, freeze the new mapping.
+  FK (activity_id, round_number, mapping_version_id) keeps
+  Submission/ExportArtifact in their mapping's round.
+  event_seq stays activity-global; rank is per question.
+  New round inherits mode; no cross-round leaderboard.
+end note
 note right of Activity
-  One-way WAITING -> ACTIVE -> ENDED.
+  One-way WAITING -> ACTIVE -> ENDED per round.
   Start requires complete confirmed map;
   frozen version is immutable thereafter.
   Submission, end and new-member join lock this same row.
@@ -178,7 +235,18 @@ note bottom of SubmissionAnswer
   Exactly one answer per required part, atomically.
   trim(answer_text) must be nonempty; preserve original text.
   P0 single question has one part; P1 grouped question has many.
-  A grouped question has ONE submission, rank and winning group.
+  A grouped question has ONE submission and ONE original rank.
+  SPEED (default): one winning group for the whole question.
+  CORRECTNESS (QF-B05, teacher-chosen): each part's winner is the
+  earliest rank judged CORRECT; an undecided earlier rank leaves
+  the part undecided; all WRONG -> no winner. Parts may differ.
+end note
+note right of AnswerJudgment
+  QF-B05: no row = undecided. Only for the current round,
+  ENDED, CORRECTNESS, before Round.published_at.
+  Publish requires every submitted part decided, then locks.
+  Students see nothing until published.
+  QF-B07 review: accuracy only when a part is fully judged.
 end note
 note right of AnswerTarget
   UNIQUE(mapping_version_id, worksheet_identity,
@@ -206,7 +274,8 @@ note left of MemberSession
   do not create new answering identities.
 end note
 legend bottom
-  Logical model DRAFT, not executed DDL or proof of test success.
+  設計先行引導，現已實作；圖碼核對見 docs/diagram-code-review.md.
+  Fields follow backend/migrations 0001-0011.
   Credential/session lifetimes and limits remain plan decisions.
 endlegend
 @enduml

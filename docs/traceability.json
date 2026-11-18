@@ -707,5 +707,206 @@
       "spec_file": "specs/004-results-export/spec.md",
       "tasks_file": "specs/004-results-export/tasks.md"
     }
+  ],
+  "bonus_items": [
+    {
+      "bonus": "BF-01",
+      "decision": "①",
+      "title": "題目文字顯示（.xlsx，預設關閉、開賽後鎖定）",
+      "source": "docs/bonus-features-2026-11-16.md",
+      "feature": "002-guided-notes",
+      "spec_file": "specs/002-guided-notes/spec.md",
+      "tasks_file": "specs/002-guided-notes/tasks.md",
+      "diagram_task": "T130",
+      "task": "T134",
+      "test_task": "T131",
+      "testpath": "backend/tests/integration/test_question_text.py; frontend/tests/question-text.test.tsx",
+      "paths": "backend/app/services/question_text.py; backend/app/services/mapping.py; backend/app/services/projection.py; backend/app/services/xlsx_adapter.py; frontend/src/components/MappingPreview.tsx; frontend/src/components/AnswerForm.tsx",
+      "test": "QF-B01",
+      "status": "PASS",
+      "status_note": "自動測試 PASS；人工驗收 NOT_RUN（docs/bonus-manual-test.md）",
+      "acceptance": "QF-B01",
+      "history": "docs/history/bonus-split-005-010/README.md",
+      "handbook_gap_tasks": [
+        "T167",
+        "T168"
+      ]
+    },
+    {
+      "bonus": "BF-02",
+      "decision": "②",
+      "title": "全部有效提交明細 CSV",
+      "source": "docs/bonus-features-2026-11-16.md",
+      "feature": "004-results-export",
+      "spec_file": "specs/004-results-export/spec.md",
+      "tasks_file": "specs/004-results-export/tasks.md",
+      "diagram_task": "T160",
+      "task": "T162",
+      "test_task": "T161",
+      "testpath": "backend/tests/integration/test_export_details.py",
+      "paths": "backend/app/services/csv_export.py",
+      "test": "QF-B02",
+      "status": "PASS",
+      "status_note": "自動測試 PASS；人工驗收 NOT_RUN（docs/bonus-manual-test.md）",
+      "acceptance": "QF-B02",
+      "history": "docs/history/bonus-split-005-010/README.md",
+      "handbook_gap_tasks": [
+        "T175"
+      ]
+    },
+    {
+      "bonus": "BF-03",
+      "decision": "③",
+      "title": "QR／連結加入",
+      "source": "docs/bonus-features-2026-11-16.md",
+      "feature": "001-activity-access",
+      "spec_file": "specs/001-activity-access/spec.md",
+      "tasks_file": "specs/001-activity-access/tasks.md",
+      "diagram_task": "T123",
+      "task": "T125",
+      "test_task": "T124",
+      "testpath": "backend/tests/integration/test_join_projection.py; frontend/tests/join-projection.test.tsx",
+      "paths": "backend/app/services/netinfo.py; backend/app/services/activity.py; backend/scripts/run_local.py; frontend/src/components/JoinLink.tsx; frontend/src/pages/StudentPage.tsx",
+      "test": "QF-B03",
+      "status": "PASS",
+      "status_note": "自動測試 PASS；人工驗收 NOT_RUN（docs/bonus-manual-test.md）",
+      "acceptance": "QF-B03",
+      "history": "docs/history/bonus-split-005-010/README.md"
+    },
+    {
+      "bonus": "BF-04",
+      "decision": "④",
+      "title": "教師投影模式",
+      "source": "docs/bonus-features-2026-11-16.md",
+      "feature": "004-results-export",
+      "spec_file": "specs/004-results-export/spec.md",
+      "tasks_file": "specs/004-results-export/tasks.md",
+      "diagram_task": "T123",
+      "task": "T127",
+      "test_task": "T126",
+      "testpath": "backend/tests/integration/test_join_projection.py; frontend/tests/join-projection.test.tsx",
+      "paths": "backend/app/services/projection.py; frontend/src/pages/ProjectorPage.tsx",
+      "test": "QF-B04",
+      "status": "PASS",
+      "status_note": "自動測試 PASS；人工驗收 NOT_RUN（docs/bonus-manual-test.md）",
+      "acceptance": "QF-B04",
+      "history": "docs/history/bonus-split-005-010/README.md",
+      "handbook_gap_tasks": [
+        "T172"
+      ]
+    },
+    {
+      "bonus": "BF-05",
+      "decision": "⑤",
+      "title": "答錯遞補＋判完再公布（009a～009c）",
+      "source": "docs/bonus-features-2026-11-16.md",
+      "feature": "003-live-quiz",
+      "spec_file": "specs/003-live-quiz/spec.md",
+      "tasks_file": "specs/003-live-quiz/tasks.md",
+      "diagram_task": "T149",
+      "task": "T155",
+      "test_task": "T152",
+      "testpath": "backend/tests/integration/test_correctness.py; frontend/tests/correctness.test.tsx",
+      "paths": "backend/app/services/correctness.py; backend/app/services/rounds.py; backend/app/services/export.py; frontend/src/components/Results.tsx; frontend/src/components/MappingPreview.tsx",
+      "test": "QF-B05",
+      "status": "PASS",
+      "status_note": "自動測試 PASS；人工驗收 NOT_RUN（docs/bonus-manual-test.md）",
+      "acceptance": "QF-B05",
+      "history": "docs/history/bonus-split-005-010/README.md",
+      "handbook_gap_tasks": [
+        "T171",
+        "T172"
+      ]
+    },
+    {
+      "bonus": "BF-06",
+      "decision": "⑥",
+      "title": "匯出前統計",
+      "source": "docs/bonus-features-2026-11-16.md",
+      "feature": "004-results-export",
+      "spec_file": "specs/004-results-export/spec.md",
+      "tasks_file": "specs/004-results-export/tasks.md",
+      "diagram_task": "T160",
+      "task": "T164",
+      "test_task": "T163",
+      "testpath": "backend/tests/integration/test_export_details.py; frontend/tests/export-details.test.tsx",
+      "paths": "backend/app/services/export.py; frontend/src/components/Results.tsx",
+      "test": "QF-B06",
+      "status": "PASS",
+      "status_note": "自動測試 PASS；人工驗收 NOT_RUN（docs/bonus-manual-test.md）",
+      "acceptance": "QF-B06",
+      "history": "docs/history/bonus-split-005-010/README.md",
+      "handbook_gap_tasks": [
+        "T173",
+        "T174"
+      ]
+    },
+    {
+      "bonus": "BF-07",
+      "decision": "⑦",
+      "title": "按題課後回顧（009d）",
+      "source": "docs/bonus-features-2026-11-16.md",
+      "feature": "004-results-export",
+      "spec_file": "specs/004-results-export/spec.md",
+      "tasks_file": "specs/004-results-export/tasks.md",
+      "diagram_task": "T149",
+      "task": "T157",
+      "test_task": "T156",
+      "testpath": "backend/tests/integration/test_correctness.py; frontend/tests/correctness.test.tsx",
+      "paths": "backend/app/services/correctness.py; frontend/src/components/Review.tsx",
+      "test": "QF-B07",
+      "status": "PASS",
+      "status_note": "自動測試 PASS；人工驗收 NOT_RUN（docs/bonus-manual-test.md）",
+      "acceptance": "QF-B07",
+      "history": "docs/history/bonus-split-005-010/README.md",
+      "handbook_gap_tasks": [
+        "T172"
+      ]
+    },
+    {
+      "bonus": "BF-08",
+      "decision": "⑧",
+      "title": "同班換學習單（多輪）",
+      "source": "docs/bonus-features-2026-11-16.md",
+      "feature": "003-live-quiz",
+      "spec_file": "specs/003-live-quiz/spec.md",
+      "tasks_file": "specs/003-live-quiz/tasks.md",
+      "diagram_task": "T139",
+      "task": "T145",
+      "test_task": "T142",
+      "testpath": "backend/tests/integration/test_rounds.py; frontend/tests/rounds.test.tsx",
+      "paths": "backend/app/services/rounds.py; backend/migrations/versions/0009_rounds.py; frontend/src/components/RoundHistory.tsx; frontend/src/components/Monitor.tsx",
+      "test": "QF-B08",
+      "status": "PASS",
+      "status_note": "自動測試 PASS；人工驗收 NOT_RUN（docs/bonus-manual-test.md）",
+      "acceptance": "QF-B08",
+      "history": "docs/history/bonus-split-005-010/README.md",
+      "handbook_gap_tasks": [
+        "T170"
+      ]
+    },
+    {
+      "bonus": "BF-09",
+      "decision": "⑨",
+      "title": "草稿續做（含跨輪隔離）",
+      "source": "docs/bonus-features-2026-11-16.md",
+      "feature": "002-guided-notes",
+      "spec_file": "specs/002-guided-notes/spec.md",
+      "tasks_file": "specs/002-guided-notes/tasks.md",
+      "diagram_task": "T135",
+      "task": "T136",
+      "test_task": "T135",
+      "testpath": "backend/tests/integration/test_mapping_draft.py; backend/tests/integration/test_rounds.py; frontend/tests/mapping-draft.test.tsx",
+      "paths": "backend/app/services/mapping.py; frontend/src/components/MappingPreview.tsx",
+      "test": "QF-B09",
+      "status": "PASS",
+      "status_note": "自動測試 PASS；人工驗收 NOT_RUN（docs/bonus-manual-test.md）",
+      "acceptance": "QF-B09",
+      "history": "docs/history/bonus-split-005-010/README.md",
+      "handbook_gap_tasks": [
+        "T166",
+        "T169"
+      ]
+    }
   ]
 }

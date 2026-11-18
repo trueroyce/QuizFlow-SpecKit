@@ -221,3 +221,51 @@ c6ead6b722e30d1397941dbef2e7c284da382804e2d201f66308b4b397944114  diagrams/class
 ### 指紋與輸出差異遮罩修正
 
 2026-11-05獨立審查後：三份圖源補完整來源所有格值／型別／公式（含答案原值）、實際winner write set及未作答格保護，並分開runtime機器verified與GS-F04/08人工驗收。只有來源文件修正，未執行PlantUML CLI、PNG或人工看圖，plan仍PROVISIONAL。
+
+## 2026-11-17｜加分功能 005：component.puml 新增 ProjectorUI、join link、redacted projection
+
+- 命令（repo 根目錄）：`java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/*.puml"`，exit code 0。
+- 工具：Temurin 25.0.5、PlantUML jar（`..\plantuml.jar`，與 2026-11-05 相同檔案）。
+- 輸出：三張 PNG 重新產生；只有 component.puml 有內容修改。
+- 人工看圖：**未執行**。使用者 2026-11-17 指示「先生成圖之後直接先跳過確認，繼續下一步」，隔天補看；在使用者看圖前，本版 PNG 不得視為 Diagram First 已驗收。
+
+## 2026-11-17｜加分功能 006：class.puml 新增 show_question_text、question_text、prompt_text 與附註
+
+- 命令：`java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/class.puml"`，exit code 0。
+- 人工看圖：**未執行**（同上，使用者隔天補看）。
+- 007 不改圖：`saved_at` 是稽核用時間戳，不改關係、交易或流程（理由記於 docs/history/bonus-split-005-010/007-mapping-draft/plan.md（現併入 002））。
+
+## 2026-11-17｜加分功能 008：class.puml 新增 Round、current_round、round_number；sequence.puml 新增「Next round」段
+
+- 命令：`java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/*.puml"`，exit code 0。人工看圖：**未執行**（使用者隔天補看）。
+
+## 2026-11-17｜加分功能 009：class.puml 新增 AnswerJudgment 與附註；sequence.puml 新增「Correctness mode」段並修正匯出附註
+
+- 同上命令，exit code 0。人工看圖：**未執行**。sequence.png 高度約 14,700 px，自動檢查只確認能產生，文字可讀性需人工確認。
+
+## 2026-11-17｜加分功能 010：component.puml 的 ExportService 附註（CSV 欄位、匯出前統計與完成版同一 write set）
+
+- 命令：`java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/component.puml"`，exit code 0。人工看圖：**未執行**。
+
+## 2026-11-17 晚｜原生 Google Sheets 寫回原件：三圖修改
+
+- 依據：constitution「原生 Google Sheets 寫回原件決議與取代紀錄」；004 spec「Google Sheets 寫回原件」、002 spec「Google Sheets 為主要來源」。
+- 命令（repo 根目錄）：`java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar "./diagrams/*.puml"`，exit code 0；PlantUML 1.2026.9、Temurin 25.0.5。
+- 輸出：class.png 2334×2186、component.png 3511×2015、sequence.png 2163×14803。
+- AI 看圖（作者本身）：未見裁切或文字重疊；不代表人工看圖。
+- 人工看圖：**通過**（2026-11-17 晚，使用者開啟三張 PNG，claude.ai 協助判讀）：component 的 ORIGINAL／BACKUP／xlsx FALLBACK、sequence 寫入前三種情況、讀回核對、UNKNOWN、Restore 段、class 的 ExportArtifact 欄位正確，無截斷、文字可讀。收尾文字修正於 converge 處理後再看一次。
+
+## 2026-11-17 晚｜converge 文字修正（QF-B 命名、標題與圖例、class 補 migration 欄位）
+
+- 依使用者看圖後的收尾要求（授權修改 .puml）：BF-0n → QF-B0n；標題與圖例改為「設計先行引導，現已實作；圖碼核對見 docs/diagram-code-review.md」；class 圖補 Activity `name`、`archived_at`，MappingVersion `revision`、`draft_document`、`saved_at`，ExportArtifact `kept_cells`、`completed_id`。
+- 命令：`java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar -charset UTF-8 "./diagrams/*.puml"`，exit code 0（圖上有中文，加 `-charset UTF-8`）。
+- 輸出：class.png 2345×2345、component.png 3532×2035、sequence.png 2163×14821。
+- 第一次產圖時新欄位寫成 `(... migration 0005)`，PlantUML 視為方法而隱藏；改為方括號後重產並確認顯示。
+- AI 看圖（作者本身）：中文標題與圖例正常、新欄位顯示、無裁切。人工看圖：**通過**（2026-11-18，使用者開啟三張 PNG，claude.ai 實際檢視判讀）：QF-B 編號、標題／灰框、class 新欄位正確，無截斷。
+
+## 2026-11-18｜class.puml 小修：ExportArtifact 附註的 CSV 狀態
+
+- 依使用者最後看圖時的小修要求（授權修改 .puml）：附註「Workbook is P0; CSV and URL UI remain shared P1 goals.」改為「Workbook is P0; results CSV is implemented [QF-B02]; URL UI remains a shared P1 goal.」（CSV 已於 QF-B02 實作；URL UI 未變）。
+- 命令：`java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar -charset UTF-8 "./diagrams/class.puml"`，exit code 0；class.png 2345×2345（尺寸未變）。
+- AI 看圖（作者本身）：附註兩行顯示正常、無裁切。只改附註文字，人工看圖：未另行要求再看。
+

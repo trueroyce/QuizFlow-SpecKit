@@ -4,7 +4,7 @@ skinparam shadowing false
 skinparam defaultFontName SansSerif
 skinparam maxMessageSize 75
 autonumber
-title QuizFlow - Atomic submission, ending and export (specify-stage DRAFT)
+title QuizFlow - Atomic submission, ending and export\n設計先行引導，現已實作；圖碼核對見 docs/diagram-code-review.md
 actor "Student member" as Member
 participant StudentUI
 participant SubmissionService as Submit
@@ -14,14 +14,19 @@ actor Teacher
 participant ProjectionService as Projection
 database PostgreSQL as DB
 participant ExportService as Export
-collections "Immutable originals (xlsx)" as Originals
+collections "Immutable uploaded xlsx (fallback)" as Originals
 participant MappingService as Mapping
 participant SheetsAdapter as Sheets
 participant "Google Drive / Sheets" as Google
 
-== Native import feasibility: after PNG / human review / G2 and authorization ==
-Teacher -> Mapping : P1 validated source / operationId
-Mapping -> Auth : owning teacher, WAITING and permitted file operation
+== Native import (primary route) ==
+Teacher -> Mapping : picked originalId + output folder / operationId
+Mapping -> Auth : owning teacher, WAITING (preparing round)
+Mapping -> Sheets : check granted scope and canEdit on originalId
+alt scope missing or no edit permission
+  Sheets --> Mapping : refused before any copy
+  Mapping --> Teacher : reconnect Google / no edit permission
+end
 Mapping -> Sheets : read authorized originalId and all tabs
 Sheets -> Google : complete native workbook copy(originalId)
 alt copy timeout or response lost
@@ -31,16 +36,15 @@ alt copy timeout or response lost
 else confirmed whole snapshotId (different from originalId)
   Sheets -> Google : read all snapshot tabs, values, formulas, merge ranges and required format
   Sheets -> Sheets : fingerprint ALL cells: values/types/formulas incl. answer originals; worksheet identity
-  Sheets --> Mapping : immutable snapshotId + dynamic question/part/anchor candidates
+  Sheets --> Mapping : backup snapshotId + dynamic question/part/anchor candidates
   Mapping --> Teacher : preview / correct / confirm mapping
   Teacher -> Mapping : confirm valid mapping version
   Mapping -> DB : persist frozen source binding; start later freezes mapping
 end
 note over Mapping,Google
-  Do not write answers to original or snapshot.
-  No new OAuth, service account or saved token is authorized by this diagram.
-  T076 is document/read-only preparation; T077 remains an implementation spike.
-  GS-F01 product execution is not satisfied by assistant read-only source review.
+  The snapshot is the backup and is never written.
+  Answers are later written to the ORIGINAL (course rule, TA notice 2026-11-17).
+  Question text for native sources is not offered in this batch.
 end note
 
 == Join versus end: AuthService serializes new identities (FR-M01-07 / QF-S04) ==
@@ -164,6 +168,49 @@ else unauthorized or state not ACTIVE
   Activity --> Teacher : rejected or already ended
 end
 
+== Next round (QF-B08): prepare while students keep the ended round ==
+Teacher -> Activity : prepare next round (owning teacher)
+Activity -> DB : BEGIN; SELECT activity FOR UPDATE
+alt current round ENDED and no preparing round (and published if CORRECTNESS)
+  Activity -> DB : INSERT Round(current+1, mode = previous mode); COMMIT
+else otherwise
+  Activity -> DB : ROLLBACK
+  Activity --> Teacher : 409 rejected
+end
+Teacher -> Mapping : import / correct / confirm workbook for round current+1
+note over Mapping,DB
+  Only the preparing round's mapping is editable.
+  Students still read the ENDED current round and its results.
+end note
+Teacher -> Activity : start next round (mappingVersionId of round current+1)
+Activity -> DB : BEGIN; SELECT same activity FOR UPDATE
+Activity -> DB : require CONFIRMED mapping of the preparing round
+Activity -> DB : current_round+1; state ACTIVE; ended_event_seq NULL;\nfreeze mapping; COMMIT
+Member -> StudentUI : old page submits a round-1 question
+StudentUI -> Submit : request_id + OLD mappingVersionId
+Submit -> DB : BEGIN; SELECT activity FOR UPDATE
+alt same request_id already accepted in round 1
+  Submit --> StudentUI : original round-1 receipt (no new row, no sequence)
+else new request with old mapping version
+  Submit -> DB : ROLLBACK (no sequence allocation)
+  Submit --> StudentUI : 409 MAPPING_FROZEN; never counted in the new round
+end
+
+== Correctness mode (QF-B05): judge, fall back per part, publish ==
+Teacher -> Export : set verdict (question, group, part) = CORRECT / WRONG / none
+Export -> DB : lock activity; require ENDED + CORRECTNESS + not published
+loop each part
+  Export -> Export : walk ranks in accepted_event_seq order:\nCORRECT -> winner; WRONG -> next; none -> UNDETERMINED
+end
+Teacher -> Export : publish
+alt any submitted part UNDETERMINED
+  Export --> Teacher : 409 with undecided parts
+else all decided
+  Export -> DB : Round.published_at = now; verdicts locked
+end
+StudentUI -> Projection : results before publish
+Projection --> StudentUI : 403 waiting for publication (no winners, no verdicts)
+
 == Scoped polling and response-loss recovery ==
 StudentUI -> Projection : poll / reconnect / uncertain submit response
 Projection -> Auth : verify existing member session
@@ -176,57 +223,65 @@ Projection -> DB : read-only REPEATABLE READ snapshot: all answers / per-questio
 DB --> Projection : authorized full teacher view
 Projection --> Teacher : scoped snapshot (not a shared broadcast payload)
 
-== Export only after ENDED ==
-Teacher -> Export : request completed workbook copy
+== Export only after ENDED (chosen round) ==
+Teacher -> Export : write back round N / operationId
 Export -> Auth : validate owning teacher
-Export -> DB : require ENDED; read frozen mapping and submissions
-DB --> Export : minimum accepted_event_seq per question, all winner parts
+Export -> DB : require round ENDED; CORRECTNESS also requires published
+DB --> Export : round N frozen mapping + winner parts (per part in CORRECTNESS)
 alt xlsx fallback
   Export -> Originals : read immutable bytes; verify stored SHA
   Originals --> Export : unchanged workbook
   Export -> Export : clone; write mapped winner answers as literal TEXT
   Export -> Export : reopen and verify all sheets / non-targets / required format
   Export --> Teacher : verified independent xlsx or explicit error
-else authorized native Sheets route
-  Export -> Sheets : same frozen snapshotId + map + result fingerprint + operationId
-  Sheets -> Google : verify snapshot canonical structure fingerprint; whole copy(snapshotId)
-  alt copy timeout or outcome unknown
-    Sheets -> Google : reconcile operation / known completedId first
-    Sheets --> Export : UNKNOWN until confirmed; no blind duplicate copy
-  else confirmed completedId distinct from originalId and snapshotId
-    Sheets -> Google : reread copied tabs and merges; bind worksheet identity to sheetId
-    Sheets -> Sheets : verify FULL fingerprint incl. answer originals; mapping / worksheet / anchors
-    Sheets -> Sheets : derive expected_write_set E from actual winner complete parts
-    Sheets -> Google : completedId only: RAW or stringValue; minimal userEnteredValue mask
+else native Sheets route (primary): write back to original
+  Export -> Sheets : round N originalId + snapshotId + map + expected_write_set E + operationId
+  Sheets -> Google : check granted scope and canEdit; read snapshot and ORIGINAL (all tabs)
+  Sheets -> Sheets : compare each target: snapshot value S, answer A, current C
+  alt any target C is neither S nor A (edited by someone)
+    Sheets --> Export : TARGET_CHANGED; zero writes
+    Export --> Teacher : list changed targets; nothing overwritten
+  else every target C == A (earlier attempt already wrote)
+    Sheets --> Export : already written; no second write
+  else targets are S (or some already A)
+    Sheets -> Sheets : count non-target cells differing from snapshot (kept)
+    Sheets -> Google : ORIGINAL only: remaining targets as stringValue;\nuserEnteredValue mask; one batchUpdate
     alt write timeout or outcome unknown
-      Sheets -> Google : read back actual values and reconcile before any safe retry
-      Sheets --> Export : UNKNOWN unless actual write outcome is established
+      Sheets --> Export : UNKNOWN; same button rereads and decides
     else response received
-      Sheets -> Google : read ALL tabs; establish actual written_cells W; require W = E
-      Sheets -> Sheets : W equals expected raw STRING (no formulas); all other cells match snapshot
-      Sheets -> Sheets : unanswered targets included; required formats never exempt
-      alt all required verification passes
-        Sheets --> Export : MACHINE verified completedId
-        Export --> Teacher : COMPLETE and authorized completed-copy link
-      else mismatch / drift / missing tab / stale map
-        Sheets --> Export : VERIFY_FAILED; preserve evidence, no auto deletion or expansion
-        Export --> Teacher : not completed; actionable failure
+      Sheets -> Google : read ALL tabs of ORIGINAL
+      Sheets -> Sheets : targets == A; non-targets == pre-write read
+      alt verification passes
+        Export --> Teacher : COMPLETE; cells written; non-target edits kept (n);\noriginal link
+      else mismatch
+        Export --> Teacher : VERIFY_FAILED; no success shown
       end
     end
   end
 end
+
+== Restore from snapshot (native) ==
+Teacher -> Export : restore round N write-back / operationId
+Export -> Sheets : written cells + their snapshot values
+Sheets -> Google : read ORIGINAL
+Sheets -> Google : cells still == our answer -> snapshot value (one batchUpdate)
+Sheets -> Google : read back
+Export --> Teacher : restored cells; cells changed by others listed, untouched
 note over Export,Originals
   No valid submission: leave target unchanged.
-  Preserve source and frozen snapshot; write only authorized completed copy.
-  Native copy/write are NOT atomic; UNKNOWN never means success.
-  Fixed winner fixture checks adapter only; GS-F08 requires real product E2E.
+  Native: write only winner targets of the ORIGINAL; the snapshot is the backup.
+  xlsx fallback: the uploaded file is never overwritten.
+  Native writes are NOT atomic; UNKNOWN never means success.
+  Fake Google adapter in automated tests; real-account checks are manual.
   GS-F04/08 human acceptance is separate from per-export machine verification.
-  Never exempt all mapped targets; unanswered targets must match snapshot.
+  Unanswered targets are never written.
   Treat =,+,-,@ prefixes as answer text, not executable formulas.
-  A grouped-question winner supplies every part; never mix groups.
+  SPEED: a grouped-question winner supplies every part; never mix groups.
+  CORRECTNESS (QF-B05, after publish): each part is written from its own
+  per-part winner; a part without a winner is left unchanged.
 end note
 legend bottom
-  DRAFT blueprint before plan; no implementation or concurrency tests executed.
-  .xlsx route remains subject to external course acceptance (EXT-01).
+  設計先行引導，現已實作；圖碼核對見 docs/diagram-code-review.md.
+  Native Google Sheets is the primary route; .xlsx is the fallback.
 endlegend
 @enduml

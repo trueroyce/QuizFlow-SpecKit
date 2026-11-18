@@ -19,7 +19,7 @@ from app.limits import MAX_WORKBOOK_BYTES
 from app.models import Activity, TeacherSession
 from app.services import activity as activity_service
 from app import samples
-from app.services import auth, csv_export, export, google_config, google_oauth, mapping, native_sheets, projection
+from app.services import auth, correctness, csv_export, export, google_config, google_oauth, mapping, native_sheets, projection, rounds
 
 router = APIRouter(prefix="/teacher")
 
@@ -55,6 +55,7 @@ class MappingUpdate(BaseModel):
     selectedSheets: list[str] | None = None
     questions: list[MappingQuestion] | None = None
     confirmSheetQualifier: bool | None = None
+    showQuestionText: bool | None = None
 
 
 class MappingConfirm(BaseModel):
@@ -67,6 +68,7 @@ class ExportRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     kind: str
     operationId: str = Field(min_length=1, max_length=128)
+    round: StrictInt | None = None  # bonus BF-08: None means the current round
 
 
 class GoogleSource(BaseModel):
@@ -84,6 +86,19 @@ class ExampleRequest(BaseModel):
 class ActivityEnd(BaseModel):
     model_config = ConfigDict(extra="forbid")
     confirmed: bool
+
+
+class ModeChoice(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mode: str = Field(max_length=20)
+
+
+class Judgment(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    questionId: uuid.UUID
+    groupId: uuid.UUID
+    partId: uuid.UUID
+    verdict: str | None = Field(default=None, max_length=20)
 
 
 class ActivityStart(BaseModel):
@@ -164,7 +179,33 @@ def join_info(
     activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
 ) -> dict[str, Any]:
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
-    return activity_service.join_info(db, activity, request.app.state.cipher)
+    # `join` (bonus BF-03) rides on this existing request so the teacher page loads nothing extra.
+    return {**activity_service.join_info(db, activity, request.app.state.cipher), "join": _join_link(request, activity)}
+
+
+def _join_link(request: Request, activity: Activity) -> dict[str, Any]:
+    return activity_service.join_link(
+        activity, request.app.state.settings.join_base_url, request.url.scheme, request.headers.get("host", "")
+    )
+
+
+@router.get("/activities/{activity_id}/join-link")
+def join_link(
+    activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+) -> dict[str, Any]:
+    """Bonus BF-03: the same link for copying and for the QR code; activity code only."""
+    return _join_link(request, activity_service.owned_activity(db, activity_id, teacher.teacher_id))
+
+
+@router.get("/activities/{activity_id}/projection")
+def projection_view(
+    activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+) -> dict[str, Any]:
+    """Bonus BF-04: the redacted classroom-screen view."""
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
+    url = _join_link(request, activity)["url"]
+    db.rollback()
+    return projection.projector_view(request.app.state.engine, activity_id, teacher.teacher_id, url)
 
 
 @router.post("/activities/{activity_id}/workbooks", status_code=201)
@@ -204,7 +245,9 @@ def choose_google_source(
     teacher: TeacherSession = Depends(require_teacher),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Copy a native Google Sheet into a frozen snapshot and use it as the activity's source."""
+    """Copy a native Google Sheet into a frozen snapshot and use it as the activity's source.
+    The answers are written back to that sheet later, so the grant must be able to write."""
+    google_oauth.require_write_access(db, teacher.teacher_id)
     state = request.app.state
     token = google_oauth.access_token_for(db, state.cipher, google_config.settings_for(db, state.cipher, state.settings), teacher.teacher_id)
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
@@ -234,7 +277,8 @@ def update_mapping(
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
     questions = [q.model_dump() for q in body.questions] if body.questions is not None else None
     version = mapping.update_mapping(
-        db, request.app.state.workbook_store, activity, body.expectedRevision, body.selectedSheets, questions, body.confirmSheetQualifier
+        db, request.app.state.workbook_store, activity, body.expectedRevision, body.selectedSheets, questions, body.confirmSheetQualifier,
+        body.showQuestionText,
     )
     return mapping.preview(version)
 
@@ -273,6 +317,71 @@ def end_activity(
     return {"state": activity_service.end_activity(db, activity).state}
 
 
+@router.post("/activities/{activity_id}/rounds", status_code=201)
+def prepare_round(
+    activity_id: uuid.UUID, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+) -> dict[str, Any]:
+    """Bonus BF-08: after the current round ended, open the next round for preparation."""
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    rounds.prepare_next(db, activity)
+    return rounds.round_info(db, activity)
+
+
+@router.put("/activities/{activity_id}/mode")
+def choose_mode(
+    activity_id: uuid.UUID, body: ModeChoice, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+) -> dict[str, str]:
+    """Bonus BF-05 (009a): speed or correctness mode, before the round starts."""
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    return {"mode": rounds.set_mode(db, activity, body.mode)}
+
+
+@router.put("/activities/{activity_id}/judgments")
+def judge(
+    activity_id: uuid.UUID,
+    body: Judgment,
+    request: Request,
+    teacher: TeacherSession = Depends(require_teacher),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Bonus BF-05 (009b): the teacher's verdict on one submitted part; null clears it."""
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    correctness.set_verdict(db, activity, body.questionId, body.groupId, body.partId, body.verdict)
+    return export.teacher_results(request.app.state.engine, activity_id)
+
+
+@router.post("/activities/{activity_id}/publish")
+def publish(
+    activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+) -> dict[str, Any]:
+    """Bonus BF-05 (009c): every submitted part decided, then verdicts lock and students see results."""
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    correctness.publish(db, activity)
+    return export.teacher_results(request.app.state.engine, activity_id)
+
+
+@router.get("/activities/{activity_id}/export-preview")
+def export_preview(
+    activity_id: uuid.UUID, round: int | None = None, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+) -> dict[str, Any]:
+    """Bonus BF-06: figures shown beside the download buttons, no confirmation dialog."""
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
+    return export.preview(db, activity, round)
+
+
+@router.get("/activities/{activity_id}/review")
+def review(
+    activity_id: uuid.UUID,
+    request: Request,
+    round: int | None = None,
+    teacher: TeacherSession = Depends(require_teacher),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Bonus BF-07 (009d): per-question review table, teacher only."""
+    activity_service.owned_activity(db, activity_id, teacher.teacher_id)
+    return export.review(request.app.state.engine, activity_id, round)
+
+
 @router.get("/activities/{activity_id}/snapshot")
 def teacher_snapshot(activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher)) -> dict[str, Any]:
     return projection.teacher_snapshot(request.app.state.engine, activity_id, teacher.teacher_id)
@@ -280,13 +389,17 @@ def teacher_snapshot(activity_id: uuid.UUID, request: Request, teacher: TeacherS
 
 @router.get("/activities/{activity_id}/results.csv")
 def results_csv(
-    activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+    activity_id: uuid.UUID,
+    request: Request,
+    round: int | None = None,
+    teacher: TeacherSession = Depends(require_teacher),
+    db: Session = Depends(get_db),
 ) -> Response:
     """All valid submissions as CSV, from the same data as the results page (FR-M07-05)."""
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
-    if activity.state != "ENDED":
-        raise ApiError(409, "NOT_STARTED", "活動結束後才能下載結果 CSV。")
-    data = csv_export.render(export.teacher_results(request.app.state.engine, activity.id))
+    number = rounds.resolve_round(activity, round)
+    rounds.require_ended(activity, number, "活動結束後才能下載結果 CSV。")
+    data = csv_export.render(export.teacher_results(request.app.state.engine, activity.id, number))
     return Response(
         data,
         media_type="text/csv; charset=utf-8",
@@ -304,14 +417,44 @@ def create_export(
 ) -> JSONResponse:
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
     if body.kind == "sheets":
-        native_sheets.exportable_workbook(db, activity)
-        state = request.app.state
-        token = google_oauth.access_token_for(db, state.cipher, google_config.settings_for(db, state.cipher, state.settings), teacher.teacher_id)
-        status, view = native_sheets.create_export(db, activity, token, body.operationId)
+        # Writes the winning answers back into the original Google Sheet (2026-11-17).
+        native_sheets.exportable_workbook(db, activity, body.round)
+        token = _write_token(request, db, teacher)
+        status, view = native_sheets.create_export(db, activity, token, body.operationId, body.round)
         return JSONResponse(view, status_code=status)
     status, view = export.create_export(
-        db, request.app.state.workbook_store, request.app.state.export_store, activity, body.kind, body.operationId
+        db, request.app.state.workbook_store, request.app.state.export_store, activity, body.kind, body.operationId, body.round
     )
+    return JSONResponse(view, status_code=status)
+
+
+class RestoreRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    operationId: str = Field(min_length=1, max_length=128)
+
+
+def _write_token(request: Request, db: Session, teacher: TeacherSession) -> str:
+    google_oauth.require_write_access(db, teacher.teacher_id)
+    state = request.app.state
+    return google_oauth.access_token_for(db, state.cipher, google_config.settings_for(db, state.cipher, state.settings), teacher.teacher_id)
+
+
+@router.post("/activities/{activity_id}/exports/{export_id}/restore")
+def restore_export(
+    activity_id: uuid.UUID,
+    export_id: uuid.UUID,
+    body: RestoreRequest,
+    request: Request,
+    teacher: TeacherSession = Depends(require_teacher),
+    db: Session = Depends(get_db),
+) -> JSONResponse:
+    """Put the snapshot values back into the answer cells this app wrote (only those still unchanged)."""
+    activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
+    source = export.owned_export(db, activity, export_id)
+    if source.kind != native_sheets.SOURCE_KIND or source.status != "COMPLETE":
+        raise ApiError(409, "INVALID_REQUEST", "只能還原已完成的 Google 試算表寫回。")
+    token = _write_token(request, db, teacher)
+    status, view = native_sheets.restore(db, activity, token, export_id, body.operationId)
     return JSONResponse(view, status_code=status)
 
 
@@ -325,7 +468,7 @@ def export_status(
 ) -> dict[str, Any]:
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id)
     artifact = export.owned_export(db, activity, export_id)
-    if artifact.kind == native_sheets.SOURCE_KIND:
+    if artifact.kind in (native_sheets.SOURCE_KIND, native_sheets.RESTORE_KIND):
         return native_sheets.status(artifact)
     return export.export_status(db, request.app.state.workbook_store, activity, export_id)
 

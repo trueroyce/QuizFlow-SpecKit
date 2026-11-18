@@ -113,13 +113,15 @@ def submit_answer(
 
 
 @router.get("/activities/{activity_id}/results")
-def results(activity_id: uuid.UUID, request: Request, db: Session = Depends(get_db)) -> dict[str, Any]:
-    """The owning teacher may read at any phase. Members may read only after the activity ended."""
+def results(activity_id: uuid.UUID, request: Request, round: int | None = None, db: Session = Depends(get_db)) -> dict[str, Any]:
+    """The owning teacher may read at any phase. Members may read only after the activity ended.
+
+    Bonus BF-08: the teacher may pass ?round=N for an earlier round; members always get the current round."""
     clock = now(request)
     teacher_token = request.cookies.get(auth.TEACHER_COOKIE)
     if teacher_token:
         teacher = auth.current_teacher(db, teacher_token, clock)
         activity_service.owned_activity(db, activity_id, teacher.teacher_id)
-        return export.teacher_results(request.app.state.engine, activity_id)
+        return export.teacher_results(request.app.state.engine, activity_id, round)
     member = auth.current_member(db, request.cookies.get(auth.MEMBER_COOKIE), clock)
     return export.member_results(request.app.state.engine, activity_id, member)

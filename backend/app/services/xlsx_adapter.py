@@ -53,6 +53,8 @@ class ParsedPart:
     reason: str
     blocked: str | None = None
     needs_overwrite_confirmation: bool = False
+    # Bonus BF-01: the question cell on this part's own row (a grouped question's per-part prompt).
+    prompt_text: str = ""
 
 
 @dataclass
@@ -325,6 +327,9 @@ def _parse_sheet(sheet, identity: str) -> list[ParsedQuestion]:
             text_end = next(r for r in sheet.merged_cells.ranges if str(r) == merged_text).max_col
         columns = header[3] if header else list(range(text_end + 1, sheet.max_column + 1))
         parts = [_find_part(sheet, r, columns, number, merges) for r in rows]
+        for row_index, part in zip(rows, parts):
+            prompt_cell = _question_cell_in_row(sheet, row_index, number_column)
+            part.prompt_text = _text(prompt_cell.value).strip() if prompt_cell is not None else ""
         questions.append(
             ParsedQuestion(
                 display_number=number,

@@ -4,12 +4,13 @@ left to right direction
 skinparam componentStyle rectangle
 skinparam shadowing false
 skinparam defaultFontName SansSerif
-title QuizFlow - Component blueprint (specify-stage DRAFT)
+title QuizFlow - Component blueprint\n設計先行引導，現已實作；圖碼核對見 docs/diagram-code-review.md
 
 actor Teacher
 actor "Student member" as Student
 component TeacherUI
 component StudentUI
+component "ProjectorUI\n(bonus QF-B04, no admin actions)" as ProjectorUI
 package "Server-side authorization boundary" {
   component AuthService
   component ActivityService
@@ -21,21 +22,24 @@ package "Server-side authorization boundary" {
 }
 database "PostgreSQL\ntransaction authority" as DB
 folder "Immutable workbook storage\noriginal bytes + hash" as Originals
-artifact "Completed workbook COPY\nstudent answers stored as text" as Copy
-cloud "Google Drive / Sheets APIs\nauthorized access only" as Google
-artifact "Native ORIGINAL\noriginalId / never write" as NativeOriginal
-artifact "Frozen whole-workbook SNAPSHOT\nsnapshotId / never write answers" as Snapshot
-artifact "Native completed COPY\ncompletedId / only answer anchors" as NativeCompleted
+artifact "xlsx FALLBACK completed COPY\nstudent answers stored as text" as Copy
+cloud "Google Drive / Sheets APIs\nPRIMARY route; authorized access only" as Google
+artifact "Native ORIGINAL (teacher's Guided Notes)\noriginalId / ONLY winner answer anchors written" as NativeOriginal
+artifact "Frozen whole-workbook SNAPSHOT\nsnapshotId / BACKUP, never written" as Snapshot
 Teacher --> TeacherUI
 Student --> StudentUI
 TeacherUI --> AuthService : teacher session
 StudentUI --> AuthService : activity code + group password
 TeacherUI --> ActivityService : create / start / confirmed end
-TeacherUI --> MappingService : upload / preview / correct / confirm
+TeacherUI --> MappingService : pick Google Sheet (primary) or upload xlsx (fallback)\npreview / correct / confirm
 StudentUI --> SubmissionService : complete answer set
 TeacherUI --> ProjectionService : poll teacher-scoped snapshot
 StudentUI --> ProjectionService : poll member-scoped snapshot
-TeacherUI --> ExportService : export after ENDED
+TeacherUI --> ExportService : write back after ENDED (correctness: after publish)\nchosen round; preview; restore
+Teacher --> ProjectorUI : opens second tab
+TeacherUI --> ActivityService : join link (QF-B03)\nactivity code only, LAN URL if any
+StudentUI ..> AuthService : QR / link only prefills activity code\n(group password still required)
+ProjectorUI --> ProjectionService : redacted projection (QF-B04)\nphase, join link, joined groups,\nsubmitted-group counts only
 AuthService --> DB : verify identity; lock activity to join\nrecheck phase + current credential version
 ActivityService --> AuthService : require owning teacher
 MappingService --> AuthService : require owning teacher
@@ -49,14 +53,12 @@ SubmissionService --> DB : activity row lock + atomic answers\nunique (activity,
 ProjectionService --> DB : read-only REPEATABLE READ\nauthorized snapshot
 ExportService --> DB : frozen map + per-question first valid submission
 ExportService --> Originals : read and verify source hash
-ExportService --> Copy : xlsx: preserve worksheet layout\nwrite mapped winner answers as text
-MappingService --> SheetsAdapter : authorized source -> complete snapshot\nread all tabs / dynamic map / canonical fingerprint
-ExportService --> SheetsAdapter : frozen snapshot + mapping + actual winner\noperationId; check before retry
-SheetsAdapter --> Google : whole-workbook copy / RAW or stringValue\nminimal field mask / all-tabs readback
-Google --> NativeOriginal : read only
-NativeOriginal --> Snapshot : whole-workbook copy before mapping freeze
-Snapshot --> NativeCompleted : copy SAME frozen snapshot at export
-SheetsAdapter --> NativeCompleted : rebind worksheet identity to copied sheetId\nwrite only mapped canonical anchors; verify
+ExportService --> Copy : xlsx fallback: preserve worksheet layout\nwrite mapped winner answers as text
+MappingService --> SheetsAdapter : check canEdit + granted scope -> complete snapshot\nread all tabs / dynamic map / canonical fingerprint
+ExportService --> SheetsAdapter : round's original + snapshot + mapping + actual winner\noperationId; check before retry
+SheetsAdapter --> Google : snapshot copy at import / stringValue\nminimal field mask / all-tabs readback
+NativeOriginal --> Snapshot : whole-workbook copy at import (backup)
+SheetsAdapter --> NativeOriginal : precheck targets == snapshot values\nwrite only winner anchors; readback; restore from snapshot
 
 note bottom of ProjectionService
   Proposed polling, not broadcasts.
@@ -67,6 +69,8 @@ note bottom of ProjectionService
   Owning teacher: all submissions/ranks.
   ENDED existing member: public final results.
   Reconnect reads server state before retry.
+  Projector view (QF-B04): owning teacher only;
+  never passwords, answer text, ranks or winners.
 end note
 note bottom of DB
   event_seq is global per activity.
@@ -76,27 +80,40 @@ note bottom of DB
   Ordering is database serialization, not network-arrival FIFO.
 end note
 note bottom of SheetsAdapter
-  originalId, snapshotId and completedId are distinct.
-  Never write answers to original or snapshot.
+  Course rule + TA notice (2026-11-17) supersede DEC-010 for native sources:
+  answers go into the ORIGINAL's answer cells; no completed copy.
+  originalId and snapshotId are distinct; the snapshot is the backup, never written.
+  Before writing: canEdit + granted scope; every target == snapshot value,
+  else stop and write nothing. Non-target edits are kept and reported.
+  Readback: targets == answers; non-targets == pre-write read.
+  Restore: only cells still holding our value go back to the snapshot value.
   Copy/write are NOT atomic; timeout -> UNKNOWN.
   Reconcile known IDs and readback before retry; no blind copy,
   automatic deletion, permission expansion or false success.
   Source fingerprint includes ALL cell values/types/formulas, even target originals.
-  Completed comparison exempts only actually written winner values.
-  Unanswered targets match snapshot; no all-mapping-target exemption.
+  Only actually written winner values may differ; unanswered targets unchanged.
   COMPLETE is machine verified; GS-F04/08 human acceptance is separate.
   Native canonical structure fingerprint is not an xlsx byte hash.
-  No new OAuth/service account/token persistence in this draft.
-  T077 requires PNG + human visual review + G2.
+  Existing teacher OAuth (drive.file); no service account.
   GS-F08 uses real teacher + 2 groups, not a fixed winner fixture.
 end note
+note bottom of ExportService
+  QF-B02: results CSV lists every valid submission and part with its
+  original rank; correctness mode adds verdict and part-winner columns
+  (speed-mode CSV unchanged).
+  QF-B06: export preview uses the SAME winner write set as the write-back
+  (or xlsx fallback copy), so preview = written cells = CSV winner rows.
+  QF-B05: correctness-mode workbook only after publication; per-part winners.
+  QF-B08: results, CSV, preview and write-back are per round;
+  each round writes the original of its own mapping.
+end note
 note bottom of Originals
-  .xlsx intermediate route is an engineering draft.
-  Teaching-assistant acceptance remains unresolved (EXT-01).
-  No source overwrite or Google authorization assumed.
+  .xlsx route is a FALLBACK only (TA notice 2026-11-17:
+  read and write the online Google Sheet directly).
+  Fallback never overwrites the uploaded file.
 end note
 legend bottom
-  DRAFT only: diagrams precede plan; no implementation or runtime test result.
+  設計先行引導，現已實作；圖碼核對見 docs/diagram-code-review.md.
   Service boxes are logical responsibilities, not a commitment to microservices.
 endlegend
 @enduml

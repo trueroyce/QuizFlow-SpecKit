@@ -1,7 +1,10 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { ApiRequestError, request } from "../api/client";
+import { JoinLink, JoinLinkInfo } from "../components/JoinLink";
 import { MappingPreview, MappingView } from "../components/MappingPreview";
-import { Monitor, TeacherSnapshot } from "../components/Monitor";
+import { Monitor, RoundInfo, TeacherSnapshot } from "../components/Monitor";
+import { Review } from "../components/Review";
+import { RoundHistory } from "../components/RoundHistory";
 import { ExportPanel, Results } from "../components/Results";
 import "../teacher-v2.css";
 
@@ -16,10 +19,14 @@ interface ActivitySummary {
 interface JoinInfo {
   activityCode: string;
   groups: { id: string; name: string; password: string }[];
+  join?: JoinLinkInfo;
 }
 
 // Display only: worked out from what the page already loaded. It never blocks a button or calls the server.
 const STEPS = ["建立活動", "匯入 xlsx", "預覽、校正並確認映射", "開始", "監控", "結束並下載完成版"];
+// Google Sheets is the main route (TA notice 2026-11-17); once an account is ready the steps say so.
+// Without one the .xlsx fallback keeps its wording.
+const GOOGLE_STEPS = ["建立活動", "匯入 Google 試算表", "預覽、校正並確認映射", "開始", "監控", "結束並寫回試算表"];
 
 export function TeacherPage() {
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
@@ -226,7 +233,7 @@ function Dashboard({ onSignedOut }: { onSignedOut: () => void }) {
         <aside className="tv2-rail" aria-label="教學步驟與活動">
           <h2 className="tv2-rail-h">教學步驟</h2>
           <ol className="steps" aria-label="教學步驟">
-            {STEPS.map((label, index) => (
+            {(googleReady ? GOOGLE_STEPS : STEPS).map((label, index) => (
               <li
                 key={label}
                 className={step !== null && index + 1 < step ? "done" : undefined}
@@ -397,7 +404,7 @@ export function GoogleAccountPanel({ onReady }: { onReady: (ready: boolean) => v
         <>
           <p>已連結：{status.email ?? "（無法取得 email）"}</p>
           {!status.pickerConfigured && <p>尚未設定選檔器（API key 與專案編號），目前只能連結帳號，還不能選取試算表。</p>}
-          {status.pickerConfigured && <p>建立活動後，可在「學習單與答案格」改用原生 Google 試算表。</p>}
+          {status.pickerConfigured && <p>建立活動後，在「學習單與答案格」從 Google 試算表選取；結束後勝出答案會寫回那份試算表。</p>}
           <button type="button" className="secondary" onClick={disconnect}>取消連結</button>
         </>
       )}
@@ -430,6 +437,10 @@ function ActivityPanel({
   // null = nothing imported).
   const [phase, setPhase] = useState<TeacherSnapshot["state"] | null>(null);
   const [mappingStatus, setMappingStatus] = useState<MappingView["status"] | null | undefined>(undefined);
+  // Bonus BF-08: round information reported by the monitor's own polling (no extra request).
+  const [round, setRound] = useState<RoundInfo | null>(null);
+  const preparing = round?.preparing ?? null;
+  const roundSources = Object.fromEntries((round?.rounds ?? []).map((r) => [r.number, r.sourceKind]));
 
   const step =
     phase === "ENDED" ? 6
@@ -465,6 +476,17 @@ function ActivityPanel({
       {info && (
         <>
           <p>活動碼：<strong className="code">{info.activityCode}</strong></p>
+          {/* Bonus BF-03/BF-04: offered while setting up. The projector page then follows every phase by itself,
+              and the monitor's dark console keeps only its existing controls. */}
+          {!started && <JoinLink activityCode={info.activityCode} join={info.join} />}
+          {!started && (
+            <p>
+              <a className="button-link secondary" href={`/teacher/projector?activity=${activityId}`} target="_blank" rel="noopener noreferrer">
+                開啟投影頁
+              </a>
+              <span className="muted"> 投影頁不顯示組別密碼與答案，開賽後會自動切換畫面。</span>
+            </p>
+          )}
           <table>
             <thead><tr><th>組別</th><th>密碼</th></tr></thead>
             <tbody>
@@ -480,18 +502,45 @@ function ActivityPanel({
 
   // Signal layout: the state band (inside Monitor or MappingPreview) comes first. Join information ends the
   // setup area while waiting and sits in the monitor's side column once the activity has started.
+  if (started && preparing) {
+    return (
+      <>
+        <section className="card notice round-prep" aria-label="準備下一輪">
+          <h2>第 {preparing} 輪準備中</h2>
+          <p>學生仍看到第 {preparing - 1} 輪的結果；按「開始活動」後才會切換到新題目。組別、活動碼與組別密碼不變。</p>
+        </section>
+        <MappingPreview
+          key={`round-${preparing}`}
+          activityId={activityId}
+          activityCode={info?.activityCode}
+          onStarted={() => setRound((r) => (r ? { ...r, current: preparing, preparing: null } : r))}
+          googleReady={googleReady}
+          onSource={(kind) => setNative(kind === "NATIVE_SHEETS")}
+          onStatus={setMappingStatus}
+        />
+        <RoundHistory activityId={activityId} current={preparing - 1} native={native} sources={roundSources} />
+      </>
+    );
+  }
+
   return started ? (
     <Monitor
       activityId={activityId}
       activityCode={info?.activityCode}
       onPhase={setPhase}
+      onRound={setRound}
       side={join}
-      onResults={() => (
-        <>
-          <ExportPanel activityId={activityId} native={native} />
-          <Results activityId={activityId} teacher />
-        </>
-      )}
+      onResults={() =>
+        round && round.current > 1 ? (
+          <RoundHistory key={round.current} activityId={activityId} current={round.current} native={native} sources={roundSources} />
+        ) : (
+          <>
+            <ExportPanel activityId={activityId} native={native} />
+            <Results activityId={activityId} teacher />
+            <Review activityId={activityId} />
+          </>
+        )
+      }
     />
   ) : (
     <>

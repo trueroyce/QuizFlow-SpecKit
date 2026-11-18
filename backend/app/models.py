@@ -11,6 +11,7 @@ from typing import Any, Optional
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -57,8 +58,11 @@ class Activity(Base):
     ended_event_seq: Mapped[Optional[int]] = mapped_column(BigInteger)
     # Hidden from the teacher's list when set (migration 0006). Nothing is deleted and the phase is untouched.
     archived_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    # Bonus BF-08 (migration 0009): the round students see. This row stays that round's live state and lock.
+    current_round: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
 
     __table_args__ = (
+        CheckConstraint("current_round >= 1", name="current_round_positive"),
         CheckConstraint("state IN ('WAITING','ACTIVE','ENDED')", name="state_known"),
         CheckConstraint("event_seq >= 0", name="event_seq_not_negative"),
         CheckConstraint("(state = 'ENDED') = (ended_event_seq IS NOT NULL)", name="ended_has_sequence"),
@@ -69,6 +73,24 @@ class Activity(Base):
             use_alter=True,
             name="fk_activities_frozen_mapping",
         ),
+    )
+
+
+class Round(Base):
+    """Bonus BF-08: one round of an activity. Past rounds are ended and read-only; at most one
+    round after the current one is being prepared. Mode and publication belong to bonus BF-05."""
+
+    __tablename__ = "rounds"
+
+    activity_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("activities.id"), primary_key=True)
+    number: Mapped[int] = mapped_column(Integer, primary_key=True)
+    mode: Mapped[str] = mapped_column(Text, default="SPEED", server_default="SPEED")
+    published_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("clock_timestamp()"))
+
+    __table_args__ = (
+        CheckConstraint("number >= 1", name="number_positive"),
+        CheckConstraint("mode IN ('SPEED','CORRECTNESS')", name="mode_known"),
     )
 
 
@@ -162,10 +184,17 @@ class MappingVersion(Base):
     fingerprint_version: Mapped[Optional[str]] = mapped_column(Text)
     # Candidates and teacher edits before confirmation. Confirmed targets are real rows.
     draft_document: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB)
+    # Bonus BF-01 (migration 0007): show question text to students. Off by default; frozen with the mapping.
+    show_question_text: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("clock_timestamp()"))
+    # Bonus BF-09 (migration 0008): last successful manual save, set by the database clock.
+    saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("clock_timestamp()"))
+    # Bonus BF-08: the round this mapping belongs to. Default 1 keeps single-round data unchanged.
+    round_number: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
 
     __table_args__ = (
         UniqueConstraint("activity_id", "id"),
+        UniqueConstraint("activity_id", "round_number", "id"),
         UniqueConstraint("activity_id", "workbook_id", "revision"),
         CheckConstraint("status IN ('DRAFT','CONFIRMED','FROZEN')", name="status_known"),
         ForeignKeyConstraint(["activity_id", "workbook_id"], ["workbooks.activity_id", "workbooks.id"]),
@@ -181,6 +210,8 @@ class Question(Base):
     display_number: Mapped[str] = mapped_column(Text)
     source_sheet: Mapped[str] = mapped_column(Text)
     display_order: Mapped[int] = mapped_column(Integer)
+    # Bonus BF-01: source stem, copied at confirmation; shown only when the mapping enables it.
+    question_text: Mapped[Optional[str]] = mapped_column(Text)
 
     __table_args__ = (
         UniqueConstraint("activity_id", "id"),
@@ -197,6 +228,8 @@ class QuestionPart(Base):
     question_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("questions.id"))
     label: Mapped[str] = mapped_column(Text)
     part_order: Mapped[int] = mapped_column(Integer)
+    # Bonus BF-01: this part's own source prompt (grouped questions have no common stem).
+    prompt_text: Mapped[Optional[str]] = mapped_column(Text)
 
     __table_args__ = (
         UniqueConstraint("id", "question_id"),
@@ -235,8 +268,15 @@ class Submission(Base):
     payload_hash: Mapped[str] = mapped_column(Text)
     accepted_event_seq: Mapped[int] = mapped_column(BigInteger)
     accepted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Bonus BF-08: must equal the round of its mapping version (composite foreign key below).
+    round_number: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
 
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["activity_id", "round_number", "mapping_version_id"],
+            ["mapping_versions.activity_id", "mapping_versions.round_number", "mapping_versions.id"],
+            name="fk_submissions_round_mapping",
+        ),
         UniqueConstraint("activity_id", "question_id", "group_id"),
         UniqueConstraint("activity_id", "accepted_event_seq"),
         UniqueConstraint("activity_id", "group_id", "request_id"),
@@ -259,6 +299,26 @@ class SubmissionAnswer(Base):
     __table_args__ = (
         ForeignKeyConstraint(["submission_id", "question_id"], ["submissions.id", "submissions.question_id"]),
         ForeignKeyConstraint(["question_part_id", "question_id"], ["question_parts.id", "question_parts.question_id"]),
+    )
+
+
+class AnswerJudgment(Base):
+    """Bonus BF-05: the teacher's verdict on one submitted part in correctness mode. No row = undecided."""
+
+    __tablename__ = "answer_judgments"
+
+    submission_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    question_part_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    verdict: Mapped[str] = mapped_column(Text)
+    judged_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=text("clock_timestamp()"))
+
+    __table_args__ = (
+        CheckConstraint("verdict IN ('CORRECT','WRONG')", name="verdict_known"),
+        ForeignKeyConstraint(
+            ["submission_id", "question_part_id"],
+            ["submission_answers.submission_id", "submission_answers.question_part_id"],
+            name="fk_answer_judgments_submission_id_submission_answers",
+        ),
     )
 
 
@@ -317,10 +377,24 @@ class ExportArtifact(Base):
     worksheet_identity_map: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB)
     expected_write_set: Mapped[Optional[list[Any]]] = mapped_column(JSONB)
     written_cells: Mapped[Optional[list[Any]]] = mapped_column(JSONB)
+    # Bonus BF-08: each round exports on its own and never overwrites another round's file.
+    round_number: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    # Native write-back (2026-11-17, migration 0011): the original written, each target's snapshot
+    # value (the backup a restore puts back), non-target edits kept, and cells a restore left alone.
+    # completed_id above is only for completed copies made before this change.
+    target_id: Mapped[Optional[str]] = mapped_column(Text)
+    snapshot_values: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB)
+    other_changes: Mapped[Optional[int]] = mapped_column(Integer)
+    kept_cells: Mapped[Optional[list[Any]]] = mapped_column(JSONB)
 
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["activity_id", "round_number", "mapping_version_id"],
+            ["mapping_versions.activity_id", "mapping_versions.round_number", "mapping_versions.id"],
+            name="fk_export_artifacts_round_mapping",
+        ),
         UniqueConstraint("activity_id", "operation_id"),
-        CheckConstraint("kind IN ('XLSX','NATIVE_SHEETS','CSV')", name="kind_known"),
+        CheckConstraint("kind IN ('XLSX','NATIVE_SHEETS','NATIVE_RESTORE','CSV')", name="kind_known"),
         CheckConstraint("status IN ('REQUESTED','RUNNING','COMPLETE','FAILED','UNKNOWN')", name="status_known"),
         ForeignKeyConstraint(["activity_id", "mapping_version_id"], ["mapping_versions.activity_id", "mapping_versions.id"]),
     )

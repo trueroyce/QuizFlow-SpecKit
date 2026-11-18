@@ -30,6 +30,7 @@
 | POST /api/teacher/activities/{id}/exports | owner,ENDED | kind:xlsx或已授權sheets（本線 csv 改由下一列 GET 提供，此處回 422 並指向該路徑，2026-11-12）；operationId | 201已驗證artifact，或202 job；UNKNOWN只回待核對，不給成功或完成連結 |
 | GET /api/teacher/activities/{id}/results.csv | owner,ENDED | — | 200 `text/csv; charset=utf-8`，UTF-8 BOM；欄位：題號、工作表（同號跨表時才有值）、小題（題組才有值）、組別、順位、是否最快、答案；每筆有效提交的每個小題一列，與 results 同一份資料；以 =、+、-、@、Tab、CR 開頭的儲存格前加單引號；未結束 409 NOT_STARTED；非 owner 404、未登入 401（本線，FR-M07-05，2026-11-12） |
 | GET /api/teacher/activities/{id}/exports/{eid} | owner | — | 200狀態；COMPLETE才附授權下載路徑或核實可存取的completed copy連結，並附unpreservedObjects與noWinners提示；不自動擴權 |
+| POST /api/teacher/activities/{id}/exports/{eid}/restore | owner；來源匯出為已完成的原生寫回 | operationId | 201 還原結果（restoredCells、keptCells、openUrl）；同一 operationId 重送 200 原結果；只把仍等於本系統寫入值的答案格改回備份快照值，被他人改過的格列在 keptCells 不動；讀回核對失敗 503 VERIFY_FAILED（2026-11-17 晚） |
 | GET /api/teacher/activities/{id}/exports/{eid}/download | owner,COMPLETE | — | 200 binary，檔名「原檔名_完成版.xlsx」且經安全處理；不可藉eid跨活動下載 |
 | POST /api/teacher/activities/{id}/sheets-import | owner,WAITING,P1 | validatedSheetsUrl,operationId | 完整native workbook snapshot後同candidate→preview→confirm流程；權限不足明示，不退回宣稱成功 |
 | GET /api/teacher/google/status | 教師 | — | 200 connected、email、configured、pickerConfigured、source（environment／web／null）、unreadable、redirectUri、defaultRedirectUri；**任何情況都不回傳用戶端密鑰或 Picker API 金鑰**（本線，2026-11-12） |
@@ -97,7 +98,7 @@ requestId去重scope為(activity,經驗證group,requestId)，不包含question�
 
 ## 原生Sheets adapter與復原契約（工程驗證前移，URL UI仍P1）
 
-- 原件→完整native workbook snapshot→completed copy，禁止只複製單一tab、重建摘要表或將.xlsx轉回Google檔冒充保真。originalId／snapshotId／completedId分離，原件與snapshot不接受學生答案寫入。完成版必須出自活動已凍結的同一snapshot。
+- 原件→完整native workbook snapshot→completed copy，禁止只複製單一tab、重建摘要表或將.xlsx轉回Google檔冒充保真。**2026-11-17 晚取代（見下段「Google Sheets 寫回原件」）：不再建 completed copy，答案寫回原件。**originalId／snapshotId／completedId分離，原件與snapshot不接受學生答案寫入。完成版必須出自活動已凍結的同一snapshot。
 - mapping含worksheet identity、canonical merge anchor、question-part ID、mapping version與canonical structure fingerprint；來源fingerprint包含全部tabs所有格的值／型別／公式及必要格式，包括所有答案目標格的原值，不得用目標遮罩省略。snapshot與completed的sheetId須重新對照，不能假定相同。
 - 寫入只限已核准答案anchor。values寫入使用valueInputOption=RAW，或updateCells的userEnteredValue.stringValue配最小fields（只寫userEnteredValue）；不得USER_ENTERED、公式值或廣泛field mask覆蓋格式。必須核對本次真winner完整parts的expected_write_set與實際written_cells完全一致並讀回預期文字；完成版只對此實際寫入集合允許答案值差異，其他全部格（含未作答mapping targets）的值／型別／公式與空白狀態須等於snapshot，全部必要格式即使在已寫格也不豁免。保留前後空白、換行與以=,+,-,@、apostrophe、TAB開頭的原文。
 - copy與write不是跨服務原子交易。用operationId與持久化稽核記錄已知snapshotId／completedId及步驟，timeout／斷線先查現有副本與目標讀回；不能由超時推斷沒有執行，UNKNOWN不得宣稱成功、盲目重試、擅刪副本或擴權。429依服務retry-after與有界backoff，仍先辨識先前operation結果。
@@ -106,3 +107,23 @@ requestId去重scope為(activity,經驗證group,requestId)，不包含question�
 - GS-F01～07 spike的指定winner只驗adapter；GS-F08須教師＋至少兩組經真實產品匯入、確認、開始、完整提交、結束、結果與完成副本讀回，不能以fixture直接注入winner替代。
 
 COMPLETE／verified回應代表runtime機器讀回與保真核對完成，不需要每次匯出等待人工簽核。GS-F04／GS-F08的人工Sheets開啟檢視另屬產品驗收證據，不能以runtime verified取代案例人工PASS，也不能把人工驗收反加成每次匯出gate。
+
+## 加分功能 API（2026-11-17，本線立場，待兩組核定）
+
+需求來源：[九項加分功能決議](../../../docs/bonus-features-2026-11-16.md)。以下皆為新增；預設設定下既有端點的既有欄位語意不變。
+
+### 005｜BF-03 加入連結、BF-04 投影
+
+- `GET /api/teacher/activities/{id}/join-info` 新增 `join: {path, url, lan}`（其餘欄位不變）。
+- `GET /api/teacher/activities/{id}/join-link` → `{path: "/?code=ABC234", url: string|null, lan: bool}`。`url` 只在設定 `QUIZFLOW_JOIN_BASE_URL`（`run_local.py --lan` 會自動設定）或教師請求 Host 非 loopback 時提供。連結不含組別與密碼。
+- `GET /api/teacher/activities/{id}/projection` → `{state, activityCode, joinUrl, groupCount, groups:[{name, joined}], questions:[{displayNumber, sheetName?, submittedGroups}], awaitingPublication, round?}`。白名單欄位；不含密碼、答案、順位、勝出、提交組別。擁有者教師限定。
+
+## Google Sheets 寫回原件（2026-11-17 晚；本線，待兩組核定）
+
+依課程原文與助教 2026-11-17 公告（docs/sources/）及 constitution「原生 Google Sheets 寫回原件決議與取代紀錄」：
+
+- `POST /exports {kind:"sheets", operationId, round?}`：把指定輪（預設目前輪）勝出答案寫回該輪來源的原件；不建副本。正確性模式未公布 409 `NOT_PUBLISHED`；這一輪不是 Google 來源 422。回應 `writtenCells`（持有本系統答案的目標格數）、`otherChanges`（目標格以外與快照不同、已保留的格數）、`openUrl`（原件）。
+- 寫入前：帳號授權範圍需含 `drive.file`／`drive`／`spreadsheets` 其一，否則 403 `GOOGLE_SCOPE_INSUFFICIENT`；對原件需有編輯權（Drive `capabilities.canEdit`），否則 403 `GOOGLE_NO_EDIT_PERMISSION`；快照指紋不符 503 `SNAPSHOT_CHANGED`；快照的工作表在原件對應不到 409 `SOURCE_CHANGED`；任一目標格既非快照值也非本次答案 409 `TARGET_CHANGED`（`details.cells` 列出），一格不寫。
+- 寫入後讀回整份原件：目標格等於答案、其他格與寫入前相同，否則 503 `VERIFY_FAILED`。回覆遺失記 UNKNOWN，同一 operationId 重送先讀回再決定，不重複寫。
+- `POST /google-source` 在建立快照前做同樣的授權範圍與編輯權檢查。
+- snapshot 的 `round.rounds[].sourceKind`：各輪來源（`NATIVE_SHEETS`／`XLSX`／null），前端依此決定寫回或下載 .xlsx。
