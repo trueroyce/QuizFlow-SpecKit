@@ -68,7 +68,7 @@ speckit.plan 階段必須將這些圖表作為主要藍圖，用以生成應用�
 ## 品質門檻與例外
 
 - G0 基線：DEC 不變、47 FR 完整、共同 P1 與限制雙組確認；目前為候選基線。
-- G1 Diagram First：三張 .puml、同目錄三張真正 CLI PNG、工具版本、命令與檢查紀錄俱全；目前已依 827f7bd 圖源產生三張 CLI PNG 並完成人工看圖（commit 9c80230、80fb068；紀錄見 diagram-render-log.md），由使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核。2026-11-17 九項增量修改了三張 .puml 並重新以 CLI 產生 PNG；新版 PNG 的人工看圖尚未完成，舊看圖紀錄對新版不適用，九項的 plan 在看圖前維持 provisional。
+- G1 Diagram First：三張 .puml、同目錄三張真正 CLI PNG、工具版本、命令與檢查紀錄俱全；目前已依 827f7bd 圖源產生三張 CLI PNG 並完成人工看圖（commit 9c80230、80fb068；紀錄見 diagram-render-log.md），由使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核。2026-11-17 九項增量修改了三張 .puml 並重新以 CLI 產生 PNG；新版 PNG 的人工看圖尚未完成，舊看圖紀錄對新版不適用，九項的 plan 在看圖前維持 provisional。2026-11-18 更新（上句保留為紀錄）：九項當時的新版 PNG 後來被「寫回原件」改圖取代；最新三張 PNG 已人工看圖通過（2026-11-17 晚看 39a5e3b 版、2026-11-18 看 converge 後版本，使用者開啟、claude.ai 協助判讀；紀錄見 diagram-render-log.md 與 docs/OPERATIONS-LOG.md），之後 class.puml 只改一行 ExportArtifact 附註（CSV 已實作），該次只有 AI 看圖、未另行人工再看。
 - G2 Plan：以 G1 圖為藍圖完成資料模型、交易與授權契約；目前由使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核。
 - G3 Implement：任務依賴成立，關鍵失敗測試先存在，再分階段實作。原規格交付不含程式開發；本分支依例外 EX-001 開始實作（2026-11-06）。
 - G4 Verify：自動測試、人工流程、兩範本與變體、PNG 可讀性、圖↔碼逐條核對及雙組同功能。

@@ -1,6 +1,6 @@
 # 002-guided-notes｜Guided Notes 匯入與回填
 
-狀態：Draft；產品測試 NOT_RUN；三張 CLI PNG 已產生並人工看圖（commit 9c80230、80fb068），G1 由使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核。建議 feature branch 為 `002-guided-notes`，尚未建立，也未執行官方 specify。九項增量改圖後（2026-11-17），新版三張 PNG 人工看圖尚未完成，舊看圖紀錄不適用新版。
+狀態：Draft；產品測試 NOT_RUN；三張 CLI PNG 已產生並人工看圖（commit 9c80230、80fb068），G1 由使用者以 SpecKit 組代表身分先行核准（2026-11-06），組長於 PR review 複核。建議 feature branch 為 `002-guided-notes`，尚未建立，也未執行官方 specify。九項增量改圖後（2026-11-17），新版三張 PNG 人工看圖尚未完成，舊看圖紀錄不適用新版。2026-11-18 更新（上句保留為紀錄）：寫回原件改圖後的最新三張 PNG 已人工看圖通過（見 diagram-render-log.md）；之後 class.puml 一行附註小修只有 AI 看圖。
 
 ## Clarifications
 

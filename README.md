@@ -1,10 +1,12 @@
 # QuizFlow｜Spec Kit
 
+助教請先看：[Spec Kit 五類文件總覽](docs/SPECKIT-DELIVERABLES.md)（constitution、spec、plan、tasks、圖表的位置與狀態）。
+
 兩組共同查看：[功能對照與證據](docs/FEATURE-COMPARISON.md)、[變更時如何一併更新](docs/FEATURE-COMPARISON-GUIDE.md)。對照表由既有追溯／ledger 產生並版控，不手改第二份狀態。
 
 教師匯入 Guided Notes，學生分組搶答，結束後將最快有效答案回填完成版。
 
-**P0 核心功能已在本分支實作（xlsx 路線，操作日誌 2026-11-06），自動測試通過，但人工驗收（T071）尚未進行。** 本機啟動方式見 [quickstart](specs/_shared/quickstart.md)。 47 條 FR、10 個 DEC 及原 T001～T077 都保留；之後陸續追加任務（UI 增量 T078～T122、九項增量 T123～T165，目前最大 T165，實際數量以 `specs/feature-map.json` 為準）；原交接文件中的「全為NOT_RUN」是當時快照；目前僅可依個別測試證據判定，不代表全面驗收。三張 PlantUML 原始圖已有，PNG 已用 CLI 產生並完成人工看圖（commit 9c80230、80fb068；操作日誌 2026-11-05 23:56、23:59）；2026-11-17 九項增量改了三張圖並重新產生 PNG；同日晚間「Google Sheets 寫回原件」改圖後由使用者人工看圖通過，converge 的文字修正版待使用者最後看一次。
+**P0 核心功能已在本分支實作（xlsx 路線，操作日誌 2026-11-06），自動測試通過，但人工驗收（T071）尚未進行。** 本機啟動方式見 [quickstart](specs/_shared/quickstart.md)。 47 條 FR、10 個 DEC 及原 T001～T077 都保留；之後陸續追加任務（UI 增量 T078～T122、九項增量 T123～T175、Google Sheets 寫回原件 T176～T184，目前最大 T184，實際數量以 `specs/feature-map.json` 為準）；原交接文件中的「全為NOT_RUN」是當時快照；目前僅可依個別測試證據判定，不代表全面驗收。三張 PlantUML 原始圖已有，PNG 已用 CLI 產生並完成人工看圖（commit 9c80230、80fb068；操作日誌 2026-11-05 23:56、23:59）；2026-11-17 九項增量改了三張圖並重新產生 PNG；同日晚間「Google Sheets 寫回原件」改圖後由使用者人工看圖通過，converge 的文字修正版也已於 2026-11-18 由使用者最後看圖通過（之後 class 一行附註小修只有 AI 看圖）。
 
 **九項增量（2026-11-17）：** QF-B01～B09 依 [Coco 續作手冊](docs/coco-nine-items-handbook.md) 實作在既有 001～004 四個 feature 中（早期拆成 005～010 的設計紀錄移到 [docs/history/bonus-split-005-010](docs/history/bonus-split-005-010/README.md)）；取代關係見 constitution「九項增量決議與取代紀錄」。`common/` 未修改，共同文字提案見 [docs/proposals](docs/proposals/frd-v1.4-nine-items-proposal.md)。
 
