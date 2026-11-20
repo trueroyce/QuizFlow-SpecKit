@@ -641,3 +641,6 @@ args 見外部證據 `teacher-implementation-14/16-args.txt`；細節見外部 `
 - [X] T169 [BF-09] [BF-08]（依賴：T143,T138。）QF-B09 補測：`test_mapping_draft.py::test_save_targets_only_the_editable_round_and_a_stale_save_changes_nothing`（作答中不可儲存；準備第 2 輪時儲存只改第 2 輪；舊 revision 的儲存 409 且 savedAt 不變；第 1 輪映射 revision／saved_at 不變）。首次執行即綠（既有行為）。
 - [X] T170 [BF-08]（依賴：T146。）QF-B08 補測（`test_rounds.py`）：兩輪相同題號各自排名與勝出；新連線與重建的 app（同一資料庫，模擬服務重啟）仍是同一組、目前輪，第 1 輪結果不變；兩個分頁同時按開始下一輪只切換一次（第二個請求因既有的重送安全回 200，current_round=2、rounds 只有 2 列）。首次執行即綠；並發案例原先假設第二個請求回 409，依既有的開始重送安全語意更正斷言。
 - [X] T171 [BF-05]（依賴：T153。）QF-B05 補測（`test_correctness.py`）：A／B／C 三組 — A(1) 錯、B(1) 對時 C 可保持未判定，(2) 由 A 勝出；原始順位不因判定改寫；公布前把 B(1) 改錯使 (1) 回到未定、無法公布，判 C(1) 對後由 C 勝出並各自回填；同樣的題組在速度模式仍整份由 A 回填。首次執行即綠（既有行為）。
+
+## 收尾驗證增量（2026-11-20）
+- QF-B05／QF-B08：新增第2輪目前／歷史切換和多輪教師判定、學生等待公布、沿用登入的回歸。

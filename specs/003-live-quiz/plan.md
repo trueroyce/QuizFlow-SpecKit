@@ -468,3 +468,6 @@ tests/e2e/ui-polish-50q.fixture.ts   # 新增（獨立合成 50 題）
 | 圖 | class.puml：Round、current_round、round_number、AnswerJudgment；sequence.puml：準備／開始下一輪、舊頁拒絕、判定段，匯出附註分為 SPEED 不混組／CORRECTNESS 逐小題 |
 | 測試 | `test_rounds.py`、`test_correctness.py`（選模式、⑤ 原例、A／B／C、改判重算）、`frontend/tests/correctness.test.tsx` |
 | 相依 | T139 依 T138（002）與 F003_P0；T149 依 T146 |
+
+## 收尾驗證增量（2026-11-20）
+保留既有判定／公布服務與活動鎖，教師請求附所見輪次，伺服器在既有鎖內防止過時頁面變更其他輪。本輪／歷史的結果讀取仍按指定輪取用。

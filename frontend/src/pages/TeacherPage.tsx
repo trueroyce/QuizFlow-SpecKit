@@ -3,9 +3,7 @@ import { ApiRequestError, request } from "../api/client";
 import { JoinLink, JoinLinkInfo } from "../components/JoinLink";
 import { MappingPreview, MappingView } from "../components/MappingPreview";
 import { Monitor, RoundInfo, TeacherSnapshot } from "../components/Monitor";
-import { Review } from "../components/Review";
-import { RoundHistory } from "../components/RoundHistory";
-import { ExportPanel, Results } from "../components/Results";
+import { RoundHistory, TeacherRoundResults } from "../components/RoundHistory";
 import "../teacher-v2.css";
 
 interface ActivitySummary {
@@ -518,7 +516,7 @@ function ActivityPanel({
           onSource={(kind) => setNative(kind === "NATIVE_SHEETS")}
           onStatus={setMappingStatus}
         />
-        <RoundHistory activityId={activityId} current={preparing - 1} native={native} sources={roundSources} />
+        <RoundHistory activityId={activityId} current={preparing - 1} editableCurrent={false} sources={roundSources} />
       </>
     );
   }
@@ -530,15 +528,15 @@ function ActivityPanel({
       onPhase={setPhase}
       onRound={setRound}
       side={join}
-      onResults={() =>
-        round && round.current > 1 ? (
-          <RoundHistory key={round.current} activityId={activityId} current={round.current} native={native} sources={roundSources} />
+      onResults={(shownRound) =>
+        shownRound && shownRound.current > 1 ? (
+          <RoundHistory key={shownRound.current} activityId={activityId} current={shownRound.current}
+            editableCurrent={!shownRound.preparing} native={native}
+            sources={Object.fromEntries(shownRound.rounds.map((r) => [r.number, r.sourceKind]))} />
         ) : (
-          <>
-            <ExportPanel activityId={activityId} native={native} />
-            <Results activityId={activityId} teacher />
-            <Review activityId={activityId} />
-          </>
+          <TeacherRoundResults activityId={activityId} round={shownRound?.current}
+            editable={!shownRound?.preparing}
+            native={shownRound?.rounds.find((r) => r.number === shownRound.current)?.sourceKind === "NATIVE_SHEETS" || (!shownRound && native)} />
         )
       }
     />

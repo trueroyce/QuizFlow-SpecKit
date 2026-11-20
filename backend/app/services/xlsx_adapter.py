@@ -220,7 +220,7 @@ def _guess_number_column(sheet) -> int | None:
         for index, cell in enumerate(row):
             if _number_of(cell.value) is None:
                 continue
-            if any(_is_question_text(right.value) for right in row[index + 1:]):
+            if any(not _is_formula(right) and _is_question_text(right.value) for right in row[index + 1:]):
                 scores[cell.column] = scores.get(cell.column, 0) + 1
     if not scores:
         return None
@@ -240,13 +240,18 @@ def _protected_cells(sheet) -> set[str]:
     if number_column is None:
         return protected
     first_row = header[0] + 1 if header else 1
+    prompt_start = (header[2] or number_column + 1) if header else number_column + 1
+    prompt_end = min(header[3]) - 1 if header else sheet.max_column
     for row in sheet.iter_rows(min_row=first_row):
         number_cell = sheet.cell(row=row[0].row, column=number_column)
         if _number_of(number_cell.value) is None:
             continue
         protected.add(number_cell.coordinate)
-        for row_index in _rows_of(sheet, number_cell, merges):
-            text_cell = _question_cell_in_row(sheet, row_index, number_column)
+        rows = _rows_of(sheet, number_cell, merges)
+        first = _question_cell_in_row(sheet, rows[0], prompt_start, prompt_end, allow_formula=header is not None)
+        end = _prompt_end(sheet, first, merges) if header is None and first is not None else prompt_end
+        for row_index in rows:
+            text_cell = _question_cell_in_row(sheet, row_index, prompt_start, end, allow_formula=header is not None)
             if text_cell is not None:
                 protected.add(text_cell.coordinate)
     return protected
@@ -260,14 +265,34 @@ def _rows_of(sheet, number_cell, merges: dict[str, str]) -> list[int]:
     return [number_cell.row]
 
 
-def _question_cell_in_row(sheet, row_index: int, number_column: int):
-    for column in range(number_column + 1, sheet.max_column + 1):
+def _question_cell_in_row(sheet, row_index: int, first_column: int, last_column: int, *, allow_formula: bool = False):
+    for column in range(first_column, last_column + 1):
         cell = sheet.cell(row=row_index, column=column)
-        if isinstance(cell, MergedCell):
-            continue
-        if _is_question_text(cell.value):
+        if not isinstance(cell, MergedCell) and (allow_formula or not _is_formula(cell)) and _is_question_text(cell.value):
             return cell
     return None
+
+
+def _prompt_end(sheet, text_cell, merges: dict[str, str]) -> int:
+    merged = merges.get(text_cell.coordinate)
+    if merged:
+        return next(r for r in sheet.merged_cells.ranges if str(r) == merged).max_col
+    return text_cell.column
+
+
+def _marked_answer_box(sheet, rows: list[int], columns: list[int], merges: dict[str, str]) -> bool:
+    """A merged or bordered answer slot is positive structural evidence, even with no prompt."""
+    for row in rows:
+        for column in columns:
+            cell = sheet.cell(row=row, column=column)
+            if isinstance(cell, MergedCell):
+                continue
+            if cell.coordinate in merges or any(
+                getattr(cell.border, side, None) and getattr(cell.border, side).style
+                for side in ("left", "right", "top", "bottom")
+            ):
+                return True
+    return False
 
 
 def _find_part(sheet, row_index: int, columns: list[int], label: str, merges: dict[str, str]) -> ParsedPart:
@@ -309,7 +334,9 @@ def _parse_sheet(sheet, identity: str) -> list[ParsedQuestion]:
     if number_column is None:
         return []
     first_row = header[0] + 1 if header else 1
-    questions: list[ParsedQuestion] = []
+    prompt_start = (header[2] or number_column + 1) if header else number_column + 1
+    prompt_end = min(header[3]) - 1 if header else sheet.max_column
+    candidates = []
     for row in range(first_row, sheet.max_row + 1):
         number_cell = sheet.cell(row=row, column=number_column)
         if isinstance(number_cell, MergedCell):
@@ -318,24 +345,55 @@ def _parse_sheet(sheet, identity: str) -> list[ParsedQuestion]:
         if number is None:
             continue
         rows = _rows_of(sheet, number_cell, merges)
-        text_cell = _question_cell_in_row(sheet, rows[0], number_column)
-        if text_cell is None:
+        if header:
+            columns = header[3]
+            # In a known prompt region, formula-like question text remains literal; answer-region
+            # cells are never candidates, and this loader does not evaluate workbook formulas.
+            prompts = [_question_cell_in_row(sheet, r, prompt_start, prompt_end, allow_formula=True) for r in rows]
+            supported = any(p is not None for p in prompts) or _marked_answer_box(sheet, rows, columns, merges)
+        else:
+            # Keep legacy mapping discovery (including a correctable missing target). With
+            # no header, the first nonempty text is a guess and could be an existing answer.
+            first = _question_cell_in_row(sheet, rows[0], prompt_start, prompt_end)
+            if first is None:
+                continue
+            end = _prompt_end(sheet, first, merges)
+            columns = list(range(end + 1, sheet.max_column + 1))
+            prompts = [None] * len(rows)
+            supported = True
+        candidates.append((number, rows, columns, prompts, supported))
+
+    # Unformatted numbers by themselves could be footers. A run of them is only part
+    # of the quiz when bounded by recognized question rows with no separator. Walk each
+    # run once, so long stretches of blank stems do not make an import quadratic.
+    bounded = set()
+    left = 0
+    while left < len(candidates):
+        if candidates[left][4]:
+            left += 1
             continue
-        text_end = text_cell.column
-        merged_text = merges.get(text_cell.coordinate)
-        if merged_text:
-            text_end = next(r for r in sheet.merged_cells.ranges if str(r) == merged_text).max_col
-        columns = header[3] if header else list(range(text_end + 1, sheet.max_column + 1))
+        right = left
+        while right + 1 < len(candidates) and not candidates[right + 1][4]:
+            right += 1
+        if left > 0 and right + 1 < len(candidates) and all(
+            candidates[i][1][-1] + 1 == candidates[i + 1][1][0] for i in range(left - 1, right + 1)
+        ):
+            bounded.update(range(left, right + 1))
+        left = right + 1
+
+    questions: list[ParsedQuestion] = []
+    for i, (number, rows, columns, prompts, supported) in enumerate(candidates):
+        if not supported and i not in bounded:
+            continue
         parts = [_find_part(sheet, r, columns, number, merges) for r in rows]
-        for row_index, part in zip(rows, parts):
-            prompt_cell = _question_cell_in_row(sheet, row_index, number_column)
+        for prompt_cell, part in zip(prompts, parts):
             part.prompt_text = _text(prompt_cell.value).strip() if prompt_cell is not None else ""
         questions.append(
             ParsedQuestion(
                 display_number=number,
                 worksheet_identity=identity,
                 sheet_name=sheet.title,
-                question_text=_text(text_cell.value),
+                question_text=_text(prompts[0].value) if prompts[0] is not None else "",
                 parts=parts,
             )
         )

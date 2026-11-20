@@ -95,3 +95,15 @@
 | A11 | 寫錯要能回復 | sequence「Restore from snapshot」；class `NATIVE_RESTORE`、`snapshot_values`、`kept_cells` | 只還原仍是本系統寫入值的格 | 004（T182） | `native_sheets.restore`、`POST /exports/{id}/restore` | `test_restore_*` 四個 | AI 核對一致；`kept_cells` 是實作時新增欄位，converge 補進 class 圖 |
 | A12 | 權限不足要明確提示 | component SheetsAdapter 附註、sequence 匯入段 alt | 授權範圍與 canEdit 在任何複製或寫入前檢查 | 002（T176、T177）；004（T179） | `google_oauth.require_write_access`、`sheets_adapter.can_edit` | `test_import_needs_*`、`test_write_back_needs_*` | AI 核對一致；真帳號 NOT_RUN |
 | A13 | 各輪寫各自原件；正確性模式先公布 | sequence「Export only after ENDED (chosen round)」 | 與 .xlsx 路線同一套輪次與公布檢查 | 004（T181） | `native_sheets.exportable_workbook`、`rounds.round_info` 的 `sourceKind`、`RoundHistory` | `test_each_round_writes_its_own_original`、`test_correctness_mode_writes_each_part_from_its_own_winner_only_after_publication`、`rounds.test.tsx` | AI 核對一致 |
+
+
+## 2026-11-20｜收尾圖碼核對
+
+| 需求 | 圖與程式對應 | 證據範圍 |
+|---|---|---|
+| QF-B01／QF-B09 | 沿用既有匯入／映射箭頭。XLSX Adapter區分題文和答案，不猜表頭不明的題文；映射確認與覆寫門檻仍由Mapping服務管。 | 合成空題幹、含字／公式的答案格、無表頭及官方、移位範本的Backend測試。 |
+| QF-B03／QF-B04 | JoinLink無法寫剪貼簿時選取已顯示的連結，沒有網路或授權變更。投影仍經既有Projection讀取。 | 瀏覽器元件覆蓋手動複製；Chrome獨立投影窗覆蓋等待、作答、待公布、已公布。實機掃碼及教室距離未測。 |
+| QF-B05／QF-B08 | sequence.puml的Judge(N)及Publish(N)對應Results與teacher API；在活動鎖內確認N，舊輪只能個別查看。 | 實際Windows本機服務、教師與兩個學生的第2輪逐小題判定和公布、舊請求被拒，以及歷史輪唯讀。 |
+| QF-B02／QF-B06／QF-B07 | sequence.puml的Refresh N對應TeacherRoundResults版本通知與useDeferredPanel。CSV和預估／回顧以指定輪讀取，不混舊輪。 | 真實Chrome第二輪保持兩個區塊展開驗證刷新、歷史CSV分離。沒有用假Google測試冒稱真實工作簿寫回。 |
+
+本輪重新產生並檢視時序圖變更區；渲染命令與人工看圖限制見[渲染紀錄](../diagram-render-log.md)。

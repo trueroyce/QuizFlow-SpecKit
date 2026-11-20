@@ -1,160 +1,63 @@
-# QuizFlow｜Spec Kit
+# QuizFlow｜課堂分組搶答
 
-助教請先看：[Spec Kit 五類文件總覽](docs/SPECKIT-DELIVERABLES.md)（constitution、spec、plan、tasks、圖表的位置與狀態）。
+QuizFlow讓教師從Guided Notes建立搶答活動，學生用活動碼與組別密碼加入。每組每題只計第一筆有效提交，題組需一次填完小題。可選速度模式，也可在收件後逐小題判定並公布結果。
 
-兩組共同查看：[功能對照與證據](docs/FEATURE-COMPARISON.md)、[變更時如何一併更新](docs/FEATURE-COMPARISON-GUIDE.md)。對照表由既有追溯／ledger 產生並版控，不手改第二份狀態。
+## Windows快速啟動
 
-教師匯入 Guided Notes，學生分組搶答，結束後將最快有效答案回填完成版。
+第一次請準備：
 
-**P0 核心功能已在本分支實作（xlsx 路線，操作日誌 2026-11-06），自動測試通過，但人工驗收（T071）尚未進行。** 本機啟動方式見 [quickstart](specs/_shared/quickstart.md)。 47 條 FR、10 個 DEC 及原 T001～T077 都保留；之後陸續追加任務（UI 增量 T078～T122、九項增量 T123～T175、Google Sheets 寫回原件 T176～T184，目前最大 T184，實際數量以 `specs/feature-map.json` 為準）；原交接文件中的「全為NOT_RUN」是當時快照；目前僅可依個別測試證據判定，不代表全面驗收。三張 PlantUML 原始圖已有，PNG 已用 CLI 產生並完成人工看圖（commit 9c80230、80fb068；操作日誌 2026-11-05 23:56、23:59）；2026-11-17 九項增量改了三張圖並重新產生 PNG；同日晚間「Google Sheets 寫回原件」改圖後由使用者人工看圖通過，converge 的文字修正版也已於 2026-11-18 由使用者最後看圖通過（之後 class 一行附註小修只有 AI 看圖）。
+- [Python 3.11](https://www.python.org/downloads/)與[uv](https://docs.astral.sh/uv/getting-started/installation/)。uv能找到的Python 3.11即可。
+- [Node.js 24](https://nodejs.org/en/download)，包含npm。
+- [PostgreSQL 18 Windows工具](https://www.postgresql.org/download/windows/)，需有`initdb.exe`及`pg_ctl.exe`。可用官方下載頁連結的Windows二進位ZIP，將解壓後的`bin`加到PATH，無須安裝為系統服務。
 
-**九項增量（2026-11-17）：** QF-B01～B09 依 [Coco 續作手冊](docs/coco-nine-items-handbook.md) 實作在既有 001～004 四個 feature 中（早期拆成 005～010 的設計紀錄移到 [docs/history/bonus-split-005-010](docs/history/bonus-split-005-010/README.md)）；取代關係見 constitution「九項增量決議與取代紀錄」。`common/` 未修改，共同文字提案見 [docs/proposals](docs/proposals/frd-v1.4-nine-items-proposal.md)。
+若要用檔案總管雙擊，請在Windows「編輯您帳戶的環境變數」把PostgreSQL的`bin`加入使用者Path，或新增使用者變數`QUIZFLOW_PG_BIN`，值填同一個`bin`的完整路徑。只在PowerShell設定`$env:QUIZFLOW_PG_BIN`只影響該視窗；如果檔案總管仍使用舊值，登出Windows再登入。無須改系統Path。
 
-## 本機啟動(先操作產品，不需重新初始化Spec Kit)
+取得完整專案後，**雙擊根目錄的`start-quizflow.cmd`**。第一次會準備Python環境並建置前端，請保持終端機開啟。等服務啟動後：
 
-需要Python3.11、uv、Node.js24(含npm)、PostgreSQL18的`initdb`與`pg_ctl`。啟動器會建立**專用cluster**，不是連入系統PostgreSQL服務，也不需要輸入系統資料庫密碼。前置工具請使用[Python](https://www.python.org/downloads/)、[uv](https://docs.astral.sh/uv/getting-started/installation/)、[Node.js](https://nodejs.org/en/download)、[PostgreSQL](https://www.postgresql.org/download/)官方來源。
+- 教師：[http://127.0.0.1:8000/teacher](http://127.0.0.1:8000/teacher)
+- 學生：[http://127.0.0.1:8000/](http://127.0.0.1:8000/)
 
-### Windows x64(PowerShell)
+首次啟動時，終端機只會顯示一次教師密碼，請私下保存。關閉服務請在啟動的視窗按Ctrl+C並等它停止。若只有PowerShell執行原則擋住`npm.ps1`，改用`npm.cmd`即可，不需要修改全機執行原則。
 
-此次可用組合為Node24.20.0、uv0.13.1、Python3.11.17、PostgreSQL18.7。PostgreSQL採官方Windows下載頁連到的[EDB二進位zip](https://www.enterprisedb.com/download-postgresql-binaries)，解壓到自己的工具目錄，不需安裝系統服務。以下路徑只是範例，必須改成實際存在的bin：
+### 手動啟動或重建
+
+從專案根目錄開PowerShell。若PostgreSQL工具已在PATH，不用另外設定`$pgBin`；這裡的路徑僅為例子：
 
 ```powershell
-$pgBin = "C:\Tools\PostgreSQL18\pgsql\bin"
+$pgBin = 'C:\Tools\PostgreSQL18\pgsql\bin'
 Test-Path "$pgBin\initdb.exe"
 Test-Path "$pgBin\pg_ctl.exe"
-# 兩者都要True才繼續；PATH只改目前終端機
 $env:Path = "$pgBin;" + $env:Path
-$env:PYTHONUTF8 = "1"
-node --version
-uv --version
-initdb --version
-pg_ctl --version
-cd "<你的clone位置>\QuizFlow-SpecKit\backend"
-uv sync
-uv run python --version
-uv run python scripts/run_local.py --build
+$env:PYTHONUTF8 = '1'
+Set-Location backend
+uv sync --locked
+uv run --locked python scripts/run_local.py --build
 ```
 
-`uv sync`依專案設定準備Python環境。最後一行是正常持久化啟動路線。2026-11-15使用者提供的Windows操作截圖與「可以用」回覆，已確認正常啟動及登入教師儀表板；**尚未取得重啟後資料保存及使用者手動.xlsx全流程的逐項結果**。這項使用者操作證據與先前的隔離E2E測試分開記錄。
+兩個`Test-Path`都應為`True`。也可從根目錄執行`.\start-quizflow.cmd --build`；如果只有PostgreSQL工具未加PATH，可先在同一個PowerShell設定`$env:QUIZFLOW_PG_BIN = '你的PostgreSQL bin路徑'`。macOS可用同一個Python啟動腳本，先準備上述工具的macOS版本，將PostgreSQL 18的bin加到PATH，再執行`cd backend`、`uv sync --locked`、`uv run --locked python scripts/run_local.py --build`。不要跨作業系統複製虛擬環境、前端依賴或資料庫目錄。
 
-### macOS(Terminal，文件路線、本次未實測)
+## 一堂課怎麼操作
 
-準備Python3.11、uv、Node24與官方PostgreSQL18。安裝位置依所選發行方式而異，不要照抄不存在的路徑。若已可找到兩個工具，直接檢查版本；若找不到，先從安裝位置查出bin，再暫時加入PATH。
+1. **備課**：教師登入、建活動與組別。匯入學習單，核對題號與答案格；改動後先「儲存校正」，再「確認映射」。可在開賽前選模式以及是否顯示支援的.xlsx題文；缺題文仍可依題號作答。
+2. **入場**：學生使用活動碼與各自組別密碼加入。教師可開啟獨立投影頁顯示活動階段、入場指引和提交進度；不投影教師控制、組別密碼或答案。要分享已公布結果時，由教師自行切到結果頁。
+3. **作答**：教師開始活動。學生選題並提交；題組全部小題都要填。後到組別仍可提交，系統保留原始順位。
+4. **結束**：速度模式看首次有效提交；正確性模式按原序逐小題判定，較早者錯了才往後找勝出者。未公布時學生只看到等待。教師可看匯出前統計與按題回顧、下載有效提交CSV，或回填學習單。
+5. **換單**：選「準備下一輪」，匯入新學習單並開始。學生不用重登；已結束的歷史輪可個別查看、下載或寫回，不更改判定。
 
-```sh
-command -v initdb
-command -v pg_ctl
-# 只有確認此安裝目錄確實存在時才使用；其他安裝方式請替換
-test -x /Library/PostgreSQL/18/bin/initdb &&
-  export PATH="/Library/PostgreSQL/18/bin:$PATH"
-initdb --version
-pg_ctl --version
-node --version
-uv --version
-export PYTHONUTF8=1
-cd "<你的clone位置>/QuizFlow-SpecKit/backend"
-uv sync
-uv run python --version
-uv run python scripts/run_local.py --build
-```
+## Google Sheets：課程作業使用的主流程
 
-macOS Intel/ARM64均未在本次重跑。不要搬用Windows的虛擬環境、node_modules或PostgreSQL資料檔。
+初次請依[Google Sheets設定與操作](docs/GOOGLE-SHEETS-SETUP.md)建立自己的Google Cloud設定。回到教師頁「Google Sheets連結」填入設定並授權；請勿把密鑰、驗證碼、帳號畫面或活動密碼貼進Repo或公開截圖。不要用他人原始學習單試寫：先準備有編輯權的測試表，和可用的備份資料夾。
 
-### 開啟、登入與保存資料
+1. 教師選取**線上的Google試算表**與備份資料夾。匯入時會建立快照；確認題號與答案格後才開賽。
+2. 結束後在結果頁按「寫回原本的 Google 試算表」。正確性模式必須先公布。系統只寫入勝出的答案格，寫前發現目標格被改過時停止，完成後再讀回核對。
+3. 開啟原本的試算表，檢查預期答案格；必要時可還原仍保有系統寫入值的格子。快照不會被寫入。
 
-- 教師：**http://127.0.0.1:8000/teacher**；學生：**http://127.0.0.1:8000/**。
-- 第一次初始化會在終端機顯示一次教師密碼，請私下保存，不貼Git或公開截圖。已有資料時不一定再顯示，不要因忘記密碼就刪資料。
-- 忘記教師密碼時：在原啟動終端機按Ctrl+C，等待服務停止；保留同一個終端機的PATH與UTF-8設定，確認仍在同一份repo的backend目錄，再執行下列命令。它會更換教師密碼並重新啟動，終端機顯示新密碼；沿用原資料目錄，不刪既有活動。這是依啟動器提供的重設操作說明，**不代表使用者已實際執行或本次另外測過重設**。
+沒有Google設定時可先上傳本機.xlsx練習，匯出會下載另一份完成版，不改原始檔。**.xlsx不能替代課程要求的線上Google Sheets讀寫。** 原生來源不支援題文顯示；請用有清楚題號、題目及作答欄的.xlsx。辨識不到題幹時，學生只看題號或小題標記。
 
-  ```sh
-  uv run python scripts/run_local.py --reset-teacher-password
-  ```
+## 區網與排錯
 
-- 第一次測試可用內建範例或本機.xlsx，**不需要設定或連結Google帳號**；Google設定僅供另外的Google Sheets流程使用，可先略過。
-- 教師建立活動/組別→選內建範例或上傳.xlsx→確認映射→讓各組加入→開始→作答→確認結束→下載完成版。最快代表首次有效提交，不等於答案正確。
-- 同機測教師、A1/A2/B1時，使用不同瀏覽器設定檔或真正隔離的context；多個Chrome無痕視窗可能共用cookie，不算隔離。
-- 預設只監聽loopback，另一台電腦不能用你的127.0.0.1連入。
-- 正常資料放在repo**上一層**的`quizflow-local`，完整保留config.json、pgdata及workbooks。**同一父目錄的兩份SpecKit clone會共用此位置**，若要獨立實驗請使用不同父目錄；也不得與OpenSpec共用資料目錄。
-- `--e2e`是可丟棄測試資料模式，不能拿來保留正式示範活動。.xlsx不需Google帳號；Google選用設定另見[指南](docs/GOOGLE-SHEETS-SETUP.md)，本次未測。
-
-### 排錯與安全停止
-
-- `找不到initdb`：npm build成功只代表前端編譯通過。確認安裝的是含工具的PostgreSQL18，並在**同一個終端機**加入其bin到PATH；也檢查pg_ctl。不要重裝前端來修資料庫PATH。
-- Windows編碼錯誤：在啟動前設定`$env:PYTHONUTF8 = "1"`，保留完整錯誤訊息。
-- 畫面仍是舊版：每次更新後用`--build`；啟動器看到既有dist會跳過預設建置。若前端鎖檔也更新，先在frontend執行`npm ci`，再回backend啟動。
-- 正常停止：在啟動終端機按Ctrl+C並等待。此次Windows隔離E2E曾留下暫存PostgreSQL程序，已核對特定資料目錄後停止；不要假定關視窗就一定停乾淨。
-- 若資料庫仍在：先確認`pg_ctl -D "<本次資料目錄>/pgdata" status`及程序所屬，再對**同一個已確認目錄**執行`pg_ctl -D "<本次資料目錄>/pgdata" -m fast -w stop`。不要全域kill所有PostgreSQL，也不要刪資料目錄排錯。
-- WSL選用路線未驗證：在Linux家目錄獨立clone、準備Linux版Python/uv/Node/PostgreSQL18並依上述shell流程；不要共用Windows虛擬環境、node_modules或資料庫。
-
-### 2026-11-15驗證範圍(區分獨立測試與使用者操作)
-
-程式版本[`8da46ae`](https://github.com/trueroyce/QuizFlow-SpecKit/commit/8da46aea196e7a8fa89fe8a0e24c4372268ab634)，未修改產品程式。Windows11 25H2 x64、Chrome157。
-
-| 項目 | 結果與限制 |
-|---|---|
-| 前端build | 通過 |
-| 原生Windows瀏覽器E2E | 8/8；教師＋A1/A2＋B1隔離工作階段，單題匯入/映射/開始/提交/結束取消與確認/下載；賽中保密、已答唯讀、鍵盤及窄畫面檢查 |
-| 選定後端測試 | 188/188(submission、mapping、results_export、identity)，不是全套後端 |
-| 前端測試 | 70/70，13個檔案 |
-| 工作簿獨立讀回 | 單題僅G5/G7改動，其他值、樣式、合併格、頁籤及來源保留 |
-| 移位工作表 | 僅adapter層驗證I8、原G5未改；不是完整移位UI流程 |
-| Windows正常啟動與教師登入 | 使用者2026-11-15操作截圖及「可以用」回覆確認可進教師儀表板；不是隔離E2E結果 |
-| 使用者後續測試回覆 | 2026-11-15使用者表示已測試完SpecKit，但未提供逐項案例結果；不推定重啟後資料保存或手動.xlsx完整流程均通過 |
-| macOS、WSL、Google | 本次未驗證 |
-
-合成資料的獨立測試不等於人工驗收T071或全數課程要求通過；既有操作日誌中的作者自述與本次獨立結果應分開閱讀。
-
-## 新手只走這三步(開發流程)
-
-1. 讀 [共同需求](common/CURRENT-FRD.md) 和 [已確認決策](common/DECISIONS.md)，了解做什麼。
-2. 選下方一個 feature，只讀它的 spec → 根目錄三圖相關部分 → plan → tasks。plan 會連到必要共享契約，不必一次讀整個 repo。
-3. 把 [起始提示詞](prompts/STARTER-PROMPT.md) 貼給 AI，填上選定 feature。先審查，等工具與圖表門檻完成及明確實作指示，再寫產品程式。
-
-## 四個 feature
-
-| 順序 | 使用者可驗收的成果 | FR / 任務數 | 入口 |
-|---|---|---|---|
-| 001 | 活動、建組與安全加入 | 8 / 9 | [spec → plan → tasks](specs/001-activity-access/spec.md) |
-| 002 | Guided Notes 動態匯入、校正與回填 adapter，含 P1 URL | 10 / 12 | [spec → plan → tasks](specs/002-guided-notes/spec.md) |
-| 003 | 首次有效提交、同步、教師監控與學生作答 | 20 / 24 | [spec → plan → tasks](specs/003-live-quiz/spec.md) |
-| 004 | 結束確認、結果、完成版串接與報表 | 9 / 10 | [spec → plan → tasks](specs/004-results-export/spec.md) |
-
-另外 22 項[共用任務](specs/_shared/tasks.md)處理基礎、跨功能測試與交付。所有 T 編號全專案唯一且未重編；[FR/T/QF 對照](docs/traceability.md)可查每條需求歸誰負責。002可用指定勝出fixture隔離回填，004接真實結果；GS-F08仍須教師＋兩組真實產品E2E，不可被fixture取代，也不形成循環依賴。
-
-## 對照課堂 p22–28
-
-```text
-.specify/memory/constitution.md    全域憲章
-specs/
-  001-activity-access/             spec.md / plan.md / tasks.md
-  002-guided-notes/                spec.md / plan.md / tasks.md
-  003-live-quiz/                   spec.md / plan.md / tasks.md
-  004-results-export/              spec.md / plan.md / tasks.md
-  _shared/                        唯一共享設計、模型、契約與共用任務
-  feature-map.json                 可驗證的所有權與依賴
-common/                           兩組相同的需求、驗收與決策正文
-diagrams/                         component / class / sequence .puml
-```
-
-`.specify/scripts/`、`.specify/templates/` 已由官方工具初始化（specify 1.3.0；integration：claude、codex；commit 62494e1；操作日誌 2026-11-05 14:02）。初始化前的手寫文件仍不能當工具已跑過。初始化與切換 feature 見 [quickstart](specs/_shared/quickstart.md)。不擅自安裝或用 force 蓋掉文件。
-
-圖表先行順序：constitution → specify 與根目錄三圖 → PlantUML CLI 產同目錄 PNG 並看圖 → plan → tasks／analyze → 獲准 implement → 圖碼一致性檢查。PNG 產生與看圖紀錄見 [渲染紀錄](diagram-render-log.md)（commit 9c80230、80fb068）。
-
-程式放在backend/與frontend/，與specs/平行；不是所有專案都必須叫src/。「只有T004骨架」屬早期交接狀態，現況請依程式、操作日誌與下列驗證範圍判讀。
-
-## 要查細節時
-
-- [驗收](common/ACCEPTANCE.md)、[未決事項](common/OPEN-GAPS.md)、[共同限制](common/SHARED-LIMITS.md)
-- [共享架構](specs/_shared/plan.md)、[資料模型](specs/_shared/data-model.md)、[API 契約](specs/_shared/contracts/api-contract.md)
-- [目前狀態](docs/STATUS.md)、[結構遷移決策](docs/FEATURE-MIGRATION.md)、[文件檢查](VALIDATION.md)
-- [人工驗收](docs/manual-acceptance.md)、[圖碼審查](docs/diagram-code-review.md)、[交付清單](docs/handoff/demo-and-submission.md)
-
-執行 `python3 tools/validate_documents.py` 檢查文件；`--initial` 只適用最初未實作的 77 任務快照，已開發的本分支不要加；比較另一組加 `--peer ../quizflow-openspec`。這不是官方 CLI、PNG 或產品驗收。
-
-共同需求版本仍為 CURRENT-FRD v1.3，來源基線為 QF-STARTER-2026-11-05-v1；四feature結構仍為 QF-FEATURES-v2，本次追加Sheets工程文件修訂，不代表 Git tag。課程截止為 2026-11-30 00:00（當日開始），時區／提交入口仍未確認；.xlsx 回填副本曾依續作手冊由 Royce 確認可交（不是助教回覆）；2026-11-17 助教公告要求直接串接雲端 Google Sheets 讀寫，本線改以「寫回原本的 Google 試算表」為主要路線，.xlsx 只作備用（見 constitution「原生 Google Sheets 寫回原件決議與取代紀錄」與 docs/sources/）。
-
-## 先驗證Sheets工程風險
-
-[共同Sheets可行性計畫](common/SHEETS-FEASIBILITY.md)：T076只整理文件、唯讀來源與現有權限盤點；T077實際fixture spike仍要T010/T009/T076、三張CLI PNG／人工看圖與G2，不能搶跑。T065仍屬002並依F002_P0＋T077；Sheets URL教師UI保持P1。
-
-原生完整workbook需原件→frozen snapshot→完成副本，三ID分離、動態mapping、只寫安全文字並讀回全部tabs。GS-F01～08全NOT_RUN，三圖修改後PNG已重新產生並人工看圖（commit 9c80230、80fb068；操作日誌 2026-11-05 23:56、23:59）、plan仍provisional；沒有建立OAuth、服務帳號、token保存或持續存取，.xlsx保留，EXT-01/02仍OPEN。本修訂標記SHEETS-FEASIBILITY-r1，不是產品完成、正式核准或Git tag。
+- **手機掃碼**：預設只在本機啟動，不提供手機用QR。要在可信的同一個區網使用，請從專案根目錄執行`.\start-quizflow.cmd --lan`，或手動啟動命令加`--lan`。教師本機仍用`127.0.0.1`；手機掃教師頁的區網QR，不使用`127.0.0.1`。同網路其他裝置可連到登入頁，僅在需要且網路允許時啟用。區網隔離或防火牆可能阻擋連線；啟動器不修改防火牆。
+- **找不到initdb或pg_ctl**：核對PostgreSQL的bin路徑，加入啟動終端機的PATH，或設定`QUIZFLOW_PG_BIN`，再重啟。
+- **畫面仍是舊版**：以`--build`重建。前端鎖檔有變更時，先在`frontend`執行`npm.cmd ci`。同機用不同瀏覽器或不同設定檔測教師及兩組；同一瀏覽器的兩個無痕視窗可能共用登入。
+- **埠占用**：服務已經在跑時，直接使用原視窗印出的網址，不用再雙擊。如果啟動顯示「無法使用埠 8000」，請確認是否有原啟動視窗或其他程式，不要強制關掉不明程序。手動啟動可改`--port 8010`，教師／學生網址跟著改，Google登記的來源及回呼網址也要一致。
+- **忘記教師密碼**：先正常停止服務，進到同一份專案的`backend`，執行`uv run --locked python scripts/run_local.py --reset-teacher-password`。這會在終端機顯示新密碼，不需要刪除資料。日常資料在**專案資料夾上一層**的`quizflow-local`；要隔離兩份Spec Kit，請放在不同父目錄，也不要和OpenSpec共用其資料。

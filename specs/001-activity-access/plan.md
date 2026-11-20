@@ -54,3 +54,6 @@ Given 隔離的教師、A1/A2 同組與 B1 另一組，When 建立兩組並以�
 | 圖 | component.puml：StudentUI 讀 join link 的活動碼 |
 | 測試 | `backend/tests/integration/test_join_projection.py`（連結、loopback、Host、密碼仍必要）；實體手機 QR 為人工驗收 |
 | 相依 | T123 依 F001_P0；跨輪沿用身分由 003 的 QF-B08 驗收 |
+
+## 收尾驗證增量（2026-11-20）
+QF-B03剪貼簿失敗只由既有教師端JoinLink處理，選取已呈現的URL並提示使用者，不新增網路路徑。

@@ -1,5 +1,6 @@
 // Feature 005: join link / QR (BF-03) and the projector page (BF-04).
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { JoinLink } from "../src/components/JoinLink";
 import { ProjectorPage } from "../src/pages/ProjectorPage";
@@ -29,6 +30,16 @@ afterEach(() => {
 });
 
 describe("join link (BF-03)", () => {
+  it("selects the URL and offers manual copy when clipboard is unavailable", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(new Error("not available"));
+    render(<JoinLink activityCode="ABC234" join={{ path: "/?code=ABC234", url: "http://192.168.1.5:8000/?code=ABC234", lan: true }} />);
+    await user.click(screen.getByRole("button", { name: "複製連結" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Ctrl+C");
+    expect(screen.getByRole("textbox", { name: "加入連結" })).toHaveFocus();
+    vi.restoreAllMocks();
+  });
+
   it("shows only a copyable local link and no QR when there is no LAN address", async () => {
     render(<JoinLink activityCode="ABC234" join={{ path: "/?code=ABC234", url: null, lan: false }} />);
     expect(await screen.findByText(/手機無法使用/)).toBeInTheDocument();

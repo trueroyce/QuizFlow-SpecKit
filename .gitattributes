@@ -1,0 +1,2 @@
+# Preserve the Windows launcher bytes in clones and ZIP downloads.
+start-quizflow.cmd -text whitespace=cr-at-eol

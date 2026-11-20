@@ -70,3 +70,6 @@ T 編號、標籤與依賴都未變；未核定的數值以 [SHARED-LIMITS](../.
 - [X] T176 [GSW]（依賴：T138。）失敗測試（`test_native_sheets.py`）：帳號授權範圍不含寫入所需範圍時匯入回 403 `GOOGLE_SCOPE_INSUFFICIENT`、老師對原件沒有編輯權時回 403 `GOOGLE_NO_EDIT_PERMISSION`，兩者 Drive 複製請求數為 0、沒有 Workbook 列；確認紅燈。
 - [X] T177 [GSW]（依賴：T176。）實作 `google_oauth.require_write_access`、`sheets_adapter.file_info` 取 `capabilities.canEdit`、`native_sheets.import_source` 在複製前檢查，使 T176 轉綠。
 - [X] T178 [GSW]（依賴：T177。）前端：先寫失敗測試（`native-sheets.test.tsx`：Google 就緒時主要按鈕為「從 Google 試算表選取」、.xlsx 標「備用」、尚未連結帳號時提示先連結並保留 .xlsx 入口；`question-text.test.tsx`：原生來源顯示「Google Sheets 來源暫不支援顯示題目文字」），再改 `MappingPreview.tsx` 與 `TeacherPage.tsx` 步驟列文字。
+
+## 收尾驗證增量（2026-11-20）
+- QF-B01／QF-B09：重現空題幹消失、答案誤取題文；驗證空題幹作答／回填、答案區與頁尾排除、官方題組與移位、草稿既有回歸。

@@ -117,3 +117,63 @@ describe("student page (BF-08)", () => {
     expect(await screen.findByText("第 2 輪")).toBeInTheDocument();
   });
 });
+
+
+describe("currently judging round 2 (BF-05, BF-06, BF-07, BF-08)", () => {
+  it("refreshes open panels after verdict and publication without updating history", async () => {
+    let judged = false;
+    let published = false;
+    const calls = stub((method, url) => {
+      const historic = url.endsWith("?round=1");
+      if (url.includes("/judgments") && method === "PUT") judged = true;
+      if (url.includes("/publish") && method === "POST") published = true;
+      if (url.includes("/results") || url.includes("/judgments") || url.includes("/publish")) {
+        return [200, {
+          state: "ENDED", mode: "CORRECTNESS", published: historic || published, summary: [], questions: [
+            { id: "q1", displayNumber: "1", winner: null, parts: [
+                { partId: "p1", label: "1", status: judged ? "WINNER" : "UNDETERMINED", winner: judged ? { groupName: "第 1 組" } : null },
+              ],
+              submissions: [{ groupId: "g1", groupName: "第 1 組", rank: 1, winner: false,
+                answers: [{ partId: "p1", label: "1", text: historic ? "old-only" : "new-only" }],
+                verdicts: { p1: judged ? "CORRECT" : null } }] },
+          ],
+        }];
+      }
+      if (url.includes("/export-preview")) return [200, {
+        sourceName: historic ? "old.xlsx" : "new.xlsx", questionCount: 1, targetCells: 1, fillCells: judged ? 1 : 0,
+        unsubmittedQuestions: 0, submittedNoWinnerQuestions: 0, submittedNoWinnerParts: 0, csvRows: 1,
+        published: historic || published, pendingParts: judged ? 0 : 1,
+      }];
+      if (url.includes("/review")) return [200, { mode: "CORRECTNESS", questions: [{
+        id: "q1", displayNumber: "1", submittedGroups: 1, notSubmittedGroups: 0,
+        parts: [{ label: "1", correct: judged ? 1 : 0, wrong: 0, undetermined: judged ? 0 : 1, accuracy: judged ? 1 : null }],
+      }] }];
+      return undefined;
+    });
+    const user = userEvent.setup();
+    const { rerender } = render(<RoundHistory activityId="a1" current={2} />);
+    await screen.findByText("new-only");
+    await user.click(screen.getByText("匯出前統計"));
+    await user.click(screen.getByText("按題回顧"));
+    await screen.findByText("預計回填 0 格");
+    await screen.findByRole("table", { name: "按題回顧" });
+    await user.click(screen.getByRole("radio", { name: /^對$/ }));
+    await screen.findByText("預計回填 1 格");
+    expect(await screen.findByRole("table", { name: "按題回顧" })).toHaveTextContent("100%");
+    await user.click(screen.getByRole("button", { name: "公布結果" }));
+    await vi.waitFor(() => expect(screen.queryByText(/數字依目前判定計算/)).toBeNull());
+    expect(await screen.findByText("預計回填 1 格")).toBeInTheDocument();
+    expect(await screen.findByRole("table", { name: "按題回顧" })).toHaveTextContent("100%");
+    expect(calls.filter(c => c.url.endsWith("/review?round=2"))).toHaveLength(3);
+    expect(calls.filter(c => c.url.endsWith("/export-preview?round=2"))).toHaveLength(3);
+
+    await user.selectOptions(screen.getByRole("combobox", { name: "查看哪一輪" }), "1");
+    await screen.findByText("old-only");
+    expect(screen.queryByText("new-only")).toBeNull();
+    expect(screen.queryByRole("button", { name: "公布結果" })).toBeNull();
+    rerender(<RoundHistory activityId="a1" current={2} editableCurrent={false} />);
+    await user.selectOptions(screen.getByRole("combobox", { name: "查看哪一輪" }), "2");
+    await screen.findByText("new-only");
+    expect(screen.queryByRole("button", { name: "公布結果" })).toBeNull();
+  });
+});

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiRequestError, request } from "../api/client";
 import { newId } from "../api/ids";
+import { useDeferredPanel } from "../state/deferred-panel";
 
 interface ResultRow {
   groupId: string;
@@ -93,12 +94,17 @@ export function Results({
   highlightGroupId,
   teacher = false,
   round,
+  allowJudging = round === undefined,
+  onJudgmentChange,
 }: {
   activityId: string;
   highlightGroupId?: string;
   teacher?: boolean;
-  /** Bonus BF-08 (teacher only): an earlier round; omitted means the current round, as before. */
+  /** The displayed round (teacher only). Omitted means the current round. */
   round?: number;
+  /** A displayed round is editable only when the teacher is viewing the actual current round. */
+  allowJudging?: boolean;
+  onJudgmentChange?: () => void;
 }) {
   const query = round !== undefined ? `?round=${round}` : "";
   const [results, setResults] = useState<FinalResults | null>(null);
@@ -112,32 +118,44 @@ export function Results({
   }, [activityId, query]);
 
   const [judgeError, setJudgeError] = useState<string | null>(null);
+  const [judgmentBusy, setJudgmentBusy] = useState(false);
   const correctness = results?.mode === "CORRECTNESS";
-  const judging = teacher && correctness && !results?.published && round === undefined;
+  const judging = teacher && allowJudging && correctness && !results?.published;
+  const expectedRound = round === undefined ? "" : `?expected_round=${round}`;
 
   // Bonus BF-05: each reply is the server's recomputed results, so winners are never worked out here.
   async function judge(question: ResultQuestion, row: ResultRow, partId: string, verdict: Verdict) {
+    if (!judging || judgmentBusy) return;
+    setJudgmentBusy(true);
     setJudgeError(null);
     try {
       setResults(
-        await request<FinalResults>(`/api/teacher/activities/${activityId}/judgments`, {
+        await request<FinalResults>(`/api/teacher/activities/${activityId}/judgments${expectedRound}`, {
           method: "PUT",
           json: { questionId: question.id, groupId: row.groupId, partId, verdict },
         }),
       );
+      onJudgmentChange?.();
     } catch (caught) {
       setJudgeError((caught as ApiRequestError).message);
+    } finally {
+      setJudgmentBusy(false);
     }
   }
 
   async function publish() {
+    if (!judging || judgmentBusy) return;
+    setJudgmentBusy(true);
     setJudgeError(null);
     try {
-      setResults(await request<FinalResults>(`/api/teacher/activities/${activityId}/publish`, { method: "POST" }));
+      setResults(await request<FinalResults>(`/api/teacher/activities/${activityId}/publish${expectedRound}`, { method: "POST" }));
+      onJudgmentChange?.();
     } catch (caught) {
       const failure = caught as ApiRequestError;
       const open = failure.details?.undetermined as { displayNumber: string; label: string }[] | undefined;
       setJudgeError(open ? `${failure.message}（${open.map((o) => `第 ${o.displayNumber} 題${o.label}`).join("、")}）` : failure.message);
+    } finally {
+      setJudgmentBusy(false);
     }
   }
 
@@ -170,7 +188,7 @@ export function Results({
       )}
       {judging && (
         <p>
-          <button type="button" onClick={() => void publish()}>公布結果</button>
+          <button type="button" disabled={judgmentBusy} onClick={() => void publish()}>公布結果</button>
           <span className="muted"> 每個有提交的小題都判到能確定結果後才能公布；公布後不能再改。</span>
         </p>
       )}
@@ -253,7 +271,7 @@ export function Results({
                                     type="radio"
                                     name={`v-${question.id}-${row.groupId}-${a.partId}`}
                                     checked={(row.verdicts![a.partId] ?? null) === value}
-                                    disabled={!judging}
+                                    disabled={!judging || judgmentBusy}
                                     onChange={() => void judge(question, row, a.partId, value)}
                                   />
                                   {label}
@@ -301,7 +319,7 @@ interface RestoreView {
 
 const WRITE_BACK = "寫回原本的 Google 試算表";
 
-export function ExportPanel({ activityId, native = false, round }: { activityId: string; native?: boolean; round?: number }) {
+export function ExportPanel({ activityId, native = false, round, revision = 0 }: { activityId: string; native?: boolean; round?: number; revision?: number }) {
   // A write-back keeps one operation id, so pressing again checks the earlier attempt instead of writing twice.
   // A restore starts a new one, so writing back afterwards is a fresh operation.
   const nativeOperation = useRef(newId());
@@ -366,7 +384,7 @@ export function ExportPanel({ activityId, native = false, round }: { activityId:
       <button type="button" disabled={busy} onClick={() => void create()}>
         {busy ? (native ? "寫回中…" : "產生中…") : native ? WRITE_BACK : "產生完成版"}
       </button>
-      <ExportStats activityId={activityId} round={round} native={native} />
+      <ExportStats activityId={activityId} round={round} native={native} revision={revision} />
       {error && <p role="alert" className="error">{error}</p>}
       {changedCells.length > 0 && (
         <ul aria-label="已被修改的答案格">
@@ -430,17 +448,12 @@ interface ExportPreview {
 
 /** Bonus BF-06: figures beside the download buttons, computed by the server from the same winner set
  * as the completed workbook. Read only when opened; no confirmation dialog. */
-function ExportStats({ activityId, round, native = false }: { activityId: string; round?: number; native?: boolean }) {
-  const [stats, setStats] = useState<ExportPreview | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  function load() {
-    if (stats) return;
-    request<ExportPreview>(`/api/teacher/activities/${activityId}/export-preview${round !== undefined ? `?round=${round}` : ""}`)
-      .then(setStats)
-      .catch((caught: ApiRequestError) => setError(caught.message));
-  }
+function ExportStats({ activityId, round, native = false, revision }: { activityId: string; round?: number; native?: boolean; revision: number }) {
+  const { value: stats, error, setOpen } = useDeferredPanel<ExportPreview>(
+    `/api/teacher/activities/${activityId}/export-preview${round !== undefined ? `?round=${round}` : ""}`, revision,
+  );
   return (
-    <details className="export-stats" onToggle={(e) => (e.currentTarget.open ? load() : undefined)}>
+    <details className="export-stats" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>匯出前統計</summary>
       {error && <p role="alert" className="error">{error}</p>}
       {stats && (

@@ -336,28 +336,42 @@ def choose_mode(
     return {"mode": rounds.set_mode(db, activity, body.mode)}
 
 
+def _guard_expected_round(activity: Activity, expected_round: int | None) -> None:
+    if expected_round is not None and expected_round != activity.current_round:
+        raise ApiError(409, "ROUND_CHANGED", "目前輪次已變更，請重新開啟本輪結果。")
+
+
 @router.put("/activities/{activity_id}/judgments")
 def judge(
     activity_id: uuid.UUID,
     body: Judgment,
     request: Request,
+    expected_round: int | None = None,
     teacher: TeacherSession = Depends(require_teacher),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Bonus BF-05 (009b): the teacher's verdict on one submitted part; null clears it."""
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    _guard_expected_round(activity, expected_round)
+    number = activity.current_round
     correctness.set_verdict(db, activity, body.questionId, body.groupId, body.partId, body.verdict)
-    return export.teacher_results(request.app.state.engine, activity_id)
+    return export.teacher_results(request.app.state.engine, activity_id, number)
 
 
 @router.post("/activities/{activity_id}/publish")
 def publish(
-    activity_id: uuid.UUID, request: Request, teacher: TeacherSession = Depends(require_teacher), db: Session = Depends(get_db)
+    activity_id: uuid.UUID,
+    request: Request,
+    expected_round: int | None = None,
+    teacher: TeacherSession = Depends(require_teacher),
+    db: Session = Depends(get_db),
 ) -> dict[str, Any]:
     """Bonus BF-05 (009c): every submitted part decided, then verdicts lock and students see results."""
     activity = activity_service.owned_activity(db, activity_id, teacher.teacher_id, lock=True)
+    _guard_expected_round(activity, expected_round)
+    number = activity.current_round
     correctness.publish(db, activity)
-    return export.teacher_results(request.app.state.engine, activity_id)
+    return export.teacher_results(request.app.state.engine, activity_id, number)
 
 
 @router.get("/activities/{activity_id}/export-preview")

@@ -59,6 +59,19 @@ def free_port() -> int:
         return sock.getsockname()[1]
 
 
+def check_http_port(host: str, port: int) -> None:
+    """Reject a duplicate launcher before changing any local database or configuration."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        else:
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind((host, port))
+        except OSError:
+            sys.exit(f"無法使用埠 {port}。若 QuizFlow 已在執行，請回原啟動視窗停止，或用 --port 選擇其他埠。")
+
+
 def build_frontend(force: bool) -> None:
     if DIST.joinpath("index.html").exists() and not force:
         return
@@ -88,7 +101,7 @@ def load_config(data: Path, e2e: bool, reset_password: bool) -> tuple[dict, str 
     return config, shown
 
 
-def start_postgres(data: Path, config: dict) -> Path:
+def start_postgres(data: Path, config: dict) -> tuple[Path, bool]:
     pgdata = data / "pgdata"
     if not pgdata.exists():
         with tempfile.NamedTemporaryFile("w", delete=False, encoding="utf-8") as handle:
@@ -103,7 +116,8 @@ def start_postgres(data: Path, config: dict) -> Path:
         finally:
             os.unlink(pwfile)
     running = subprocess.run([require("pg_ctl"), "-D", str(pgdata), "status"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    if running.returncode != 0:
+    started_here = running.returncode != 0
+    if started_here:
         options = f"-p {config['pg_port']} -c listen_addresses=127.0.0.1"
         subprocess.run(
             [require("pg_ctl"), "-D", str(pgdata), "-w", "-l", str(data / "postgres.log"), "-o", options, "start"],
@@ -111,7 +125,7 @@ def start_postgres(data: Path, config: dict) -> Path:
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
-    return pgdata
+    return pgdata, started_here
 
 
 def stop_postgres(pgdata: Path) -> None:
@@ -141,21 +155,22 @@ def main() -> None:
     parser.add_argument("--lan", action="store_true")
     args = parser.parse_args()
 
+    origins = [f"http://127.0.0.1:{args.port}", f"http://localhost:{args.port}"]
+    host, join_base = "127.0.0.1", None
+    if args.lan:
+        found = netinfo.lan_addresses()
+        if found:
+            host, join_base = "0.0.0.0", f"http://{found[0]}:{args.port}"
+            origins += [f"http://{address}:{args.port}" for address in found]
+        else:
+            print("找不到區網位址（10.x、172.16-31.x、192.168.x），只在本機啟動，不提供 QR。")
+    check_http_port(host, args.port)
     build_frontend(args.build)
     data = Path(tempfile.mkdtemp(prefix="quizflow-e2e-")) if args.e2e else REPO.parent / "quizflow-local"
     config, shown = load_config(data, args.e2e, args.reset_teacher_password)
-    pgdata = start_postgres(data, config)
+    pgdata, started_postgres_here = start_postgres(data, config)
     try:
         url = prepare_database(config)
-        origins = [f"http://127.0.0.1:{args.port}", f"http://localhost:{args.port}"]
-        host, join_base = "127.0.0.1", None
-        if args.lan:
-            found = netinfo.lan_addresses()
-            if found:
-                host, join_base = "0.0.0.0", f"http://{found[0]}:{args.port}"
-                origins += [f"http://{address}:{args.port}" for address in found]
-            else:
-                print("找不到區網位址（10.x、172.16-31.x、192.168.x），只在本機啟動，不提供 QR。")
         settings = Settings(
             database_url=url,
             secret_key=config["secret_key"],
@@ -180,7 +195,10 @@ def main() -> None:
             print(f"教師密碼（只顯示這一次，請記下）：{shown}")
         uvicorn.run(create_app(settings), host=host, port=args.port, log_level="warning")
     finally:
-        stop_postgres(pgdata)
+        # An instance may reuse an already running isolated cluster. Never stop a
+        # database this invocation did not start, even if HTTP startup fails.
+        if started_postgres_here:
+            stop_postgres(pgdata)
         if args.e2e:
             shutil.rmtree(data, ignore_errors=True)
 

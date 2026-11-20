@@ -197,16 +197,25 @@ else new request with old mapping version
 end
 
 == Correctness mode (QF-B05): judge, fall back per part, publish ==
-Teacher -> Export : set verdict (question, group, part) = CORRECT / WRONG / none
-Export -> DB : lock activity; require ENDED + CORRECTNESS + not published
+note over Teacher, Export
+  Current round N can be judged only after it ends, before publication.
+  Verdict is per question, group and part: CORRECT, WRONG or none.
+  Historical results are always read-only.
+end note
+Teacher -> Export : Judge(N)
+Export -> DB : Lock and check N
 loop each part
   Export -> Export : walk ranks in accepted_event_seq order:\nCORRECT -> winner; WRONG -> next; none -> UNDETERMINED
 end
-Teacher -> Export : publish
+Teacher -> Export : Publish(N)
+Export -> DB : Lock and check N
 alt any submitted part UNDETERMINED
   Export --> Teacher : 409 with undecided parts
 else all decided
   Export -> DB : Round.published_at = now; verdicts locked
+end
+opt open preview/review after a successful verdict or publication
+  Teacher -> Export : Refresh N
 end
 StudentUI -> Projection : results before publish
 Projection --> StudentUI : 403 waiting for publication (no winners, no verdicts)
