@@ -52,7 +52,7 @@ export function Monitor({
   activityId: string;
   /** Already-loaded join information, shown in the band only. */
   activityCode?: string;
-  onResults: () => ReactNode;
+  onResults: (round?: RoundInfo) => ReactNode;
   /** Reports the phase this monitor already polled, for the teacher step display only. */
   onPhase?: (state: TeacherSnapshot["state"]) => void;
   /** Bonus BF-08: reports the round information from the same snapshot. */
@@ -142,7 +142,7 @@ export function Monitor({
         )}
       </div>
       {error && <p role="alert" className="error">{error}</p>}
-      {snapshot.state === "ENDED" && <div className="tv2-legacy">{onResults()}</div>}
+      {snapshot.state === "ENDED" && <div className="tv2-legacy">{onResults(round)}</div>}
       <div className="tv2-console">
         <aside className="tv2-side">
           <p className="muted monitor-joined">

@@ -1,7 +1,6 @@
 // Bonus BF-07: teacher-only per-question review. Loaded only when opened, so the results page
 // makes no extra request until the teacher asks. No charts and no export (out of scope this round).
-import { useState } from "react";
-import { ApiRequestError, request } from "../api/client";
+import { useDeferredPanel } from "../state/deferred-panel";
 
 interface ReviewPart {
   label: string;
@@ -29,20 +28,14 @@ function rate(value: number | null): string {
   return value === null ? "—" : `${Math.round(value * 100)}%`;
 }
 
-export function Review({ activityId, round }: { activityId: string; round?: number }) {
-  const [view, setView] = useState<ReviewView | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  function load() {
-    if (view) return;
-    request<ReviewView>(`/api/teacher/activities/${activityId}/review${round !== undefined ? `?round=${round}` : ""}`)
-      .then(setView)
-      .catch((caught: ApiRequestError) => setError(caught.message));
-  }
+export function Review({ activityId, round, revision = 0 }: { activityId: string; round?: number; revision?: number }) {
+  const { value: view, error, setOpen } = useDeferredPanel<ReviewView>(
+    `/api/teacher/activities/${activityId}/review${round !== undefined ? `?round=${round}` : ""}`, revision,
+  );
 
   const correctness = view?.mode === "CORRECTNESS";
   return (
-    <details className="card review" onToggle={(e) => (e.currentTarget.open ? load() : undefined)}>
+    <details className="card review" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>按題回顧</summary>
       {error && <p role="alert" className="error">{error}</p>}
       {view && (

@@ -269,3 +269,9 @@ c6ead6b722e30d1397941dbef2e7c284da382804e2d201f66308b4b397944114  diagrams/class
 - 命令：`java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar -charset UTF-8 "./diagrams/class.puml"`，exit code 0；class.png 2345×2345（尺寸未變）。
 - AI 看圖（作者本身）：附註兩行顯示正常、無裁切。只改附註文字，人工看圖：未另行要求再看。
 
+
+## 2026-11-20｜收尾輪次時序圖
+
+- 只更新sequence：教師端區分檢視輪與目前輪，判定及公布帶輪次並在活動鎖內檢查；成功後，仍打開的按題回顧／匯出前統計重讀同一輪。沒有新增元件或資料關係，component、class及其PNG不變。
+- Windows以Temurin 25.0.5+8及PlantUML 1.2026.9執行 `java -DPLANTUML_LIMIT_SIZE=16384 -jar plantuml-1.2026.9.jar -charset UTF-8 ./diagrams/sequence.puml`，exit 0，輸出2163×14850。工具由各自官方發行頁下載，對過上游SHA-256，未安裝到系統。
+- 用同版SVG確認Judge(N)、Publish(N)、歷史唯讀、成功後Refresh N及未公布分支，Codex實際看了PNG變更區截圖，文字與箭頭未被裁切。此次沒有聲稱使用者已看新版圖；人工作品驗收另做。

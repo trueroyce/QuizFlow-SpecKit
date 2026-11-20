@@ -1,6 +1,6 @@
 // Bonus BF-03: one join link for copying and, only when a phone could open it, a QR code of the same link.
 // The link carries the activity code only; students still choose a group and type its password.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 
 export interface JoinLinkInfo {
@@ -29,16 +29,19 @@ export function QrImage({ url, label = "加入連結 QR 碼", size = 200 }: { ur
 
 /** `join` comes with the join-info reply the page already loads; without it only a local link is offered. */
 export function JoinLink({ activityCode, join }: { activityCode: string; join?: JoinLinkInfo }) {
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"copied" | "manual" | null>(null);
+  const linkInput = useRef<HTMLInputElement>(null);
   const info: JoinLinkInfo = join ?? { path: `/?code=${activityCode}`, url: null, lan: false };
   const link = info.url ?? `${window.location.origin}${info.path}`;
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(link);
-      setCopied(true);
+      setCopyState("copied");
     } catch {
-      setCopied(false);
+      linkInput.current?.focus();
+      linkInput.current?.select();
+      setCopyState("manual");
     }
   }
 
@@ -46,11 +49,12 @@ export function JoinLink({ activityCode, join }: { activityCode: string; join?: 
     <div className="join-link">
       <label className="tv2-field">
         加入連結
-        <input readOnly value={link} onFocus={(e) => e.target.select()} />
+        <input ref={linkInput} readOnly value={link} onFocus={(e) => e.target.select()} />
       </label>
       <button type="button" className="secondary tv2-btn tv2-secondary tv2-sm" onClick={() => void copy()}>
-        {copied ? "已複製" : "複製連結"}
+        {copyState === "copied" ? "已複製" : "複製連結"}
       </button>
+      {copyState === "manual" && <p role="status">無法自動複製。已選取連結，請按 Ctrl+C（或使用選單的「複製」）。</p>}
       {info.url ? (
         <>
           <QrImage url={info.url} />

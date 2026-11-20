@@ -255,3 +255,6 @@ T 編號、標籤與依賴都未變；未核定的數值以 [SHARED-LIMITS](../.
 - [X] T182 [GSW]（依賴：T180。）失敗測試再實作：`POST /exports/{id}/restore` 只把仍等於本系統寫入值的目標格改回快照值，被他人改過的格列出不動，讀回核對，重送冪等，學生 401。
 - [X] T183 [GSW]（依賴：T181,T182。）前端：先寫失敗測試（`native-sheets.test.tsx`：寫回按鈕、寫入格數、原件其他修改提示、`TARGET_CHANGED` 列出格子、還原需確認、匯出前統計在原生來源標示「將寫入原本的 Google 試算表」（GSW-R11）；`rounds.test.tsx`：各輪依 `sourceKind` 決定寫回或 xlsx），再改 `Results.tsx`、`RoundHistory.tsx`、`TeacherPage.tsx`。
 - [X] T184 [GSW]（依賴：T183。）converge：三圖 BF-0n 改 QF-B0n、標題與圖例改為「設計先行引導，現已實作」、class 圖補活動封存／命名／草稿儲存與寫回欄位（以 migration 為準），重新產圖；更新 `docs/diagram-code-review.md` 追溯表、`docs/bonus-manual-test.md` 真 Google 帳號步驟、results.csv 的 QF-GSW 列，全套回歸。
+
+## 收尾驗證增量（2026-11-20）
+- QF-B05／QF-B06／QF-B07／QF-B08：測試本輪成功判定／公布刷新、歷史輪不被污染。QF-B02／QF-B04既有測試回歸、實體投影另外留待條件齊備。

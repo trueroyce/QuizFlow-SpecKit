@@ -81,3 +81,6 @@ Diagram First：同 004「Google Sheets 寫回原件規劃」，使用者 2026-1
 | 教師頁 | `MappingPreview`：Google 帳號就緒時主要按鈕為「從 Google 試算表選取」，說明答案會寫回、會先建立備份快照；.xlsx 上傳標「備用」。步驟列「匯入學習單」 |
 | 題目文字 | 原生來源顯示「Google Sheets 來源暫不支援顯示題目文字」（取代原「原生 Google 試算表本輪不提供題目文字」） |
 | 測試 | `test_native_sheets.py` 匯入案例；`frontend/tests/native-sheets.test.tsx`、`question-text.test.tsx` |
+
+## 收尾驗證增量（2026-11-20）
+XLSX Adapter使用表頭的題文區與作答區，不更改資料表或API。用可辨認的題列／合併作答格作空題幹的證據；無法區分的純數字不猜為題目。既有圖已區分來源、匯入與不可寫入欄位，這是既有解析責任的邊界修正。

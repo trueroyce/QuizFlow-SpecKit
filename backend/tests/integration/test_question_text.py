@@ -85,24 +85,26 @@ def _blank_stem_workbook() -> bytes:
     sheet = book.active
     sheet.append(["題號", "題目", "作答"])
     sheet.append([1, "有題目的一題"])
-    sheet.append([2, "   "])  # whitespace only: not text, so this row is not even a question
+    sheet.append([2, None])  # a real blank stem between structurally identified question rows
     sheet.append([3, "第三題"])
     buffer = io.BytesIO()
     book.save(buffer)
     return buffer.getvalue()
 
 
-def test_missing_text_falls_back_to_the_number(clients, session):
+def test_missing_text_falls_back_to_the_number_and_remains_answerable(clients):
     s = _started(clients, _blank_stem_workbook(), show=True)
-    assert [q["displayNumber"] for q in s["questions"]] == ["1", "3"]
-    # A stored blank text (for example a draft from before this feature) gives no text field.
-    from sqlalchemy import text as sql
-
-    session.execute(sql("UPDATE questions SET question_text = '' WHERE display_number = '3'"))
-    session.commit()
-    questions = s["a1"].get(f"/api/activities/{s['id']}/self").json()["questions"]
-    assert "text" not in questions[1]
-    assert questions[0]["text"] == "有題目的一題"
+    assert [q["displayNumber"] for q in s["questions"]] == ["1", "2", "3"]
+    assert "text" not in s["questions"][1]
+    assert s["questions"][0]["text"] == "有題目的一題"
+    assert submit(s["a1"], s, s["questions"][1], "blank-stem-answer").status_code in (200, 201)
+    assert end(s).status_code == 200
+    export = s["teacher"].post(
+        f"/api/teacher/activities/{s['id']}/exports", json={"kind": "xlsx", "operationId": "blank-stem"}
+    )
+    assert export.status_code == 201, export.text
+    data = s["teacher"].get(export.json()["downloadPath"]).content
+    assert openpyxl.load_workbook(io.BytesIO(data)).active["C3"].value == "blank-stem-answer"
 
 
 def test_toggle_is_locked_after_start(clients):
@@ -193,3 +195,82 @@ def test_a_round_one_reimport_still_defaults_to_off(clients):
     teacher = login_teacher(clients)
     activity = new_activity(teacher)
     assert _upload(teacher, activity["id"], fixture_workbook(GROUP).read_bytes())["showQuestionText"] is False
+
+
+def test_answer_columns_are_not_question_text_and_a_separated_numeric_footer_is_not_a_question(clients):
+    book = openpyxl.load_workbook(io.BytesIO(_blank_stem_workbook()))
+    sheet = book.active
+    sheet["C3"] = "EXISTING-ANSWER-NOT-A-PROMPT"
+    sheet["A7"] = 2026
+    sheet["C7"] = "FOOTER-NOT-A-QUESTION"
+    buffer = io.BytesIO()
+    book.save(buffer)
+    teacher = login_teacher(clients)
+    activity = new_activity(teacher)
+    preview = _upload(teacher, activity["id"], buffer.getvalue())
+    assert [q["displayNumber"] for q in preview["questions"]] == ["1", "2", "3"]
+    blank = preview["questions"][1]
+    assert blank["questionText"] == ""
+    assert blank["studentView"]["text"] is None
+    assert "EXISTING-ANSWER-NOT-A-PROMPT" not in str(blank["studentView"])
+    assert blank["parts"][0]["anchor"] == "C3"
+    assert any(i["code"] == "NEEDS_OVERWRITE_CONFIRMATION" for i in blank["issues"])
+    confirm = teacher.post(
+        f"/api/teacher/activities/{activity['id']}/mapping/confirm", json={"expectedRevision": preview["revision"]}
+    )
+    assert confirm.status_code == 422
+
+
+def test_one_blank_grouped_prompt_does_not_borrow_the_answer_cell(clients):
+    book = openpyxl.load_workbook(io.BytesIO(fixture_workbook(GROUP).read_bytes()))
+    sheet = book.active
+    prompt = next(c for row in sheet.iter_rows() for c in row if c.value == Q1_PROMPTS[1])
+    prompt.value = None
+    buffer = io.BytesIO()
+    book.save(buffer)
+    grouped = _started(clients, buffer.getvalue(), show=True)["questions"][0]
+    assert grouped["parts"][0]["prompt"] == Q1_PROMPTS[0]
+    assert "prompt" not in grouped["parts"][1]
+    assert "text" not in grouped
+
+
+def test_headerless_workbook_keeps_mapping_without_publishing_guessed_text(clients):
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet["A1"], sheet["B1"] = 1, "PREFILLED-ANSWER-OR-AMBIGUOUS-TEXT"
+    sheet.merge_cells("C1:D1")  # A usable target still exists for legacy mapping.
+    buffer = io.BytesIO()
+    book.save(buffer)
+    result = _started(clients, buffer.getvalue(), show=True)
+    assert [q["displayNumber"] for q in result["questions"]] == ["1"]
+    assert "text" not in result["questions"][0]
+    assert "PREFILLED-ANSWER" not in str(result["questions"])
+
+
+def test_headerless_number_with_last_column_text_stays_correctable(clients):
+    book = openpyxl.Workbook()
+    book.active.append([1, "possibly a prompt"])
+    buffer = io.BytesIO()
+    book.save(buffer)
+    teacher = login_teacher(clients)
+    activity = new_activity(teacher)
+    preview = _upload(teacher, activity["id"], buffer.getvalue())
+    question = preview["questions"][0]
+    assert question["displayNumber"] == "1"
+    assert question["questionText"] == ""
+    assert any(issue["code"] == "MISSING_TARGET" for issue in question["issues"])
+
+
+def test_blank_stem_does_not_expose_an_answer_area_formula(clients):
+    book = openpyxl.load_workbook(io.BytesIO(_blank_stem_workbook()))
+    book.active["C3"] = "=SUM(1,2)"
+    buffer = io.BytesIO()
+    book.save(buffer)
+    teacher = login_teacher(clients)
+    activity = new_activity(teacher)
+    preview = _upload(teacher, activity["id"], buffer.getvalue())
+    blank = preview["questions"][1]
+    assert blank["displayNumber"] == "2"
+    assert blank["questionText"] == ""
+    assert "SUM" not in str(blank["studentView"])
+    assert any(issue["code"] == "FORMULA_TARGET" for issue in blank["issues"])
