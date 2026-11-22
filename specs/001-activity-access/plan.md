@@ -24,6 +24,8 @@
 
 ## 驗證與整合
 
+2026-11-22 權限回歸補充：沿用既有 TestClient 與拋棄式 PostgreSQL，於 `backend/tests/integration/test_permission_edges.py` 對新增教師端點執行三階段／五身分矩陣，逐請求核對業務資料不變。無 API／架構變更；[證據與範圍](../../docs/permission-edge-tests.md)。
+
 Given 隔離的教師、A1/A2 同組與 B1 另一組，When 建立兩組並以正確、錯誤與跨活動憑證加入，Then 只有授權身分取得原組權限；ENDED 拒絕新身分，既有成員恢復不重設首答。
 
 風險優先：錯誤密碼、直接教師 API 越權、他活動憑證、hash 驗證期間發生 end、重登入不能重設提交。

@@ -24,6 +24,8 @@
 
 ## 本輪補充（依 plan，2026-11-06）
 
+2026-11-22：T011／T015 增補 `test_permission_edges.py` 的教師增量端點角色、擁有者、登出重播與逾時測試；實測記於 [證據](../../docs/permission-edge-tests.md)，不新增或重編全域 T ID。
+
 T 編號、標籤與依賴都未變；未核定的數值以 [SHARED-LIMITS](../../common/SHARED-LIMITS.md) 與 QF-S10 為準。
 
 - T012：組數只接受 2～20 的整數（待核定）；活動碼 6 碼、隨機不重複（待核定）；組別名稱「第 N 組」。

@@ -1,5 +1,7 @@
 # Diagram ↔ Code Review Record
 
+2026-11-22 測試 PR：`test_permission_edges.py` 直接核對 component.puml 的 AuthService／ActivityService／ProjectionService／ExportService 教師擁有者邊界。產品程式、API、模型及圖源均未改動，無需重繪；本次結果見 [紀錄](permission-edge-tests.md)，不代簽既有人工圖審。
+
 **現在：DRAFT ONLY；PNG 與人工看圖已完成（commit 9c80230、80fb068）；未完成實作一致性驗證。** .puml已於plan之前建立，原始產生/環境檢查見根目錄diagram-render-log.md。這份表等待實作後填寫，不能現在勾通過。
 
 | 圖/元素 | 對應程式/證據 | 核對規則 | 驗收狀態 |
