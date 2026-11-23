@@ -694,24 +694,22 @@ function SafetySummary({
   );
 }
 
-/** Bonus BF-01: the student-side question text switch and a preview of exactly what students will see. */
+/** QF-B01: the student-side question text switch and a preview of exactly what students will see.
+ * Google Sheets and .xlsx sources behave the same (2026-11-23). */
 function QuestionTextSetting({ mapping, disabled, onChange }: { mapping: MappingView; disabled: boolean; onChange: (on: boolean) => void }) {
-  const native = mapping.sourceKind === "NATIVE_SHEETS";
   const frozen = mapping.status === "FROZEN";
   const on = !!mapping.showQuestionText;
   return (
     <fieldset className="tv2-qtext">
       <legend>學生端題目文字</legend>
       <label className="tv2-chk">
-        <input type="checkbox" checked={on} disabled={disabled || native || frozen} onChange={(e) => onChange(e.target.checked)} />
+        <input type="checkbox" checked={on} disabled={disabled || frozen} onChange={(e) => onChange(e.target.checked)} />
         學生端顯示題目文字（預設關閉）
       </label>
       <p className="muted">
-        {native
-          ? "Google Sheets 來源暫不支援顯示題目文字。"
-          : frozen
-            ? "活動開始後已鎖定，不能再切換。"
-            : "只顯示學習單上的題目文字，不顯示解答；題組只顯示各小題的提示。沒有文字的題目只顯示題號。不影響提交、順位與匯出。"}
+        {frozen
+          ? "活動開始後已鎖定，不能再切換。"
+          : "只顯示學習單上的題目文字，不顯示解答；題組只顯示各小題的提示。沒有文字的題目只顯示題號。不影響提交、順位與匯出。"}
       </p>
       {on && (
         <ul className="tv2-qtext-preview" aria-label="學生端題目文字預覽">

@@ -87,7 +87,9 @@
         "T166",
         "T176",
         "T177",
-        "T178"
+        "T178",
+        "T185",
+        "T186"
       ],
       "depends_on": [
         "001-activity-access"
@@ -98,6 +100,7 @@
       ],
       "bonus_tests": [
         "backend/tests/integration/test_question_text.py",
+        "backend/tests/integration/test_native_question_text.py",
         "frontend/tests/question-text.test.tsx",
         "backend/tests/integration/test_mapping_draft.py",
         "frontend/tests/mapping-draft.test.tsx"
@@ -1116,6 +1119,12 @@
     ],
     "T178": [
       "T177"
+    ],
+    "T185": [
+      "T178"
+    ],
+    "T186": [
+      "T185"
     ],
     "T179": [
       "T177",

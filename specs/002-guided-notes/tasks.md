@@ -71,5 +71,10 @@ T 編號、標籤與依賴都未變；未核定的數值以 [SHARED-LIMITS](../.
 - [X] T177 [GSW]（依賴：T176。）實作 `google_oauth.require_write_access`、`sheets_adapter.file_info` 取 `capabilities.canEdit`、`native_sheets.import_source` 在複製前檢查，使 T176 轉綠。
 - [X] T178 [GSW]（依賴：T177。）前端：先寫失敗測試（`native-sheets.test.tsx`：Google 就緒時主要按鈕為「從 Google 試算表選取」、.xlsx 標「備用」、尚未連結帳號時提示先連結並保留 .xlsx 入口；`question-text.test.tsx`：原生來源顯示「Google Sheets 來源暫不支援顯示題目文字」），再改 `MappingPreview.tsx` 與 `TeacherPage.tsx` 步驟列文字。
 
+### 2026-11-23 Google 來源題目文字（QF-B01）
+
+- [X] T185 [BF-01]（依賴：T178。）後端：先寫失敗測試 `backend/tests/integration/test_native_question_text.py`（同一範本 .xlsx 與假 Google 抽出相同學生端題目文字、預設關閉且學生 API 不回傳、可開啟且不使映射回草稿、開賽後 409、空題幹退回題號、第 2 輪沿用），並把 `test_question_text.py` 的原生拒絕案例改為允許；確認紅燈（5 failed）後移除 `QUESTION_TEXT_UNSUPPORTED`、`import_source` 沿用上一輪設定，轉綠。
+- [X] T186 [BF-01]（依賴：T185。）前端：先改 `frontend/tests/question-text.test.tsx`（原生來源開關可用、送出 PATCH、無「暫不支援」字樣；開賽後鎖定）確認紅燈，再改 `MappingPreview.QuestionTextSetting`，轉綠。
+
 ## 收尾驗證增量（2026-11-20）
 - QF-B01／QF-B09：重現空題幹消失、答案誤取題文；驗證空題幹作答／回填、答案區與頁尾排除、官方題組與移位、草稿既有回歸。

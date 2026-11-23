@@ -275,3 +275,9 @@ c6ead6b722e30d1397941dbef2e7c284da382804e2d201f66308b4b397944114  diagrams/class
 - 只更新sequence：教師端區分檢視輪與目前輪，判定及公布帶輪次並在活動鎖內檢查；成功後，仍打開的按題回顧／匯出前統計重讀同一輪。沒有新增元件或資料關係，component、class及其PNG不變。
 - Windows以Temurin 25.0.5+8及PlantUML 1.2026.9執行 `java -DPLANTUML_LIMIT_SIZE=16384 -jar plantuml-1.2026.9.jar -charset UTF-8 ./diagrams/sequence.puml`，exit 0，輸出2163×14850。工具由各自官方發行頁下載，對過上游SHA-256，未安裝到系統。
 - 用同版SVG確認Judge(N)、Publish(N)、歷史唯讀、成功後Refresh N及未公布分支，Codex實際看了PNG變更區截圖，文字與箭頭未被裁切。此次沒有聲稱使用者已看新版圖；人工作品驗收另做。
+
+## 2026-11-23 class：QF-B01 題目文字兩條路線都支援
+
+- 只更新 class.puml 的 Question 附註：「xlsx only; not for Google Sheets sources in this batch」改為「both routes: xlsx upload and Google Sheets via the frozen snapshot」，並補「a next round inherits the previous round's switch」。沒有新增欄位或關係；component、sequence 及其 PNG 不變。
+- Windows 以 PlantUML 1.2026.9 執行 `java -DPLANTUML_LIMIT_SIZE=16384 -jar ..\plantuml.jar -charset UTF-8 "./diagrams/class.puml"`，exit 0，輸出 2345×2345。
+- Claude Opus 5.5 看了新 PNG：附註文字完整、未裁切、未與其他元素重疊（作者本身，不代表人工看圖）。**使用者人工看圖：待進行。**

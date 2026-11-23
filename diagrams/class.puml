@@ -169,9 +169,10 @@ note right of Workbook
   Import and write-back need canEdit and the granted scope.
 end note
 note left of Question
-  QF-B01 question text (xlsx only; not for Google Sheets
-  sources in this batch): copied from the parsed
-  source at confirmation. Shown to students only when
+  QF-B01 question text (both routes: xlsx upload and
+  Google Sheets via the frozen snapshot): copied from
+  the parsed source at confirmation; a next round
+  inherits the previous round's switch. Shown to students only when
   show_question_text is on; frozen with the mapping at start.
   Single question: stem. Grouped: per-part prompts only,
   no invented common stem. Empty text -> number only.
