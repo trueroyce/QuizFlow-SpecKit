@@ -283,6 +283,9 @@
 .tv2.teacher .tv2-mon .tv2-stat .signal-sub { white-space: nowrap; }
 .tv2.teacher .tv2-mon .signal-title { font-size: 1.9rem; font-weight: 900; letter-spacing: 0.02em; }
 .tv2.teacher .tv2-mon .tv2-end { grid-area: action; justify-self: end; padding: 0; }
+/* QF-B04: projector entry beside the end / next-round button. */
+.tv2.teacher .tv2-mon .tv2-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
+.tv2.teacher .tv2-mon .tv2-actions .projector-link { min-height: 48px; margin: 0; border-radius: 12px; white-space: nowrap; }
 .tv2.teacher .tv2-mon .signal-facts { grid-area: facts; flex-wrap: wrap; gap: 6px 24px; min-width: 0; margin: 0 0 0 22px; padding-top: 10px; border-top: 1px solid var(--tv-line2); }
 .tv2.teacher .tv2-mon .signal-facts p { flex: none; white-space: nowrap; }
 .tv2.teacher .tv2-mon .band-code { font-family: var(--tv-mono); }
