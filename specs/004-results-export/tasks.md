@@ -256,5 +256,10 @@ T 編號、標籤與依賴都未變；未核定的數值以 [SHARED-LIMITS](../.
 - [X] T183 [GSW]（依賴：T181,T182。）前端：先寫失敗測試（`native-sheets.test.tsx`：寫回按鈕、寫入格數、原件其他修改提示、`TARGET_CHANGED` 列出格子、還原需確認、匯出前統計在原生來源標示「將寫入原本的 Google 試算表」（GSW-R11）；`rounds.test.tsx`：各輪依 `sourceKind` 決定寫回或 xlsx），再改 `Results.tsx`、`RoundHistory.tsx`、`TeacherPage.tsx`。
 - [X] T184 [GSW]（依賴：T183。）converge：三圖 BF-0n 改 QF-B0n、標題與圖例改為「設計先行引導，現已實作」、class 圖補活動封存／命名／草稿儲存與寫回欄位（以 migration 為準），重新產圖；更新 `docs/diagram-code-review.md` 追溯表、`docs/bonus-manual-test.md` 真 Google 帳號步驟、results.csv 的 QF-GSW 列，全套回歸。
 
+### 2026-11-23 投影入口在每個階段都可開啟（QF-B04；BF04-R05）
+
+- [X] T187 [BF-04]（依賴：T129。）新增 `frontend/tests/projector-entry.test.tsx` 並確認紅燈（6 案全紅：找不到「開啟投影幕」）：準備、作答中（監控頁頁首、在「結束活動」旁、不在主控台內）、已結束、等待公布（正確性模式）、準備下一輪都有「開啟投影幕」；連結以新分頁開啟 `/teacher/projector?activity=<同一活動>`，以該網址開投影頁只讀該活動的投影 API、不顯示組別密碼與按鈕。
+- [X] T188 [BF-04]（依賴：T187。）新增 `frontend/src/components/ProjectorLink.tsx`，由 `Monitor.tsx` 頁首（ACTIVE、ENDED）、`TeacherPage.tsx` 加入資訊區（準備階段）與「準備下一輪」提示區共用；`teacher-v2.css` 加 `.tv2-actions` 排版。使 T187 轉綠並跑全套回歸。組別密碼顯示行為不變（收合方案只提案，見 docs/OPERATIONS-LOG.md 2026-11-23）。
+
 ## 收尾驗證增量（2026-11-20）
 - QF-B05／QF-B06／QF-B07／QF-B08：測試本輪成功判定／公布刷新、歷史輪不被污染。QF-B02／QF-B04既有測試回歸、實體投影另外留待條件齊備。

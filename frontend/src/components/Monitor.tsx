@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useState } from "react";
 import { ApiRequestError, request } from "../api/client";
 import { usePolling } from "../state/sync";
+import { ProjectorLink } from "./ProjectorLink";
 
 interface TeacherSubmission {
   groupId: string;
@@ -122,14 +123,20 @@ export function Monitor({
           <p className={sync.connected ? undefined : "warning"}>連線：{sync.connected ? "正常" : "中斷，狀態未知"}</p>
           <p className="muted">最後更新：{sync.lastUpdated?.toLocaleTimeString() ?? "—"}</p>
         </div>
-        {snapshot.state === "ENDED" && round && !round.preparing && (
-          <div className="signal-action">
-            <button type="button" className="secondary" onClick={() => void prepareNext()}>準備下一輪</button>
+        {/* QF-B04: the projector entry stays in the header in every phase after the start, beside the end
+            button (or the next-round button once ended), outside the console that shows the answers. */}
+        {snapshot.state === "ENDED" && (
+          <div className="signal-action tv2-actions">
+            <ProjectorLink activityId={activityId} />
+            {round && !round.preparing && (
+              <button type="button" className="secondary" onClick={() => void prepareNext()}>準備下一輪</button>
+            )}
           </div>
         )}
-        {snapshot.state === "ACTIVE" && !confirming && (
-          <div className="signal-action tv2-end">
-            <button type="button" className="danger" onClick={() => setConfirming(true)}>結束活動</button>
+        {snapshot.state === "ACTIVE" && (
+          <div className="signal-action tv2-end tv2-actions">
+            <ProjectorLink activityId={activityId} />
+            {!confirming && <button type="button" className="danger" onClick={() => setConfirming(true)}>結束活動</button>}
           </div>
         )}
         {/* Stays inside the band (an existing SIG check), as its own full-width row in the normal flow. */}

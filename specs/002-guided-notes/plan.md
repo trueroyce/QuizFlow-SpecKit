@@ -79,7 +79,7 @@ Diagram First：同 004「Google Sheets 寫回原件規劃」，使用者 2026-1
 |---|---|
 | 匯入檢查 | `native_sheets.import_source` 在任何複製前呼叫 `google_oauth.require_write_access` 與檢查 `file_info` 的 `capabilities.canEdit`；不足回 403 `GOOGLE_SCOPE_INSUFFICIENT`／`GOOGLE_NO_EDIT_PERMISSION` |
 | 教師頁 | `MappingPreview`：Google 帳號就緒時主要按鈕為「從 Google 試算表選取」，說明答案會寫回、會先建立備份快照；.xlsx 上傳標「備用」。步驟列「匯入學習單」 |
-| 題目文字 | 原生來源顯示「Google Sheets 來源暫不支援顯示題目文字」（取代原「原生 Google 試算表本輪不提供題目文字」） |
+| 題目文字 | ~~原生來源顯示「Google Sheets 來源暫不支援顯示題目文字」（取代原「原生 Google 試算表本輪不提供題目文字」）~~ 2026-11-23 起與 .xlsx 相同：移除 `mapping.update_mapping` 的 422 `QUESTION_TEXT_UNSUPPORTED`；`native_sheets.import_source` 以 `mapping._inherited_question_text` 設定新版本的 `show_question_text`（下一輪沿用）；`MappingPreview.QuestionTextSetting` 不再依來源停用。抽取本來就共用 `xlsx_adapter.parse_workbook`（快照經 Drive 匯出為 .xlsx），不需 migration（T185、T186） |
 | 測試 | `test_native_sheets.py` 匯入案例；`frontend/tests/native-sheets.test.tsx`、`question-text.test.tsx` |
 
 ## 收尾驗證增量（2026-11-20）

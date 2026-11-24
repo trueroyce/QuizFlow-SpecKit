@@ -76,11 +76,24 @@ describe("mapping preview switch (BF-01)", () => {
     expect(preview).toHaveTextContent("第 2 題（只顯示題號）");
   });
 
-  it("is locked for native Google sources", async () => {
-    stub(mapping({ sourceKind: "NATIVE_SHEETS" }), mapping());
+  it("works the same for native Google sources (2026-11-23)", async () => {
+    const calls = stub(mapping({ sourceKind: "NATIVE_SHEETS" }), mapping({ sourceKind: "NATIVE_SHEETS", showQuestionText: true }));
+    const user = userEvent.setup();
+    render(<MappingPreview activityId="a1" onStarted={() => undefined} />);
+    const box = await screen.findByRole("checkbox", { name: "學生端顯示題目文字（預設關閉）" });
+    expect(box).toBeEnabled();
+    expect(box).not.toBeChecked();
+    expect(screen.queryByText(/暫不支援/)).toBeNull();
+    await user.click(box);
+    expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({ expectedRevision: 2, showQuestionText: true });
+    expect(await screen.findByRole("list", { name: "學生端題目文字預覽" })).toBeInTheDocument();
+  });
+
+  it("is locked after start for native Google sources", async () => {
+    stub(mapping({ sourceKind: "NATIVE_SHEETS", status: "FROZEN" }), mapping());
     render(<MappingPreview activityId="a1" onStarted={() => undefined} />);
     expect(await screen.findByRole("checkbox", { name: "學生端顯示題目文字（預設關閉）" })).toBeDisabled();
-    expect(screen.getByText("Google Sheets 來源暫不支援顯示題目文字。")).toBeInTheDocument();
+    expect(screen.getByText("活動開始後已鎖定，不能再切換。")).toBeInTheDocument();
   });
 });
 

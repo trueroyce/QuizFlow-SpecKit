@@ -144,21 +144,21 @@ def test_export_is_identical_with_text_on_or_off(clients_factory, app):
     assert written[0] == written[1]
 
 
-def test_native_source_cannot_turn_text_on(clients, session):
+def test_native_source_can_turn_text_on(clients, session):
+    """2026-11-23: Google sources follow the .xlsx route (replaces the earlier QUESTION_TEXT_UNSUPPORTED rule)."""
     from sqlalchemy import text as sql
 
     teacher = login_teacher(clients)
     activity = new_activity(teacher)
     preview = _upload(teacher, activity["id"], fixture_workbook(SINGLE).read_bytes())
-    # Mark the draft as a native Google source; the switch is .xlsx-only this round.
     session.execute(
         sql("UPDATE mapping_versions SET draft_document = jsonb_set(draft_document, '{sourceKind}', '\"NATIVE_SHEETS\"') WHERE id = :id"),
         {"id": preview["mappingVersionId"]},
     )
     session.commit()
     response = _patch(teacher, activity["id"], {"expectedRevision": preview["revision"], "showQuestionText": True})
-    assert response.status_code == 422
-    assert response.json()["error"]["code"] == "QUESTION_TEXT_UNSUPPORTED"
+    assert response.status_code == 200, response.text
+    assert response.json()["showQuestionText"] is True
 
 
 # ---- 2026-11-17 handbook QF-B01: the next round keeps the setting (T166) ----

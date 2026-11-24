@@ -87,7 +87,9 @@
         "T166",
         "T176",
         "T177",
-        "T178"
+        "T178",
+        "T185",
+        "T186"
       ],
       "depends_on": [
         "001-activity-access"
@@ -98,6 +100,7 @@
       ],
       "bonus_tests": [
         "backend/tests/integration/test_question_text.py",
+        "backend/tests/integration/test_native_question_text.py",
         "frontend/tests/question-text.test.tsx",
         "backend/tests/integration/test_mapping_draft.py",
         "frontend/tests/mapping-draft.test.tsx"
@@ -293,7 +296,9 @@
         "T181",
         "T182",
         "T183",
-        "T184"
+        "T184",
+        "T187",
+        "T188"
       ],
       "depends_on": [
         "001-activity-access",
@@ -319,7 +324,8 @@
         "backend/tests/integration/test_csv_export.py",
         "frontend/tests/export-details.test.tsx",
         "backend/tests/integration/test_native_sheets.py",
-        "frontend/tests/native-sheets.test.tsx"
+        "frontend/tests/native-sheets.test.tsx",
+        "frontend/tests/projector-entry.test.tsx"
       ]
     }
   ],
@@ -1117,6 +1123,12 @@
     "T178": [
       "T177"
     ],
+    "T185": [
+      "T178"
+    ],
+    "T186": [
+      "T185"
+    ],
     "T179": [
       "T177",
       "T175"
@@ -1136,6 +1148,12 @@
     ],
     "T184": [
       "T183"
+    ],
+    "T187": [
+      "T129"
+    ],
+    "T188": [
+      "T187"
     ]
   },
   "supplementary_acceptance_tasks": {
@@ -1326,7 +1344,9 @@
     "QF-B04": [
       "T126",
       "T127",
-      "T172"
+      "T172",
+      "T187",
+      "T188"
     ],
     "QF-B05": [
       "T152",

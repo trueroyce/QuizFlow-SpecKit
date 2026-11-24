@@ -228,9 +228,8 @@ def update_mapping(
     if version.revision != expected_revision:
         raise ApiError(409, "REVISION_CONFLICT", "映射已被更新，請重新載入後再修改。")
     if show_question_text is not None:
-        # Bonus BF-01: display only. It changes no answer target, so a confirmed mapping stays confirmed.
-        if show_question_text and version.draft_document.get("sourceKind", "XLSX") != "XLSX":
-            raise ApiError(422, "QUESTION_TEXT_UNSUPPORTED", "原生 Google 試算表本輪不提供題目文字顯示。")
+        # QF-B01: display only. It changes no answer target, so a confirmed mapping stays confirmed.
+        # Google Sheets sources follow the same rule as .xlsx (2026-11-23; constitution replacement record).
         version.show_question_text = show_question_text
         if selected_sheets is None and questions is None and confirm_sheet_qualifier is None:
             version.revision += 1

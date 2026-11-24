@@ -143,6 +143,7 @@ def import_source(
         canonical_structure_fingerprint=fingerprint,
         fingerprint_version=sheets_adapter.FINGERPRINT_VERSION,
         draft_document={**mapping._document(parsed), "sourceKind": SOURCE_KIND, "outputFolderSharing": sharing},
+        show_question_text=mapping._inherited_question_text(db, activity, round_number),
     )
     db.add(version)
     db.commit()
