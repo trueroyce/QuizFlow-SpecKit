@@ -2,12 +2,7 @@
 
 本文件寫給**第一次在自己電腦設定**的人（例如助教）：從建立 Google Cloud 憑證、在教師頁填入、連結帳號，到用 Google 試算表開活動、結束後寫回原件與還原。
 
-目前狀態（2026-11-18，如實列出）：
-
-- 程式已做完：連結帳號、選檔器、匯入時建立備份快照、結束後把勝出答案**寫回原本的試算表**、還原。依據是課程原文與助教 2026-11-17 公告（`docs/sources/`），取代 DEC-010 在 Google 來源的適用（constitution「原生 Google Sheets 寫回原件決議與取代紀錄」）。
-- 自動測試只用假的 Google（`backend/tests/fake_google.py`）。
-- 2026-11-18 使用者已用自建的 Google Cloud 憑證完成帳號連結；寫回、還原等真實 Google 測試（`docs/bonus-manual-test.md` 的 G1～G6）**尚未做**，`docs/evidence/results.csv` 的 QF-GSW 與 GS-F01～GS-F08 仍是 NOT_RUN。
-- 不設定 Google 也能用：.xlsx 上傳路線不需要 Google 帳號。沒設定時 `/api/teacher/google/*` 會回應 `GOOGLE_NOT_CONFIGURED`，其他功能不受影響。
+本操作使用線上的Google試算表。教師需能編輯原表與使用備份資料夾。沒有連結Google帳號時，仍可使用本機.xlsx；它不等同於線上Google Sheets讀寫。
 
 ## 0. 憑證從哪裡來
 
@@ -15,8 +10,6 @@
 
 - **主要做法：自建。** 用你自己的 Google 帳號建一個 Google Cloud 專案與 OAuth 用戶端（第 1 節），再到教師頁填入（第 3 節）。全程約 15 分鐘，免費。
 - 也可以聯絡組員取得測試用憑證，並請組員把你的 Google 帳號加入測試使用者。
-
-（最終採哪一種提供給助教，待組長決定。）
 
 ## 1. 在 Google Cloud Console 建立憑證（一次）
 
@@ -47,23 +40,9 @@
 
 ## 2. 啟動與埠
 
-在 repo 根目錄，用 Windows PowerShell：
+先依[Windows快速啟動](../README.md#windows快速啟動)開啟QuizFlow。一般使用雙擊 `start-quizflow.cmd` 即可；要讓手機掃碼，雙擊 `start-quizflow-lan.cmd`。教師頁固定從本機網址開啟，避免Google授權回呼與上方設定不一致。
 
-```powershell
-$env:PYTHONUTF8 = "1"
-cd frontend; npm.cmd ci; cd ..
-cd backend
-uv sync
-uv run python scripts/run_local.py --build               # 預設 8000
-# 或：uv run python scripts/run_local.py --build --port 8010
-```
-
-- 終端機會印出教師端與學生端網址（`http://127.0.0.1:<埠>/teacher`、`http://127.0.0.1:<埠>/`）。第一次啟動會印出老師密碼，只出現一次，請自己保存。
-- `run_local.py` 會自己套用資料庫 migration，不需要另外跑 alembic。
-- **埠和 Google 登記要一致。** 教師頁預設的重新導向網址會跟著啟動的埠走（用 `--port 8010` 時就是 `http://127.0.0.1:8010/api/teacher/google/callback`），卡片上會顯示要登記的值。Google Cloud 要有同一個埠的 JavaScript 來源、重新導向 URI 與 API 金鑰網站限制（第 1 節第 4、5 步）；少登記會出現 `redirect_uri_mismatch` 或選檔器錯誤。
-- 什麼時候用 8010：`docs/bonus-manual-test.md` 第 0 步的「手動測試工作副本」用 8010，避免和正式副本（8000）搶埠。兩份不要同時用同一埠。
-- 每一份副本的資料在**它上一層的** `quizflow-local` 資料夾，網頁填的 Google 設定也存在那裡；換一份副本就要在那份的教師頁重新填一次。
-- 網址要用 `127.0.0.1`，不要改用 `localhost`，除非 Google Cloud 也登記了 `localhost` 的網址。
+若自行改用其他埠，請同步修改第1節的JavaScript來源、回呼網址和Picker金鑰的網站限制。
 
 ## 3. 在教師頁填入憑證並連結帳號
 

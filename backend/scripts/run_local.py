@@ -25,6 +25,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -86,6 +87,7 @@ def load_config(data: Path, e2e: bool, reset_password: bool) -> tuple[dict, str 
     """Secrets live in the data folder, never in the repo. Returns a teacher password to show, if new."""
     path = data / "config.json"
     config = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    previous_verifier = config.get("teacher_verifier")
     shown = None
     config.setdefault("db_password", secrets.token_urlsafe(24))
     config.setdefault("secret_key", secrets.token_urlsafe(48))
@@ -93,12 +95,27 @@ def load_config(data: Path, e2e: bool, reset_password: bool) -> tuple[dict, str 
     if e2e:
         password = os.environ.get("QUIZFLOW_E2E_TEACHER_PASSWORD") or sys.exit("QUIZFLOW_E2E_TEACHER_PASSWORD 未設定")
         config["teacher_verifier"] = PasswordHasher().hash(password)
-    elif reset_password or "teacher_verifier" not in config:
+    elif reset_password or not previous_verifier:
         shown = secrets.token_urlsafe(9)
         config["teacher_verifier"] = PasswordHasher().hash(shown)
     data.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(config, indent=2), encoding="utf-8")
+    # Keep database credentials across failed starts, but commit a new
+    # teacher password only once the server can actually announce it.
+    persisted = config.copy()
+    if shown:
+        if previous_verifier:
+            persisted["teacher_verifier"] = previous_verifier
+        else:
+            persisted.pop("teacher_verifier", None)
+    save_config(data, persisted)
     return config, shown
+
+
+def save_config(data: Path, config: dict) -> None:
+    path = data / "config.json"
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(config, indent=2), encoding="utf-8")
+    temporary.replace(path)
 
 
 def start_postgres(data: Path, config: dict) -> tuple[Path, bool]:
@@ -146,6 +163,19 @@ def prepare_database(config: dict) -> str:
     return url
 
 
+class LocalServer(uvicorn.Server):
+    """Announce the URLs only after app startup and socket binding succeed."""
+
+    def __init__(self, config: uvicorn.Config, ready: Callable[[], None]) -> None:
+        super().__init__(config)
+        self.ready = ready
+
+    async def startup(self, sockets: list[socket.socket] | None = None) -> None:
+        await super().startup(sockets=sockets)
+        if self.started:
+            self.ready()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--port", type=int, default=8000)
@@ -187,13 +217,19 @@ def main() -> None:
             google_picker_api_key=os.environ.get("QUIZFLOW_GOOGLE_PICKER_API_KEY") or None,
             google_project_number=os.environ.get("QUIZFLOW_GOOGLE_PROJECT_NUMBER") or None,
         )
-        print(f"QuizFlow：教師端 http://127.0.0.1:{args.port}/teacher　學生端 http://127.0.0.1:{args.port}/")
-        print(f"資料位置：{data}")
-        if join_base:
-            print(f"區網模式：手機請連 {join_base}/（同一個 Wi-Fi）；同網路的人都能看到登入頁")
-        if shown:
-            print(f"教師密碼（只顯示這一次，請記下）：{shown}")
-        uvicorn.run(create_app(settings), host=host, port=args.port, log_level="warning")
+        def announce_ready() -> None:
+            if shown:
+                save_config(data, config)
+            print(f"QuizFlow：教師端 http://127.0.0.1:{args.port}/teacher　學生端 http://127.0.0.1:{args.port}/", flush=True)
+            print(f"資料位置：{data}", flush=True)
+            if join_base:
+                print(f"區網模式：手機請連 {join_base}/（同一個 Wi-Fi）；同網路的人都能看到登入頁", flush=True)
+            if shown:
+                print(f"教師密碼（只顯示這一次，請記下）：{shown}", flush=True)
+            print("使用期間請保留這個視窗。要結束時，按 Ctrl+C。", flush=True)
+
+        server_config = uvicorn.Config(create_app(settings), host=host, port=args.port, log_level="warning")
+        LocalServer(server_config, announce_ready).run()
     finally:
         # An instance may reuse an already running isolated cluster. Never stop a
         # database this invocation did not start, even if HTTP startup fails.
